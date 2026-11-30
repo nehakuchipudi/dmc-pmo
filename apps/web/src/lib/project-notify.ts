@@ -43,7 +43,7 @@ export function memberAssignmentBody(input: {
 
 export function workspaceOrigin() {
   if (typeof window !== "undefined" && window.location?.origin) return window.location.origin;
-  return "https://dmc-pmo.vercel.app";
+  return "https://uhuruppm.com";
 }
 
 export function projectHref(projectId: string, origin = workspaceOrigin()) {

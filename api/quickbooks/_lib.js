@@ -28,7 +28,7 @@ function origin(req) {
   const proto = String(req.headers["x-forwarded-proto"] || "https")
     .split(",")[0]
     .trim();
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "dmc-pmo.vercel.app")
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "uhuruppm.com")
     .split(",")[0]
     .trim();
   return `${proto}://${host}`;

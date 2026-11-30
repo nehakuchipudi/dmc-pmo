@@ -1289,7 +1289,7 @@ export const demoEmailOutbox: EmailOutboxItem[] = [
       projectName: "Downtown Sidewalk Connector",
       companyName: "City of Rowlett Public Works",
       requestId: "RQ-2025-0127",
-      href: "https://dmc-pmo.vercel.app/app/projects/view/?id=p-sidewalk",
+      href: "https://uhuruppm.com/app/projects/view/?id=p-sidewalk",
       created: true,
     }),
     sentAt: "Sep 28, 2026, 7:20 AM",

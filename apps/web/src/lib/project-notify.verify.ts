@@ -7,6 +7,7 @@ import {
   projectHref,
   resolveNotifyEmail,
   wantsOwnerRole,
+  workspaceOrigin,
 } from "./project-notify";
 import { seedTeam, users } from "./seed";
 
@@ -39,6 +40,7 @@ assert.equal(skipped, undefined);
 assert.equal(wantsOwnerRole("assign Aishwarya as Owner"), true);
 assert.equal(memberAssignmentSubject("Downtown Sidewalk Connector", "Owner").includes("Owner"), true);
 assert.equal(projectHref("p-sidewalk", "https://dmc-pmo.vercel.app"), "https://dmc-pmo.vercel.app/app/projects/view/?id=p-sidewalk");
+assert.equal(workspaceOrigin(), "https://uhuruppm.com");
 
 assert.ok(users.some((user) => user.email === "aishwarya.phalak@dillonmorgan.com" && user.notifyEmail));
 assert.ok(seedTeam.some((member) => member.email === "aishwarya.phalak@dillonmorgan.com" && member.notifyEmail));

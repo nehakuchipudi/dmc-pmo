@@ -453,7 +453,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Open entra.microsoft.com as an Application Administrator. Go to Identity, Applications, App registrations, then the Uhuru app.",
       "Open API permissions, Add a permission, Microsoft Graph, Delegated permissions, then check Mail.Send. Add permissions.",
       "Select Grant admin consent for Dillon Morgan. Status should show Granted for Mail.Send.",
-      "Confirm Authentication has the SPA redirect https://dmc-pmo.vercel.app/auth/callback/.",
+      "Confirm Authentication has the SPA redirects https://uhuruppm.com/auth/callback/ and https://www.uhuruppm.com/auth/callback/.",
       "Back in Uhuru, use Connect Outlook if needed, then add or resend an invite. Allow the Mail.Send consent popup. The outbox should move to Sent, and a copy appears in your Outlook Sent Items.",
     ],
     tips: [

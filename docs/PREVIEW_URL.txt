@@ -1,8 +1,8 @@
-Primary (Vercel production):
-https://dmc-pmo.vercel.app/login
+Primary:
+https://uhuruppm.com/login
 
-Team alias:
-https://dmc-pmo-nehakuchipudi-5607s-projects.vercel.app/login
+Also:
+https://www.uhuruppm.com/login
 
 Dashboard:
 https://vercel.com/nehakuchipudi-5607s-projects/dmc-pmo

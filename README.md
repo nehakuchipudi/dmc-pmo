@@ -37,9 +37,9 @@ Open [http://localhost:3000](http://localhost:3000) and pick a demo role on the 
 | [docs/ARCHITECTURE_AZURE.md](./docs/ARCHITECTURE_AZURE.md) | Azure topology |
 | [docs/research/ACCELLO_COMPETITIVE_ANALYSIS.md](./docs/research/ACCELLO_COMPETITIVE_ANALYSIS.md) | Accelo research |
 
-## Live preview (Vercel)
+## Live site
 
-**https://dmc-pmo.vercel.app/login**
+**https://uhuruppm.com** and **https://www.uhuruppm.com**
 
 Dashboard: https://vercel.com/nehakuchipudi-5607s-projects/dmc-pmo
 

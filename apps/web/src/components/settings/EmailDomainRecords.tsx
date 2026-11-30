@@ -89,7 +89,7 @@ export function EmailDomainRecords() {
             <span>
               In entra.microsoft.com open the Uhuru app registration, API permissions, Microsoft Graph, Delegated
               permissions, Mail.Send. Grant admin consent. The SPA redirect must be
-              https://dmc-pmo.vercel.app/auth/callback/.
+              https://uhuruppm.com/auth/callback/ and https://www.uhuruppm.com/auth/callback/.
             </span>
           </li>
           <li>
