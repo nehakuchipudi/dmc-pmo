@@ -35,7 +35,7 @@ export default function InvitePage() {
         </li>
         <li>
           <strong>Sign in</strong>
-          <span>Microsoft Entra ID verifies that same address. Demo workspaces can continue with email.</span>
+          <span>Microsoft Entra ID verifies that same address. Only an invited email can enter.</span>
         </li>
         <li>
           <strong>Open the tool</strong>

@@ -29,7 +29,7 @@ export const users: User[] = [
     id: "u-admin",
     name: "Dillon Morgan",
     initials: "DM",
-    role: "admin",
+    role: "leadership",
     email: "dillon@dillonmorgan.com",
   },
   {
@@ -64,9 +64,10 @@ export const users: User[] = [
     id: "u-ap",
     name: "Aishwarya Phalak",
     initials: "AP",
-    role: "pm",
+    role: "admin",
     email: "aishwarya.phalak@dillonmorgan.com",
     notifyEmail: true,
+    signInAllowed: true,
   },
   {
     id: "u-client",
@@ -87,7 +88,7 @@ export const seedTicketMessages: TicketMessage[] = [];
 export const seedTasks: Task[] = [];
 
 export const seedTeam: TeamMember[] = [
-  { id: "tm-dm", name: "Dillon Morgan", firstName: "Dillon", lastName: "Morgan", title: "Managing Director", email: "dillon@dillonmorgan.com", initials: "DM", role: "admin", active: true, billRate: 225, costRate: 80, department: "Leadership", username: "dillon", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
+  { id: "tm-dm", name: "Dillon Morgan", firstName: "Dillon", lastName: "Morgan", title: "Managing Director", email: "dillon@dillonmorgan.com", initials: "DM", role: "leadership", active: true, billRate: 225, costRate: 80, department: "Leadership", username: "dillon", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
   { id: "tm-md", name: "M. Doyle", firstName: "Morgan", lastName: "Doyle", title: "Delivery Lead", email: "mdoyle@dillonmorgan.com", initials: "MD", role: "pm", active: true, billRate: 185, costRate: 65, department: "Delivery", managerId: "tm-dm", username: "mdoyle", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
   { id: "tm-jk", name: "J. Kim", firstName: "Jordan", lastName: "Kim", title: "Consultant", email: "jkim@dillonmorgan.com", initials: "JK", role: "staff", active: true, billRate: 145, costRate: 52, department: "Delivery", managerId: "tm-md", username: "jkim", financialVisibility: "hours", timezone: "America/New_York" },
   { id: "tm-sc", name: "S. Cho", firstName: "Sam", lastName: "Cho", title: "Project Manager", email: "scho@dillonmorgan.com", initials: "SC", role: "pm", active: true, billRate: 185, costRate: 65, department: "PMO", managerId: "tm-dm", username: "scho", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
@@ -95,7 +96,7 @@ export const seedTeam: TeamMember[] = [
   { id: "tm-ja", name: "J. Alvarez", firstName: "Jules", lastName: "Alvarez", title: "Finance Partner", email: "jalvarez@dillonmorgan.com", initials: "JA", role: "finance", active: true, billRate: 165, costRate: 58, department: "Finance", managerId: "tm-dm", username: "jalvarez", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
   { id: "tm-pr", name: "P. Rivera", firstName: "Pat", lastName: "Rivera", title: "PMO Director", email: "privera@dillonmorgan.com", initials: "PR", role: "leadership", active: true, billRate: 210, costRate: 75, department: "Leadership", managerId: "tm-dm", username: "privera", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
   { id: "tm-ac", name: "A. Chen", firstName: "Avery", lastName: "Chen", title: "Engineering Manager", email: "achen@rowletttx.gov", initials: "AC", role: "pm", active: true, billRate: 0, costRate: 62, department: "Capital Delivery", managerId: "tm-pr", username: "achen", financialVisibility: "rates_and_budgets", timezone: "America/Chicago" },
-  { id: "tm-ap", name: "Aishwarya Phalak", firstName: "Aishwarya", lastName: "Phalak", title: "Project Owner", email: "aishwarya.phalak@dillonmorgan.com", initials: "AP", role: "pm", active: true, billRate: 185, costRate: 65, department: "PMO", managerId: "tm-pr", username: "aphalak", financialVisibility: "rates_and_budgets", timezone: "America/Chicago", notifyEmail: true },
+  { id: "tm-ap", name: "Aishwarya Phalak", firstName: "Aishwarya", lastName: "Phalak", title: "Super Admin", email: "aishwarya.phalak@dillonmorgan.com", initials: "AP", role: "admin", active: true, billRate: 185, costRate: 65, department: "PMO", managerId: "tm-pr", username: "aphalak", financialVisibility: "rates_and_budgets", timezone: "America/Chicago", notifyEmail: true },
 ];
 
 export const seedInvoiceTemplates: InvoiceTemplate[] = [

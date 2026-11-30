@@ -2,10 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { isSuperAdminEmail } from "@/lib/access";
 import { claimsFromAccount, completeEntraRedirect, entraConfigured, takeAfterAuthPath } from "@/lib/entra";
 import { takePendingSignup } from "@/lib/directory";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
+import { extractWorkspace } from "@/lib/workspace-snapshot";
+import { applyWorkspaceSnapshot, mergeWorkspace, pullAzureWorkspaceStatus } from "@/lib/workspace-sync";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -28,20 +31,35 @@ export default function AuthCallbackPage() {
         }
         const claims = claimsFromAccount(account);
         const pending = takePendingSignup();
-        const name =
-          pending ? `${pending.firstName} ${pending.lastName}`.trim() : claims.name;
-        const email = (pending?.email || claims.email).toLowerCase();
+        const email = (claims.email || pending?.email || "").toLowerCase();
         if (!email) {
           setMessage("Microsoft signed you in, but no email was returned.");
           return;
         }
+        if (pending?.email && pending.email.toLowerCase() !== email && !isSuperAdminEmail(email)) {
+          setMessage("Microsoft signed in a different email than the invitation. Use the invited address.");
+          return;
+        }
+        if (!isSuperAdminEmail(email)) {
+          try {
+            const result = await pullAzureWorkspaceStatus();
+            if (result.status === "loaded") {
+              const merged = mergeWorkspace(extractWorkspace(useAppStore.getState() as unknown as Record<string, unknown>), result.snapshot);
+              applyWorkspaceSnapshot(merged);
+            }
+          } catch {
+            // Microsoft already verified the email. Continue with the role chosen at signup.
+          }
+        }
+        const matchedPending = pending && pending.email.toLowerCase() === email ? pending : undefined;
+        const name = matchedPending ? `${matchedPending.firstName} ${matchedPending.lastName}`.trim() : claims.name;
         const user = registerAccount({
           name: name || email,
           email,
-          role: pending?.role ?? "staff",
-          companyId: pending?.companyId,
+          role: matchedPending?.role,
+          companyId: matchedPending?.companyId,
           entraOid: claims.oid,
-          notifyEmail: pending?.notifyEmail ?? true,
+          notifyEmail: matchedPending?.notifyEmail ?? true,
         });
         if (cancelled) return;
         setSessionUser(user);

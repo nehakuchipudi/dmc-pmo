@@ -28,6 +28,7 @@ import {
   uid,
   users,
 } from "./seed";
+import { roleForNewSession } from "./access";
 import { allAccounts, findAccount, findAccountByEmail, readAccountExtras, upsertDirectoryUser, writeAccountExtras } from "./directory";
 import { applyTeamRole, bindRoleGrants, bindUserGrants, can, defaultRoleGrants, isAssignedName, roleGrantList, withRoleGrant, withUserGrant, withoutUserGrants, type Capability, type EditableRole, type RoleGrants, type UserGrants } from "./rbac";
 import { makeActivity } from "./activity";
@@ -356,6 +357,7 @@ type AppState = {
   planError: TimelineError | null;
   seedGeneration: string;
   demoWorkspaceGeneration?: string;
+  accessLockGeneration?: string;
   recentlyViewed: { type: string; id: string; label: string }[];
   focusCompanyId: string | null;
   projectWorkflow: ProjectWorkflow;
@@ -1015,6 +1017,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   planError: null,
   seedGeneration: EMPTY_WORKSPACE_GENERATION,
   demoWorkspaceGeneration: undefined,
+  accessLockGeneration: undefined,
   recentlyViewed: [],
   focusCompanyId: null,
   projectWorkflow: loadProjectWorkflow(),
@@ -2306,7 +2309,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   registerAccount: (input) => {
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim() || email;
-    const role = input.role ?? "staff";
+    const role = roleForNewSession(email, get().team, input.role);
     const notifyEmail = input.notifyEmail ?? true;
     const isNew = !findAccountByEmail(email);
     const user = upsertDirectoryUser({
@@ -2316,6 +2319,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       companyId: input.companyId,
       entraOid: input.entraOid,
       notifyEmail,
+      signInAllowed: true,
     });
     const alreadyOnTeam = get().team.some((m) => m.email.toLowerCase() === email);
     if (role !== "client" && !alreadyOnTeam) {

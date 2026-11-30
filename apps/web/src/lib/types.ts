@@ -51,6 +51,7 @@ export interface User {
   avatarUrl?: string;
   entraOid?: string;
   notifyEmail?: boolean;
+  signInAllowed?: boolean;
 }
 
 export type CompanyAssetKind = "License" | "Hardware" | "Subscription" | "Environment";
