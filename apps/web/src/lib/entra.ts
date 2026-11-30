@@ -1,9 +1,11 @@
 import type { AccountInfo, AuthenticationResult, RedirectRequest } from "@azure/msal-browser";
+import { SUPER_ADMIN_EMAIL, isSuperAdminEmail } from "./access";
 import { azureRuntimeConfig } from "./azure-config";
 
 export const ENTRA_SCOPES = ["openid", "profile", "email", "User.Read"];
 export const MAIL_SCOPES = ["Mail.Send"];
-export const SIGNIN_SCOPES = [...ENTRA_SCOPES, ...MAIL_SCOPES];
+// Sign-in stays on identity scopes. Mail.Send is requested later, only when sending mail.
+export const SIGNIN_SCOPES = [...ENTRA_SCOPES];
 export const AFTER_AUTH_KEY = "dmc-pmo-after-auth";
 
 export type OutlookMailState = "unconfigured" | "needs-sign-in" | "needs-consent" | "ready";
@@ -79,9 +81,31 @@ export async function getMsal(): Promise<MsalInstance | null> {
   return instance;
 }
 
+function claimStrings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap((item) => (typeof item === "string" ? [item] : []));
+  return [];
+}
+
+export function accountEmail(account: AccountInfo) {
+  const claims = (account.idTokenClaims ?? {}) as Record<string, unknown>;
+  const candidates = [
+    ...claimStrings(claims.email),
+    ...claimStrings(claims.preferred_username),
+    ...claimStrings(claims.upn),
+    ...claimStrings(claims.unique_name),
+    account.username ?? "",
+  ]
+    .map((value) => value.trim())
+    .filter((value) => value.includes("@"));
+  if (candidates.some((value) => isSuperAdminEmail(value))) return SUPER_ADMIN_EMAIL;
+  const mailbox = candidates.find((value) => !value.toLowerCase().endsWith(".onmicrosoft.com"));
+  return (mailbox ?? candidates[0] ?? "").toLowerCase();
+}
+
 export function claimsFromAccount(account: AccountInfo) {
   const claims = account.idTokenClaims ?? {};
-  const email = String(claims.preferred_username ?? claims.email ?? account.username ?? "").trim();
+  const email = accountEmail(account);
   const given = String(claims.given_name ?? "").trim();
   const family = String(claims.family_name ?? "").trim();
   const name = String(claims.name ?? [given, family].filter(Boolean).join(" ") ?? email).trim();
