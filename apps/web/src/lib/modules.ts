@@ -103,6 +103,16 @@ export function hasPack(list: PackId[] | undefined | null, pack: PackId) {
   return packsOf(list).includes(pack);
 }
 
+export function isModuleEnabled(
+  href: string,
+  packs: PackId[] | undefined | null,
+  disabled: string[] | undefined | null,
+) {
+  const item = NAV_MODULES.find((row) => row.href === href);
+  if (item?.pack && !hasPack(packs, item.pack)) return false;
+  return !(disabled ?? []).includes(href);
+}
+
 export type HomeSection =
   | "projects"
   | "work_orders"
@@ -138,7 +148,30 @@ export const HOME_SECTION_PACK: Record<HomeSection, PackId | null> = {
   risks: "project_delivery",
 };
 
-export function homeSectionOn(section: HomeSection, packs: PackId[] | undefined | null) {
+const HOME_SECTION_MODULE: Partial<Record<HomeSection, string>> = {
+  projects: "/app/projects",
+  work_orders: "/app/work-orders",
+  utilization: "/app/resources",
+  billing: "/app/billing",
+  progress: "/app/projects",
+  journey: "/app/work-journey",
+  capacity: "/app/resources",
+  financials: "/app/billing",
+  milestones: "/app/projects",
+  tickets: "/app/tickets",
+  ideas: "/app/ideas",
+  overdue: "/app/billing",
+  approvals: "/app/approvals",
+  risks: "/app/projects",
+};
+
+export function homeSectionOn(
+  section: HomeSection,
+  packs: PackId[] | undefined | null,
+  disabled?: string[] | null,
+) {
   const pack = HOME_SECTION_PACK[section];
-  return !pack || hasPack(packs, pack);
+  if (pack && !hasPack(packs, pack)) return false;
+  const href = HOME_SECTION_MODULE[section];
+  return !href || isModuleEnabled(href, packs, disabled);
 }

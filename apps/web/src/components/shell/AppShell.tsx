@@ -57,7 +57,7 @@ import { Avatar, ConfirmModal, Drawer, Field, Modal, TextSelect, TextTextarea } 
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { AccessDenied } from "@/components/shell/AccessDenied";
 import { canAccessHref, canCreateKind } from "@/lib/rbac";
-import { NAV_GROUP_ORDER, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, packForHref } from "@/lib/modules";
+import { NAV_GROUP_ORDER, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, isModuleEnabled, packForHref } from "@/lib/modules";
 import { canUsePack } from "@/lib/service-ops";
 import { useAppStore } from "@/lib/store";
 import { formatDisplayDate } from "@/lib/seed";
@@ -200,6 +200,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const setShowTimeTimers = useAppStore((s) => s.setShowTimeTimers);
   const workOrders = useAppStore((s) => s.workOrders);
   const enabledPacks = useAppStore((s) => s.enabledPacks);
+  const disabledModules = useAppStore((s) => s.disabledModules);
   const rolePacks = useAppStore((s) => s.rolePacks);
   const roleGrants = useAppStore((s) => s.roleGrants);
   const userGrants = useAppStore((s) => s.userGrants);
@@ -288,8 +289,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ...tickets.filter((t) => t.subject.toLowerCase().includes(q) || String(t.number).includes(q)).map((t) => ({ href: `/app/tickets/view/?id=${t.id}`, label: `#${t.number} ${t.subject}`, type: "Ticket" })),
       ...contacts.filter((c) => c.name.toLowerCase().includes(q)).map((c) => ({ href: `/app/contacts/view/?id=${c.id}`, label: c.name, type: "Contact" })),
       ...workOrders.filter((row) => row.title.toLowerCase().includes(q)).map((row) => ({ href: "/app/work-orders", label: row.title, type: "Work order" })),
-    ].filter((hit) => canAccessHref(user?.role, hit.href, user?.id) && canUsePack(packForHref(hit.href), enabledPacks, user?.role, rolePacks)).slice(0, 8);
-  }, [search, companies, projects, tickets, contacts, portfolios, ideas, objectives, workOrders, enabledPacks, rolePacks, roleGrants, userGrants, user]);
+    ].filter((hit) => canAccessHref(user?.role, hit.href, user?.id) && canUsePack(packForHref(hit.href), enabledPacks, user?.role, rolePacks) && isModuleEnabled(hit.href, enabledPacks, disabledModules)).slice(0, 8);
+  }, [search, companies, projects, tickets, contacts, portfolios, ideas, objectives, workOrders, enabledPacks, disabledModules, rolePacks, roleGrants, userGrants, user]);
 
   const recentHits = useMemo(
     () =>
@@ -352,7 +353,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         (item) =>
           item.group === group &&
           canAccessHref(user.role, item.href, user.id) &&
-          canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks),
+          canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks) &&
+          isModuleEnabled(item.href, enabledPacks, disabledModules),
       ),
     };
   }).filter((group) => group.items.length);
@@ -365,12 +367,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       (item) =>
         item.group === "settings" &&
         canAccessHref(user.role, item.href, user.id) &&
-        canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks),
+        canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks) &&
+        isModuleEnabled(item.href, enabledPacks, disabledModules),
     ),
   };
   const routePack = packForHref(pathname);
-  const workspaceHasPack = !routePack || hasPack(enabledPacks, routePack);
-  const routeAllowed = canAccessHref(user.role, pathname, user.id) && canUsePack(routePack, enabledPacks, user.role, rolePacks);
+  const routeModule = NAV_MODULES.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const moduleOn = !routeModule || isModuleEnabled(routeModule.href, enabledPacks, disabledModules);
+  const workspaceHasPack = (!routePack || hasPack(enabledPacks, routePack)) && moduleOn;
+  const routeAllowed = canAccessHref(user.role, pathname, user.id) && canUsePack(routePack, enabledPacks, user.role, rolePacks) && moduleOn;
   const deniedReason = routeAllowed ? undefined : workspaceHasPack ? "role" : "pack";
   const createItems = (
     [
@@ -382,7 +387,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ["idea", "Idea"],
       ["expense", "Expense"],
     ] as const
-  ).filter(([kind]) => canCreateKind(user.role, kind, user.id));
+  ).filter(([kind]) => {
+    const href =
+      kind === "company"
+        ? "/app/companies"
+        : kind === "contact"
+          ? "/app/contacts"
+          : kind === "project" || kind === "milestone"
+            ? "/app/projects"
+            : kind === "ticket"
+              ? "/app/tickets"
+              : kind === "idea"
+                ? "/app/ideas"
+                : "/app/billing";
+    return canCreateKind(user.role, kind, user.id) && isModuleEnabled(href, enabledPacks, disabledModules);
+  });
   const canCreateAnything = createItems.length > 0;
 
   const unread = notifications.filter((n) => !n.read).length;

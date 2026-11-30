@@ -319,6 +319,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Settings, Capabilities.",
       "Toggle Project management, Project delivery, or Service operations.",
+      "Use the checkbox beside Ideas, Projects, Tickets, and the other modules to turn one module on or off.",
       "The left nav hides modules that are off. Role Management can hide a pack from a role.",
     ],
     canDo: ["Turn a capability pack on or off", "Explain which modules sit in each pack"],

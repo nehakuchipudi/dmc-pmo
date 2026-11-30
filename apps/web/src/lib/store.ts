@@ -190,7 +190,7 @@ import {
   formatRetainerInvoiceLine,
 } from "./retainers";
 import { addDays } from "./timesheet";
-import { DEFAULT_PACKS, type PackId } from "./modules";
+import { DEFAULT_PACKS, NAV_MODULES, type PackId } from "./modules";
 import {
   DEFAULT_INSTANCES,
   DEFAULT_ROLE_PACKS,
@@ -362,6 +362,7 @@ type AppState = {
   focusCompanyId: string | null;
   projectWorkflow: ProjectWorkflow;
   enabledPacks: PackId[];
+  disabledModules: string[];
   rolePacks: RolePacks;
   roleGrants: RoleGrants | null;
   userGrants: UserGrants | null;
@@ -635,6 +636,8 @@ type AppState = {
   decideGate: (id: string, status: Extract<GateStatus, "Approved" | "Rejected">) => void;
   createDependency: (input: { predecessorProjectId: string; successorProjectId: string; type: CrossDependency["type"]; note: string }) => string;
   setEnabledPacks: (packs: PackId[]) => void;
+  setPackEnabled: (pack: PackId, enabled: boolean) => void;
+  setModuleEnabled: (href: string, enabled: boolean) => void;
   setRolePacks: (role: Role, packs: PackId[]) => void;
   setRoleCapability: (role: EditableRole, cap: Capability, enabled: boolean) => void;
   resetRoleGrants: (role: EditableRole) => void;
@@ -685,24 +688,27 @@ const WORKFLOW_KEY = "dmc-pmo-project-workflow";
 const PACKS_KEY = "dmc-pmo-capability-packs";
 const SERVICE_KEY = "dmc-pmo-service-records";
 
-function loadCapabilityPacks(): { enabledPacks: PackId[]; rolePacks: RolePacks } {
-  if (typeof window === "undefined") return { enabledPacks: DEFAULT_PACKS, rolePacks: DEFAULT_ROLE_PACKS };
+function loadCapabilityPacks(): { enabledPacks: PackId[]; rolePacks: RolePacks; disabledModules: string[] } {
+  const empty = { enabledPacks: DEFAULT_PACKS, rolePacks: DEFAULT_ROLE_PACKS, disabledModules: [] as string[] };
+  if (typeof window === "undefined") return empty;
   try {
     const raw = window.localStorage.getItem(PACKS_KEY);
-    if (!raw) return { enabledPacks: DEFAULT_PACKS, rolePacks: DEFAULT_ROLE_PACKS };
-    const parsed = JSON.parse(raw) as { enabledPacks?: PackId[]; rolePacks?: RolePacks };
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw) as { enabledPacks?: PackId[]; rolePacks?: RolePacks; disabledModules?: string[] };
+    const known = new Set(NAV_MODULES.map((item) => item.href));
     return {
       enabledPacks: parsed.enabledPacks?.length ? parsed.enabledPacks : DEFAULT_PACKS,
       rolePacks: parsed.rolePacks ?? DEFAULT_ROLE_PACKS,
+      disabledModules: (parsed.disabledModules ?? []).filter((href) => known.has(href)),
     };
   } catch {
-    return { enabledPacks: DEFAULT_PACKS, rolePacks: DEFAULT_ROLE_PACKS };
+    return empty;
   }
 }
 
-function persistCapabilityPacks(enabledPacks: PackId[], rolePacks: RolePacks) {
+function persistCapabilityPacks(enabledPacks: PackId[], rolePacks: RolePacks, disabledModules: string[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(PACKS_KEY, JSON.stringify({ enabledPacks, rolePacks }));
+  window.localStorage.setItem(PACKS_KEY, JSON.stringify({ enabledPacks, rolePacks, disabledModules }));
 }
 
 function loadServiceRecords() {
@@ -4307,14 +4313,52 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!requireAny(get, "manage_service_ops", "manage_users")) return;
     const next: PackId[] = packs.length ? packs : ["project_management"];
     set({ enabledPacks: next });
-    persistCapabilityPacks(next, get().rolePacks);
+    persistCapabilityPacks(next, get().rolePacks, get().disabledModules);
+    get().pushToast("Capabilities updated");
+  },
+
+  setPackEnabled: (pack, enabled) => {
+    if (!requireAny(get, "manage_service_ops", "manage_users")) return;
+    const hrefs = NAV_MODULES.filter((item) => item.pack === pack).map((item) => item.href);
+    let packs = enabled
+      ? Array.from(new Set([...get().enabledPacks, pack]))
+      : get().enabledPacks.filter((id) => id !== pack);
+    if (!packs.length) packs = ["project_management"];
+    const disabledModules = get().disabledModules.filter((href) => !hrefs.includes(href));
+    set({ enabledPacks: packs, disabledModules });
+    persistCapabilityPacks(packs, get().rolePacks, disabledModules);
+    get().pushToast("Capabilities updated");
+  },
+
+  setModuleEnabled: (href, enabled) => {
+    if (!requireAny(get, "manage_service_ops", "manage_users")) return;
+    const item = NAV_MODULES.find((row) => row.href === href);
+    if (!item?.pack) return;
+    const pack = item.pack;
+    const hrefs = NAV_MODULES.filter((row) => row.pack === pack).map((row) => row.href);
+    let packs = [...get().enabledPacks];
+    let disabled = get().disabledModules.filter((row) => row !== href);
+    if (!packs.includes(pack)) {
+      if (!enabled) return;
+      packs = [...packs, pack];
+      disabled = [...disabled.filter((row) => !hrefs.includes(row)), ...hrefs.filter((row) => row !== href)];
+    } else if (!enabled) {
+      disabled = [...disabled, href];
+    }
+    if (!hrefs.some((row) => !disabled.includes(row))) {
+      packs = packs.filter((id) => id !== pack);
+      disabled = disabled.filter((row) => !hrefs.includes(row));
+    }
+    if (!packs.length) packs = ["project_management"];
+    set({ enabledPacks: packs, disabledModules: disabled });
+    persistCapabilityPacks(packs, get().rolePacks, disabled);
     get().pushToast("Capabilities updated");
   },
 
   setRolePacks: (role, packs) => {
     if (!requireCap(get, "manage_users")) return;
     set((s) => ({ rolePacks: { ...s.rolePacks, [role]: packs } }));
-    persistCapabilityPacks(get().enabledPacks, get().rolePacks);
+    persistCapabilityPacks(get().enabledPacks, get().rolePacks, get().disabledModules);
     get().pushToast("Role access updated");
   },
 
@@ -4508,7 +4552,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         used: Math.min(s.promotionalTrial.slots, s.promotionalTrial.used + 1),
       },
     }));
-    persistCapabilityPacks(packs, get().rolePacks);
+    persistCapabilityPacks(packs, get().rolePacks, get().disabledModules);
     persistServiceRecords(get);
     get().pushToast("Service operations trial started");
   },
