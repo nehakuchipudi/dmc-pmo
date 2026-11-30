@@ -25,7 +25,7 @@ export default function InvitePage() {
 
   return (
     <AuthCard
-      title={name ? `${name}, you are invited` : "You are invited to DMC PMO"}
+      title={name ? `${name}, you are invited` : "You are invited to Uhuru"}
       subtitle="Open the workspace with the email from your invitation. Create an account first if you have not signed in before, then return with Microsoft Entra ID."
     >
       <ol className="invite-steps">
@@ -39,7 +39,7 @@ export default function InvitePage() {
         </li>
         <li>
           <strong>Open the tool</strong>
-          <span>After sign-in you land in DMC PMO and can work on assigned projects.</span>
+          <span>After sign-in you land in Uhuru and can work on assigned projects.</span>
         </li>
       </ol>
       <div className="invite-actions">

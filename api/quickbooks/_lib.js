@@ -401,7 +401,7 @@ async function findOrCreateItem(session) {
   const accounts = await qboQuery(session, "select * from Account where AccountType = 'Income' maxresults 1");
   session = accounts.session;
   const account = accounts.response.Account?.[0];
-  if (!account?.Id) throw new Error("QuickBooks needs an income account before DMC PMO can create invoices.");
+  if (!account?.Id) throw new Error("QuickBooks needs an income account before Uhuru can create invoices.");
   const created = await qboPost(session, "/item", {
     Name: "DMC Services",
     Type: "Service",

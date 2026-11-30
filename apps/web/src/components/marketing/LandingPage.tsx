@@ -173,8 +173,7 @@ export function LandingPage() {
     <div className="mkt">
       <header className="mkt-nav">
         <Link href="/" className="mkt-logo">
-          <span className="mkt-logo-mark">DMC</span>
-          PMO
+          Uhuru
         </Link>
         <nav className="mkt-nav-links" aria-label="Marketing">
           {NAV.map((item) => (
@@ -273,7 +272,7 @@ export function LandingPage() {
             <span>Business Outcomes.</span>
           </h1>
           <p className="mkt-lead">
-            DMC PMO is one modular platform. Enable project management, project delivery, or field service operations
+            Uhuru is one modular platform. Enable project management, project delivery, or field service operations
             and run the whole book in one workspace.
           </p>
           <div className="mkt-hero-actions">
@@ -322,7 +321,7 @@ export function LandingPage() {
 
       <section className="mkt-band mkt-band-trust">
         <div className="mkt-band-inner">
-          <p>Teams use DMC PMO across</p>
+          <p>Teams use Uhuru across</p>
           <div className="mkt-trust-row">
             {["Operations", "IT", "Product", "Finance", "Delivery", "Field service"].map((name) => (
               <span key={name}>{name}</span>
@@ -401,8 +400,7 @@ export function LandingPage() {
 
       <footer className="mkt-footer">
         <Link href="/" className="mkt-logo">
-          <span className="mkt-logo-mark">DMC</span>
-          PMO
+          Uhuru
         </Link>
         <div className="mkt-footer-links">
           <a href="#product">Product</a>
@@ -413,7 +411,7 @@ export function LandingPage() {
           <Link href="/login">Sign in</Link>
           <Link href="/signup">Create account</Link>
         </div>
-        <span>© 2026 DMC PMO</span>
+        <span>© 2026 Uhuru</span>
       </footer>
     </div>
   );

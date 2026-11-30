@@ -18,9 +18,9 @@ const display = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "DMC PMO | Turn Projects Into Business Outcomes",
+  title: "Uhuru | Turn Projects Into Business Outcomes",
   description:
-    "DMC PMO gives organizations one intelligent platform to plan, prioritize, govern, and deliver their entire project portfolio.",
+    "Uhuru gives organizations one intelligent platform to plan, prioritize, govern, and deliver their entire project portfolio.",
 };
 
 export default function RootLayout({

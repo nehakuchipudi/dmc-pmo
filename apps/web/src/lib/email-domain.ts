@@ -66,7 +66,7 @@ export function defaultEmailDomains(): EmailDomain[] {
     {
       id: "ed-dmc",
       domain,
-      fromName: "DMC PMO",
+      fromName: "Uhuru",
       fromEmail: `notifications@${domain}`,
       primary: true,
       status: "Not checked",

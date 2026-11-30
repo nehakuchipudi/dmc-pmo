@@ -66,7 +66,7 @@ export function mailHtml(text: string) {
 }
 
 export function noSenderMessage() {
-  return "Sign in with Microsoft so DMC PMO can send from your Outlook mailbox. Demo users cannot deliver mail.";
+  return "Sign in with Microsoft so Uhuru can send from your Outlook mailbox. Demo users cannot deliver mail.";
 }
 
 export async function deliverMail(input: MailPayload): Promise<MailDelivery> {

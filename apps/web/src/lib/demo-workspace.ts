@@ -518,7 +518,7 @@ function dmcPlayRecords(state: DemoWorkspaceState): DemoWorkspaceState {
   const opportunities: Opportunity[] = [
     {
       id: "o-dmc-expand",
-      name: "DMC PMO expansion",
+      name: "Uhuru expansion",
       companyId: company.id,
       companyName: company.name,
       stage: "Propose",

@@ -28,7 +28,7 @@ export default function AutomationsPage() {
               onClick={() => {
                 queueEmail(
                   "ops@dillonmorgan.com",
-                  "Test notification from DMC PMO",
+                  "Test notification from Uhuru",
                   "This is a simulated email from the notification system.",
                 );
                 pushToast("Test email queued to outbox");

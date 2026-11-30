@@ -14,7 +14,7 @@ const EXPLAIN = [
   },
   {
     title: "DNS records",
-    body: "Public notes you add at your domain host (Cloudflare, GoDaddy, or Microsoft 365). Inboxes read them to decide if DMC PMO is allowed to send as you.",
+    body: "Public notes you add at your domain host (Cloudflare, GoDaddy, or Microsoft 365). Inboxes read them to decide if Uhuru is allowed to send as you.",
   },
   {
     title: "SPF, DKIM, DMARC",
@@ -32,7 +32,7 @@ export function EmailDomainRecords() {
   const pushToast = useAppStore((s) => s.pushToast);
   const canEdit = can("manage_automations") || can("manage_users");
   const [domain, setDomain] = useState("");
-  const [fromName, setFromName] = useState("DMC PMO");
+  const [fromName, setFromName] = useState("Uhuru");
   const [fromLocal, setFromLocal] = useState("notifications");
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -55,7 +55,7 @@ export function EmailDomainRecords() {
       <div className="panel p-5">
         <h2 className="section-title">What this means</h2>
         <p className="mb-4 text-sm text-[var(--color-muted)]">
-          Email Domain / DNS Records prove that DMC PMO may send mail as your company. They do not deliver the
+          Email Domain / DNS Records prove that Uhuru may send mail as your company. They do not deliver the
           message. Invites reach an inbox from your Outlook mailbox after you sign in with Microsoft and grant
           Mail.Send. You still add three DNS records so Gmail and Outlook do not treat that mail as spam.
         </p>
@@ -72,7 +72,7 @@ export function EmailDomainRecords() {
       <div className="panel p-5">
         <h2 className="section-title">Send from Outlook</h2>
         <p className="mb-4 text-sm text-[var(--color-muted)]">
-          DMC PMO sends invites as the signed-in Microsoft mailbox. Connect Outlook, then resend the invite. A copy
+          Uhuru sends invites as the signed-in Microsoft mailbox. Connect Outlook, then resend the invite. A copy
           lands in that mailbox Sent Items.
         </p>
         <OutlookMailCard returnTo="/app/settings/?section=email" />
@@ -87,7 +87,7 @@ export function EmailDomainRecords() {
           <li>
             <strong>Grant Mail.Send</strong>
             <span>
-              In entra.microsoft.com open the DMC PMO app registration, API permissions, Microsoft Graph, Delegated
+              In entra.microsoft.com open the Uhuru app registration, API permissions, Microsoft Graph, Delegated
               permissions, Mail.Send. Grant admin consent. The SPA redirect must be
               https://dmc-pmo.vercel.app/auth/callback/.
             </span>
@@ -126,7 +126,7 @@ export function EmailDomainRecords() {
               />
             </Field>
             <Field label="From name">
-              <TextInput value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="DMC PMO" />
+              <TextInput value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="Uhuru" />
             </Field>
             <Field label="From address">
               <div className="email-domain-from">

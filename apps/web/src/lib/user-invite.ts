@@ -3,7 +3,7 @@ import { workspaceOrigin } from "./project-notify";
 import type { Role } from "./types";
 
 export function userInviteSubject() {
-  return "You are invited to DMC PMO";
+  return "You are invited to Uhuru";
 }
 
 export function inviteSignupHref(input: {
@@ -58,7 +58,7 @@ export function userInviteBody(input: {
   return [
     `Hi ${first},`,
     "",
-    `${input.inviterName} invited you to DMC PMO as ${roleLabel(input.role)}. Use this email to join: ${input.email}.`,
+    `${input.inviterName} invited you to Uhuru as ${roleLabel(input.role)}. Use this email to join: ${input.email}.`,
     "",
     `Accept the invite and create your account: ${input.inviteHref}`,
     `Sign up directly: ${input.signupHref}`,
@@ -66,7 +66,7 @@ export function userInviteBody(input: {
     "",
     "Create the account with this same work email, then sign in with Microsoft Entra ID. That address is how you return to the workspace.",
     "",
-    `Open DMC PMO: ${input.toolHref}`,
+    `Open Uhuru: ${input.toolHref}`,
     "",
   ].join("\n");
 }

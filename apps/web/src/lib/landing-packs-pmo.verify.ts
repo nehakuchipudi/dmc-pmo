@@ -9,7 +9,7 @@ const packs = readFileSync(join(root, "../components/marketing/LandingPacks.tsx"
 const connected = readFileSync(join(root, "../components/marketing/LandingConnected.tsx"), "utf8");
 const css = readFileSync(join(root, "../app/marketing.css"), "utf8");
 
-assert.doesNotMatch(page, /The DMC PMO journey/);
+assert.doesNotMatch(page, /The Uhuru journey/);
 assert.doesNotMatch(page, /mkt-journey-steps/);
 assert.doesNotMatch(page, /const JOURNEY/);
 assert.match(page, /LandingPacks/);

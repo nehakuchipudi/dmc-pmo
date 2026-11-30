@@ -104,7 +104,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="nav-footer space-y-1">
           <HelpTrigger onClick={() => setHelpOpen(true)} />
-          <div className="px-3 text-xs text-white/60">Powered by Dillon Morgan Consulting</div>
+          <div className="px-3 text-xs text-white/60">Uhuru</div>
         </div>
       </aside>
       <div className="main-col">

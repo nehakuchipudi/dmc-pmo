@@ -528,12 +528,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {navOpen ? <button type="button" className="shell-scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} /> : null}
       <aside className="sidebar">
         <div className="brand">
-          <img
-            className="brand-logo"
-            src={collapsed ? "/brand/dmc-mark.png" : "/brand/dmc-logo.png"}
-            alt="Dillon Morgan Consulting"
-            title="Dillon Morgan Consulting"
-          />
+          <Link href="/app/home" className="brand-word" title="Uhuru">
+            {collapsed ? "U" : "Uhuru"}
+          </Link>
           <button
             type="button"
             className="brand-collapse"
@@ -984,7 +981,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ConfirmModal
         open={signOutOpen}
         title="Sign out"
-        body="Sign out of Dillon Morgan PMO on this device? Your workspace data stays in this browser."
+        body="Sign out of Uhuru on this device? Your workspace data stays in this browser."
         confirmLabel="Sign out"
         danger
         onClose={() => setSignOutOpen(false)}

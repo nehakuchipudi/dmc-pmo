@@ -343,7 +343,7 @@ export function HelpSupport({
             <div className="help-kicker">
               <Sparkles size={16} /> Help, Support & AI
             </div>
-            <h2>DMC PMO guide</h2>
+            <h2>Uhuru guide</h2>
             <p>{user ? `${roleLabel(user.role)} · ${user.name}` : "Workspace guide"}</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close help">

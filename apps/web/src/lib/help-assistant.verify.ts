@@ -31,7 +31,7 @@ const portal = answerHelpQuestion("How do I raise a ticket?", [], { role: "clien
 assert.equal(portal.articleId, "portal-tickets");
 
 const miss = answerHelpQuestion("what is the weather in paris", [], { role: "pm" });
-assert.match(miss.text, /DMC PMO/i);
+assert.match(miss.text, /Uhuru/i);
 assert.doesNotMatch(miss.text, /did not find/i);
 
 const chain = answerHelpQuestion("How do Strategy, Ideas, Portfolios, and Projects connect?", [], { role: "admin" });

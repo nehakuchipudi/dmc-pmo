@@ -62,7 +62,7 @@ export default function SignupPage() {
 
   return (
     <AuthCard
-      title={invited ? "Accept your DMC PMO invite" : "Create your account"}
+      title={invited ? "Accept your Uhuru invite" : "Create your account"}
       subtitle="Use the email address you already work from. Microsoft Entra ID verifies it, then we create your workspace account."
     >
       <form className="space-y-3" onSubmit={onSubmit}>

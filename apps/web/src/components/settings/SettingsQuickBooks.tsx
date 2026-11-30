@@ -163,7 +163,7 @@ export function SettingsQuickBooks() {
   const label = connected
     ? `Invoices send to ${status?.companyName || "your QuickBooks company"}${status?.environment === "sandbox" ? " (sandbox)" : ""}.`
     : configured
-      ? "Connect QuickBooks Online so DMC PMO can create invoices and import companies, items, and payments."
+      ? "Connect QuickBooks Online so Uhuru can create invoices and import companies, items, and payments."
       : "Add Intuit app keys on this host, then connect the QuickBooks company you bill from.";
   const synced = invoices
     .filter((invoice) => invoice.quickbooksId || invoice.quickbooksError)

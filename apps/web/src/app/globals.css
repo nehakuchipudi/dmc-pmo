@@ -128,13 +128,15 @@ button, input, select, textarea { font: inherit; }
   background: #fff;
   border-bottom: 1px solid rgba(36, 52, 71, 0.08);
 }
-.brand-logo {
-  display: block;
-  height: 32px;
-  width: auto;
-  max-width: calc(100% - 32px);
-  object-fit: contain;
-  object-position: left center;
+.brand-word {
+  min-width: 0;
+  color: var(--color-navy);
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1.2rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-decoration: none;
 }
 .brand-collapse {
   display: inline-grid;
@@ -196,11 +198,15 @@ button, input, select, textarea { font: inherit; }
   background: transparent;
   border-bottom: 0;
 }
-.app-shell.collapsed .brand-logo {
-  height: auto;
-  width: 48px;
-  max-width: 48px;
-  border-radius: 2px;
+.app-shell.collapsed .brand-word {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1rem;
 }
 .app-shell.collapsed .brand-collapse {
   color: rgba(255, 255, 255, 0.78);

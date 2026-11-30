@@ -47,7 +47,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard
-      title="Sign in to PMO"
+      title="Sign in to Uhuru"
       subtitle="Sign in with Microsoft Entra ID. Leave the email blank to choose your Microsoft account."
     >
       <form
