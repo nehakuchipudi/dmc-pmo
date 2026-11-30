@@ -48,7 +48,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Sign in to PMO"
-      subtitle="Sign in with Microsoft Entra ID using your work email."
+      subtitle="Sign in with Microsoft Entra ID. Leave the email blank to choose your Microsoft account."
     >
       <form
         className="space-y-3"
@@ -58,14 +58,14 @@ export default function LoginPage() {
           else continueAsSuperAdmin();
         }}
       >
-        <Field label="Email" required>
+        <Field label={configured ? "Work email (optional)" : "Email"} required={!configured}>
           <TextInput
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@dillonmorgan.com"
             autoComplete="email"
-            required
+            required={!configured}
           />
         </Field>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}

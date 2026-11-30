@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isSuperAdminEmail } from "@/lib/access";
+import { canEnterWorkspace, isSuperAdminEmail } from "@/lib/access";
 import { claimsFromAccount, completeEntraRedirect, entraConfigured, takeAfterAuthPath } from "@/lib/entra";
 import { takePendingSignup } from "@/lib/directory";
 import { useAuth } from "@/lib/auth";
@@ -62,6 +62,10 @@ export default function AuthCallbackPage() {
           notifyEmail: matchedPending?.notifyEmail ?? true,
         });
         if (cancelled) return;
+        if (!canEnterWorkspace(user, useAppStore.getState().team)) {
+          setMessage("Microsoft signed you in, but this account cannot open the workspace.");
+          return;
+        }
         setSessionUser(user);
         const next = takeAfterAuthPath();
         router.replace(next || (user.role === "client" ? "/portal" : "/app/home"));
