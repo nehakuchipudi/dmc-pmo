@@ -1,27 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AuthCard, EntraSetupNote } from "@/components/auth/AuthCard";
-import { Avatar, Field, TextInput } from "@/components/ui";
+import { Field, TextInput } from "@/components/ui";
+import { isSuperAdminEmail } from "@/lib/access";
 import { findAccountByEmail } from "@/lib/directory";
 import { entraConfigured, startEntraSignIn } from "@/lib/entra";
-import { users } from "@/lib/data";
-import { roleLabel, useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
-  const { setUserId, setSessionUser } = useAuth();
+  const { setSessionUser } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const [email, setEmail] = useState(() => params.get("email") ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const configured = entraConfigured();
-
-  function goHome(role: string) {
-    router.push(role === "client" ? "/portal" : "/app/home");
-  }
 
   async function signInWithMicrosoft() {
     setError("");
@@ -34,28 +29,32 @@ export default function LoginPage() {
     }
   }
 
-  function signInWithEmail() {
+  function continueAsSuperAdmin() {
     setError("");
-    const found = findAccountByEmail(email);
-    if (!found) {
-      setError("No account uses that email yet. Create one to continue.");
+    if (!isSuperAdminEmail(email)) {
+      setError("This workspace is invite only. Sign in with Microsoft using an invited email.");
       return;
     }
-    setSessionUser(found);
-    goHome(found.role);
+    const found = findAccountByEmail(email);
+    if (!found) {
+      setError("The Super Admin account is not on this host.");
+      return;
+    }
+    setSessionUser({ ...found, role: "admin" });
+    router.push("/app/home");
   }
 
   return (
     <AuthCard
       title="Sign in to PMO"
-      subtitle="Sign in with Microsoft Entra ID. Invites then send from that Outlook mailbox. Azure Database keeps the workspace shared across devices."
+      subtitle="This workspace is invite only. Sign in with the Microsoft account an admin invited. Aishwarya Phalak is the Super Admin."
     >
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (configured) void signInWithMicrosoft();
-          else signInWithEmail();
+          else continueAsSuperAdmin();
         }}
       >
         <Field label="Email" required>
@@ -63,57 +62,20 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
+            placeholder="you@dillonmorgan.com"
             autoComplete="email"
             required
           />
         </Field>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy}>
-          {configured ? "Sign in with Microsoft" : "Continue with email"}
+          {configured ? "Sign in with Microsoft" : "Continue as Super Admin"}
         </button>
-        {configured ? (
-          <button type="button" className="btn btn-ghost w-full justify-center" onClick={signInWithEmail}>
-            Use an existing workspace account
-          </button>
-        ) : null}
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        New here?{" "}
-        <Link
-          href={email.trim() ? `/signup/?email=${encodeURIComponent(email.trim())}&invite=1` : "/signup"}
-          className="font-semibold text-[var(--color-navy)]"
-        >
-          Create an account
-        </Link>
-        . Entra emails a verification or sign-in code to the address you use.
+        Need access? Ask Aishwarya Phalak for an invitation. Sample roster names cannot open the workspace.
       </p>
       {!configured ? <EntraSetupNote /> : null}
-
-      <details className="auth-demo">
-        <summary>Demo workspace users</summary>
-        <div className="mt-3 space-y-3">
-          {users.map((user) => (
-            <button
-              key={user.id}
-              type="button"
-              className="flex w-full items-center justify-between rounded-[12px] border border-[var(--color-border)] bg-white px-4 py-3 text-left transition hover:border-[var(--color-gold)] hover:bg-[var(--color-fog)] hover:shadow-[var(--shadow-soft)]"
-              onClick={() => {
-                setUserId(user.id);
-                goHome(user.role);
-              }}
-            >
-              <div>
-                <div className="font-semibold text-[var(--color-ink)]">{user.name}</div>
-                <div className="text-sm text-[var(--color-muted)]">
-                  {roleLabel(user.role)} · {user.email}
-                </div>
-              </div>
-              <Avatar initials={user.initials} name={user.name} size={40} />
-            </button>
-          ))}
-        </div>
-      </details>
     </AuthCard>
   );
 }

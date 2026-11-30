@@ -12,6 +12,7 @@ import { findAccount } from "./directory";
 import { entraConfigured, startEntraSignOut } from "./entra";
 import { refreshWorkspaceFromAzure } from "./workspace-sync";
 import { users } from "./data";
+import { canEnterWorkspace } from "./access";
 import { applyTeamRole, can as roleCan, canSeeFinancials as roleSeesMoney, type Capability } from "./rbac";
 import { useAppStore } from "./store";
 import type { Role, User } from "./types";
@@ -46,26 +47,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const team = useAppStore((s) => s.team);
   const roleGrants = useAppStore((s) => s.roleGrants);
   const userGrants = useAppStore((s) => s.userGrants);
-  const resolved = useMemo(() => applyTeamRole(user, team), [user, team]);
+  const resolved = useMemo(() => {
+    const next = applyTeamRole(user, team);
+    return next && canEnterWorkspace(next, team) ? next : null;
+  }, [user, team]);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    setUser(lookupUser(saved));
+    const saved = lookupUser(window.localStorage.getItem(STORAGE_KEY));
+    if (saved && canEnterWorkspace(saved, useAppStore.getState().team)) setUser(saved);
+    else window.localStorage.removeItem(STORAGE_KEY);
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    if (canEnterWorkspace(user, team)) return;
+    setUser(null);
+    window.localStorage.removeItem(STORAGE_KEY);
+  }, [user, team]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user: resolved,
       setUserId: (id: string) => {
         const next = lookupUser(id);
+        if (!next || !canEnterWorkspace(next, useAppStore.getState().team)) {
+          setUser(null);
+          window.localStorage.removeItem(STORAGE_KEY);
+          return;
+        }
         setUser(next);
-        if (next) {
-          window.localStorage.setItem(STORAGE_KEY, next.id);
-          hydrateAzureWorkspace();
-        } else window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.setItem(STORAGE_KEY, next.id);
+        hydrateAzureWorkspace();
       },
       setSessionUser: (next: User) => {
+        if (!canEnterWorkspace(next, useAppStore.getState().team)) {
+          setUser(null);
+          window.localStorage.removeItem(STORAGE_KEY);
+          return;
+        }
         setUser(next);
         window.localStorage.setItem(STORAGE_KEY, next.id);
         hydrateAzureWorkspace();

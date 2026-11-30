@@ -449,7 +449,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "Invites reach an inbox from your Outlook mailbox after you sign in with Microsoft and grant Mail.Send.",
     steps: [
-      "Sign out of a demo user. On Sign in, use Sign in with Microsoft and your Dillon Morgan work email.",
+      "Sign in with Microsoft as Aishwarya Phalak, the Super Admin.",
       "Open entra.microsoft.com as an Application Administrator. Go to Identity, Applications, App registrations, then the DMC PMO app.",
       "Open API permissions, Add a permission, Microsoft Graph, Delegated permissions, then check Mail.Send. Add permissions.",
       "Select Grant admin consent for Dillon Morgan. Status should show Granted for Mail.Send.",
@@ -459,7 +459,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     tips: [
       "Pick Delegated Mail.Send, not Application Mail.Send. The app sends as the signed-in admin.",
       "The Microsoft account must have an Exchange or Microsoft 365 mailbox.",
-      "Demo users such as Dillon Morgan cannot deliver mail.",
+      "Sample roster names cannot sign in, so they cannot send mail.",
       "If the outbox says Failed, use Copy invite link until the sender is connected.",
     ],
   },
@@ -665,17 +665,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     group: "Admin",
     href: "/login",
     audience: "both",
-    keywords: ["login", "sign in", "sign up", "entra", "microsoft", "email", "demo user"],
+    keywords: ["login", "sign in", "sign up", "entra", "microsoft", "email", "invite"],
     summary:
-      "People sign in with Microsoft Entra ID using their real email, or continue with email when Entra is not configured. Demo workspace users stay on the login page.",
+      "DMC PMO is invite only. People sign in with Microsoft Entra ID. Aishwarya Phalak is the Super Admin and keeps every permission.",
     steps: [
-      "Open Sign in and enter the email on your user record.",
-      "If Entra is configured, Microsoft verifies the address.",
-      "If Entra is not configured, Continue with email uses an existing workspace account.",
-      "Create an account from Sign up. New accounts default to Staff unless they pick PM, Finance, Leadership, or Client.",
-      "Demo users: Dillon Morgan (Admin), M. Doyle (PM), J. Kim (Staff), J. Alvarez (Finance), P. Rivera (Leadership), Dana Kessler (Client).",
+      "Open Sign in and enter the invited email.",
+      "Microsoft verifies that address.",
+      "Without an invitation, sign-in stops. Ask Aishwarya Phalak for access.",
+      "An admin sends the invitation from Users & roles. The role on that invitation is the role the person receives.",
+      "Sample roster names cannot open the workspace until that email is invited.",
     ],
-    tips: ["Nobody can self-assign Admin on sign up. An Admin grants that role in Users & roles."],
+    tips: ["Nobody can self-assign Admin. The Super Admin assigns roles in Users & roles."],
   },
   {
     id: "portal",
@@ -687,7 +687,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "The client portal is for company contacts. They see shared projects, tickets, billing, and retainers for their company only.",
     steps: [
-      "Sign in as a Client contact, such as Dana Kessler.",
+      "Sign in as a client contact an admin has invited.",
       "Projects shows shared work and pending signoffs.",
       "Raise a Ticket from the portal home.",
       "Billing and Retainers show that company's commercial records.",

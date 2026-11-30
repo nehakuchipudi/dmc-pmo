@@ -1,3 +1,4 @@
+import { isSuperAdminEmail } from "./access";
 import { initialsFromName, users as seedUsers } from "./seed";
 import type { EmailOutboxItem, NotificationItem, Role, TeamMember, User } from "./types";
 
@@ -60,6 +61,7 @@ export function upsertDirectoryUser(input: {
   companyId?: string;
   entraOid?: string;
   notifyEmail?: boolean;
+  signInAllowed?: boolean;
 }): User {
   const existing = input.entraOid
     ? findAccountByOid(input.entraOid) ?? findAccountByEmail(input.email)
@@ -68,7 +70,8 @@ export function upsertDirectoryUser(input: {
     id: existing?.id ?? input.id ?? `u-${Math.random().toString(36).slice(2, 10)}`,
     name: input.name.trim() || existing?.name || input.email,
     initials: initialsFromName(input.name.trim() || input.email),
-    role: existing?.role ?? input.role,
+    role: isSuperAdminEmail(input.email) ? "admin" : input.role ?? existing?.role ?? "staff",
+    signInAllowed: isSuperAdminEmail(input.email) ? true : input.signInAllowed ?? existing?.signInAllowed,
     email: input.email.trim().toLowerCase(),
     companyId: input.companyId ?? existing?.companyId,
     entraOid: input.entraOid ?? existing?.entraOid,

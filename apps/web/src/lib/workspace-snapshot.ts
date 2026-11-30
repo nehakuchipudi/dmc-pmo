@@ -14,6 +14,7 @@ export const WORKSPACE_KEYS = [
   "seedGeneration",
   "templatesBlankGeneration",
   "demoWorkspaceGeneration",
+  "accessLockGeneration",
   "companies",
   "companyAssets",
   "contacts",

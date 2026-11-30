@@ -1,5 +1,7 @@
+import { ACCESS_LOCK_GENERATION, lockWorkspaceRoster } from "./access";
 import { azureApiUrl, azureDatabaseEnabled, azureRuntimeConfig } from "./azure-config";
 import { withDemoWorkspace } from "./demo-workspace";
+import { seedTeam } from "./seed";
 import { acquireWorkspaceToken } from "./entra";
 import { useAppStore } from "./store";
 import {
@@ -116,8 +118,19 @@ export function ensureDemoWorkspace() {
     recentlyViewed: state.recentlyViewed,
     focusCompanyId: state.focusCompanyId,
   });
-  if (!next) return;
-  useAppStore.setState(next);
+  if (next) useAppStore.setState(next);
+  enforceAccessLock();
+}
+
+function enforceAccessLock() {
+  const state = useAppStore.getState();
+  const locked = state.accessLockGeneration === ACCESS_LOCK_GENERATION;
+  const result = lockWorkspaceRoster(state.team, locked, seedTeam);
+  if (!result && locked) return;
+  useAppStore.setState({
+    team: result?.team ?? state.team,
+    accessLockGeneration: ACCESS_LOCK_GENERATION,
+  });
 }
 
 export function ensureDmcInternalExample() {

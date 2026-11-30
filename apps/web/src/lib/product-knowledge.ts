@@ -379,8 +379,8 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     title: "Sign in",
     href: "/login",
     keywords: ["login", "sign in", "sign up", "entra", "microsoft"],
-    summary: "Sign in with Microsoft Entra when it is configured, or use an existing workspace email. Demo users stay available for the sample workspace.",
-    howTo: ["Open Sign in.", "Use Microsoft, or Continue with email, or pick a demo user."],
+    summary: "Sign in with Microsoft Entra using an invited email. Aishwarya Phalak is the Super Admin. Open signup and sample accounts cannot enter.",
+    howTo: ["Open Sign in.", "Use the Microsoft account an admin invited."],
     canDo: ["Explain sign in and invites"],
   },
 ];

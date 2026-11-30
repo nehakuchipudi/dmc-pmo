@@ -1,3 +1,4 @@
+import { isSuperAdminEmail } from "./access";
 import type { Role, TeamMember, User } from "./types";
 
 export type CreateRecordKind =
@@ -463,14 +464,17 @@ export function roleCapabilities(role: Role): Capability[] {
 export function applyTeamRole(user: User | null, team: TeamMember[]): User | null {
   if (!user) return null;
   const member = team.find((m) => m.email.toLowerCase() === user.email.toLowerCase());
-  if (!member) return user;
-  return {
-    ...user,
-    name: member.name || user.name,
-    initials: member.initials || user.initials,
-    role: member.role,
-    avatarUrl: member.avatarUrl ?? user.avatarUrl,
-  };
+  const next = member
+    ? {
+        ...user,
+        name: member.name || user.name,
+        initials: member.initials || user.initials,
+        role: member.role,
+        avatarUrl: member.avatarUrl ?? user.avatarUrl,
+      }
+    : user;
+  if (isSuperAdminEmail(next.email)) return { ...next, role: "admin" };
+  return next;
 }
 
 export function teamFinancialVisibility(user: User | null, team: TeamMember[]): "hours" | "rates_and_budgets" {
