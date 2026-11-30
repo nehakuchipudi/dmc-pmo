@@ -426,7 +426,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     viewCap: "view_users",
     keywords: ["email domain", "dns", "spf", "dkim", "dmarc", "sending domain", "spam"],
     summary:
-      "An email domain is the part after @. DNS records prove DMC PMO may send as your company. They do not deliver mail. Sign in with Microsoft and grant Mail.Send to reach inboxes from Outlook.",
+      "An email domain is the part after @. DNS records prove Uhuru may send as your company. They do not deliver mail. Sign in with Microsoft and grant Mail.Send to reach inboxes from Outlook.",
     steps: [
       "Open Settings, then Email domain, or Automations then Email domain.",
       "Add the domain you send from, such as dillonmorgan.com.",
@@ -435,7 +435,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
     tips: [
       "SPF lists approved senders. DKIM signs the message. DMARC says what to do if those checks fail.",
-      "Without these records, Gmail and Outlook often put DMC PMO mail in spam.",
+      "Without these records, Gmail and Outlook often put Uhuru mail in spam.",
     ],
   },
   {
@@ -450,11 +450,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Invites reach an inbox from your Outlook mailbox after you sign in with Microsoft and grant Mail.Send.",
     steps: [
       "Sign in with Microsoft as Aishwarya Phalak, the Super Admin.",
-      "Open entra.microsoft.com as an Application Administrator. Go to Identity, Applications, App registrations, then the DMC PMO app.",
+      "Open entra.microsoft.com as an Application Administrator. Go to Identity, Applications, App registrations, then the Uhuru app.",
       "Open API permissions, Add a permission, Microsoft Graph, Delegated permissions, then check Mail.Send. Add permissions.",
       "Select Grant admin consent for Dillon Morgan. Status should show Granted for Mail.Send.",
       "Confirm Authentication has the SPA redirect https://dmc-pmo.vercel.app/auth/callback/.",
-      "Back in DMC PMO, use Connect Outlook if needed, then add or resend an invite. Allow the Mail.Send consent popup. The outbox should move to Sent, and a copy appears in your Outlook Sent Items.",
+      "Back in Uhuru, use Connect Outlook if needed, then add or resend an invite. Allow the Mail.Send consent popup. The outbox should move to Sent, and a copy appears in your Outlook Sent Items.",
     ],
     tips: [
       "Pick Delegated Mail.Send, not Application Mail.Send. The app sends as the signed-in admin.",
@@ -548,7 +548,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "uhuru",
     ],
     summary:
-      "DMC PMO is one modular platform. Settings, Capabilities lets a customer enable only the packs they need: project management, project delivery, or field service operations.",
+      "Uhuru is one modular platform. Settings, Capabilities lets a customer enable only the packs they need: project management, project delivery, or field service operations.",
     steps: [
       "Open Settings, then Capabilities.",
       "Turn on Project management for Home, Companies, Ideas, Reports, and Automations.",
@@ -583,7 +583,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "promotional trial",
     ],
     summary:
-      "Service operations is the field pack: quote to plan to dispatch to approve. It lives in the same DMC PMO workspace as project work so customers do not need a second tool.",
+      "Service operations is the field pack: quote to plan to dispatch to approve. It lives in the same Uhuru workspace as project work so customers do not need a second tool.",
     steps: [
       "Confirm Service operations is on in Settings, Capabilities.",
       "Create a work order from Work Orders or the Work Journey board.",

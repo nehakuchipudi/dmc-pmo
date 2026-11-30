@@ -315,7 +315,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
       "one tool",
     ],
     summary:
-      "DMC PMO is one modular platform. Customers enable only the packs they need: project management, project delivery, or field service operations.",
+      "Uhuru is one modular platform. Customers enable only the packs they need: project management, project delivery, or field service operations.",
     howTo: [
       "Open Settings, Capabilities.",
       "Toggle Project management, Project delivery, or Service operations.",
@@ -343,7 +343,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
       "promotional trial",
     ],
     summary:
-      "Service operations is the field pack inside DMC PMO: work orders, recurring visits, documents, schedule, approvals, crew, instances, and trials.",
+      "Service operations is the field pack inside Uhuru: work orders, recurring visits, documents, schedule, approvals, crew, instances, and trials.",
     howTo: [
       "Turn on Service operations in Settings, Capabilities.",
       "Create a work order, start it, then submit it for approval.",
@@ -476,7 +476,7 @@ export function answerProductKnowledge(
 export function askAiCapabilityText(role?: Role | null) {
   const who = role ? ` You are signed in as ${roleLabel(role)}.` : "";
   return [
-    `I am the DMC PMO assistant. I know every module and I can change live records your role allows.${who}`,
+    `I am the Uhuru assistant. I know every module and I can change live records your role allows.${who}`,
     "Ask how a module works, how Strategy, Ideas, Portfolios, and Projects connect, or what a live record looks like.",
     "Or tell me to create, update, assign, email, invoice, approve, or delete. I use the same workspace as the rest of the tool.",
   ].join(" ");
@@ -484,7 +484,7 @@ export function askAiCapabilityText(role?: Role | null) {
 
 export function fallbackProductAnswer(role?: Role | null) {
   return {
-    text: `${askAiCapabilityText(role)} I stay inside DMC PMO, so I cannot answer unrelated questions. Try a module name, a record name, or a task such as Create a project called Atlas.`,
+    text: `${askAiCapabilityText(role)} I stay inside Uhuru, so I cannot answer unrelated questions. Try a module name, a record name, or a task such as Create a project called Atlas.`,
     hrefs: [{ href: "/app/home", label: "Open Home" }],
     starters: [
       "How do Strategy, Ideas, Portfolios, and Projects connect?",

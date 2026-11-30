@@ -843,7 +843,7 @@ function sendUserInviteMail(
       name: member.name,
       email,
       role: member.role,
-      inviterName: currentUser()?.name ?? "Your DMC PMO admin",
+      inviterName: currentUser()?.name ?? "Your Uhuru admin",
       inviteHref: inviteLandingHref({ email, firstName, lastName, role: member.role, origin }),
       signupHref: inviteSignupHref({ email, firstName, lastName, origin }),
       loginHref: inviteLoginHref(email, origin),
@@ -2348,14 +2348,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (isNew && notifyEmail) {
       get().queueEmail(
         email,
-        "Welcome to DMC PMO",
-        `Hi ${name.split(" ")[0] || "there"},\n\nYour DMC PMO account is ready. We will send workspace notifications to ${email}. Sign in with Microsoft Entra ID using this same address.\n\nOpen the workspace: ${typeof window !== "undefined" ? window.location.origin : ""}/login/\n`,
+        "Welcome to Uhuru",
+        `Hi ${name.split(" ")[0] || "there"},\n\nYour Uhuru account is ready. We will send workspace notifications to ${email}. Sign in with Microsoft Entra ID using this same address.\n\nOpen the workspace: ${typeof window !== "undefined" ? window.location.origin : ""}/login/\n`,
       );
       set((s) => ({
         notifications: [
           {
             id: uid("n"),
-            title: "Welcome to DMC PMO",
+            title: "Welcome to Uhuru",
             body: `Account created for ${email}. Notifications will go to this address.`,
             createdAt: displayNow(),
             read: false,
@@ -3991,7 +3991,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const row: EmailDomain = {
       id,
       domain,
-      fromName: input.fromName.trim() || "DMC PMO",
+      fromName: input.fromName.trim() || "Uhuru",
       fromEmail: `${localPart(input.fromEmail.split("@")[0] || "notifications")}@${domain}`,
       primary: get().emailDomains.length === 0,
       status: "Not checked",

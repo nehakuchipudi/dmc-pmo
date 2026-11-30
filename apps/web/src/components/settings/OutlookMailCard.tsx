@@ -36,7 +36,7 @@ export function OutlookMailCard({ returnTo }: { returnTo: string }) {
     state === "ready"
       ? `Invites send from ${status?.account ?? "your Outlook mailbox"}.`
       : state === "needs-consent"
-        ? "Microsoft signed you in. Allow Mail.Send so DMC PMO can send from this Outlook mailbox."
+        ? "Microsoft signed you in. Allow Mail.Send so Uhuru can send from this Outlook mailbox."
         : state === "unconfigured"
           ? "Microsoft Entra ID is not configured on this host yet."
           : "You are on a demo session. Sign in with Microsoft so invites leave from your Outlook mailbox.";

@@ -265,6 +265,6 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`DMC PMO listening on ${PORT}`);
+  console.log(`Uhuru listening on ${PORT}`);
   void ensurePool();
 });

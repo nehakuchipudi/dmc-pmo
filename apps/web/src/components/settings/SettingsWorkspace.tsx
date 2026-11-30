@@ -225,7 +225,7 @@ export function SettingsWorkspace() {
               <div>
                 <h1 className="page-title">Capabilities</h1>
                 <p className="page-sub">
-                  DMC PMO is one modular platform. Turn a section on or off, and turn each module inside it on or off.
+                  Uhuru is one modular platform. Turn a section on or off, and turn each module inside it on or off.
                   Home and the left nav update as soon as you change one.
                 </p>
               </div>
@@ -502,7 +502,7 @@ export function SettingsWorkspace() {
               <div>
                 <h1 className="page-title">Email domain / DNS records</h1>
                 <p className="page-sub">
-                  Prove DMC PMO may send invoices and reminders as your company, so inboxes do not treat them as spam.
+                  Prove Uhuru may send invoices and reminders as your company, so inboxes do not treat them as spam.
                 </p>
               </div>
             </header>

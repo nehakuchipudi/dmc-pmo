@@ -17,7 +17,7 @@ const staffStrategy = answerProductKnowledge("Explain Strategy", { role: "staff"
 assert.match(staffStrategy?.text ?? "", /cannot open this module/i);
 
 const fallback = fallbackProductAnswer("admin");
-assert.match(fallback.text, /DMC PMO/);
+assert.match(fallback.text, /Uhuru/);
 assert.doesNotMatch(fallback.text, /[\u2013\u2014]/);
 assert.match(askAiCapabilityText("admin"), /Admin/);
 

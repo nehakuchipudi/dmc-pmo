@@ -59,7 +59,7 @@ export function SettingsAccelo() {
         if (resource === "activities") {
           setStatus(
             mode === "count"
-              ? `Counting time entries, page ${page + 1}. Import into DMC PMO can run now.`
+              ? `Counting time entries, page ${page + 1}. Import into Uhuru can run now.`
               : `Importing time entries, page ${page + 1}.`,
           );
         }
@@ -103,13 +103,13 @@ export function SettingsAccelo() {
         if (run.current !== runId) return;
         setStatus(
           resource === "activities"
-            ? "Counting time entries. Import into DMC PMO can run now."
+            ? "Counting time entries. Import into Uhuru can run now."
             : `Counting ${LABELS[resource]} in Accelo.`,
         );
         await walk(resource, "count", runId);
       }
       if (run.current !== runId) return;
-      setStatus("Count finished. Nothing has been written into DMC PMO yet.");
+      setStatus("Count finished. Nothing has been written into Uhuru yet.");
       pushToast("Accelo count finished.", "success");
     } catch (err) {
       if (run.current !== runId) return;
@@ -130,7 +130,7 @@ export function SettingsAccelo() {
       const written: Partial<Record<AcceloResource, number>> = {};
       for (const resource of ACCELO_RESOURCES) {
         if (run.current !== runId) return;
-        setStatus(`Importing ${LABELS[resource]} into DMC PMO.`);
+        setStatus(`Importing ${LABELS[resource]} into Uhuru.`);
         written[resource] = await walk(resource, "import", runId);
       }
       if (run.current !== runId) return;
@@ -199,7 +199,7 @@ export function SettingsAccelo() {
       <div className="qb-import-row">
         <span>Import writes companies, people, projects, tickets, invoices, and approved time into this workspace.</span>
         <button type="button" className="btn btn-primary" disabled={!canEdit || !acceloImportEnabled(connected, busy)} onClick={() => void onImport()}>
-          {busy === "import" ? "Importing" : "Import into DMC PMO"}
+          {busy === "import" ? "Importing" : "Import into Uhuru"}
         </button>
       </div>
     </PricingSheet>

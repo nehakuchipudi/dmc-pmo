@@ -32,8 +32,11 @@
   align-items: center;
   gap: 8px;
   font-family: var(--font-display), var(--font-body), sans-serif;
-  font-weight: 600;
-  font-size: 1.05rem;
+  font-weight: 650;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+  color: var(--mkt-ink, #1c2434);
+  text-decoration: none;
 }
 
 .mkt-logo-mark {

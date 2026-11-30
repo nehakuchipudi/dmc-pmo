@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
   const subject = String(body.subject ?? "").trim();
   const text = String(body.body ?? "").trim();
   const fromEmail = String(body.fromEmail ?? "notifications@dillonmorgan.com").trim();
-  const fromName = String(body.fromName ?? "DMC PMO").trim();
+  const fromName = String(body.fromName ?? "Uhuru").trim();
   if (!to || !subject || !text) return res.status(400).json({ error: "to, subject, and body are required" });
 
   const sent = await fetch("https://api.resend.com/emails", {

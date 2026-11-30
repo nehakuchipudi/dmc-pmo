@@ -15,17 +15,12 @@ export function AuthCard({
   return (
     <div className="min-h-screen grid place-items-center px-4 py-10">
       <div className="panel auth-card w-full max-w-xl p-8 fade-in">
-        <div className="mb-3 inline-flex items-center gap-2">
-          <span className="brand-mark !mb-0 !bg-[var(--color-navy)]">DMC</span>
-          <div className="text-sm font-semibold tracking-[0.14em] text-[var(--color-navy)]">
-            DILLON MORGAN CONSULTING
-          </div>
-        </div>
+        <div className="mb-3 text-lg font-semibold tracking-tight text-[var(--color-navy)]">Uhuru</div>
         <h1 className="page-title">{title}</h1>
         <p className="page-sub mb-6">{subtitle}</p>
         {children}
         <Link href="/" className="mt-6 inline-block text-sm font-semibold text-[var(--color-navy)]">
-          Back to DMC PMO
+          Back to Uhuru
         </Link>
       </div>
     </div>

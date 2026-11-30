@@ -7,7 +7,7 @@ import {
   userInviteSubject,
 } from "./user-invite";
 
-assert.equal(userInviteSubject(), "You are invited to DMC PMO");
+assert.equal(userInviteSubject(), "You are invited to Uhuru");
 
 const signup = inviteSignupHref({
   email: "jordan.lee@dillonmorgan.com",
@@ -43,10 +43,10 @@ const body = userInviteBody({
   loginHref: login,
   toolHref: "https://dmc-pmo.vercel.app/",
 });
-assert.match(body, /A\. Chen invited you to DMC PMO as Staff/);
+assert.match(body, /A\. Chen invited you to Uhuru as Staff/);
 assert.match(body, /Accept the invite and create your account/);
 assert.match(body, /Sign in: https:\/\/dmc-pmo\.vercel\.app\/login\//);
-assert.match(body, /Open DMC PMO: https:\/\/dmc-pmo\.vercel\.app\//);
+assert.match(body, /Open Uhuru: https:\/\/dmc-pmo\.vercel\.app\//);
 assert.doesNotMatch(body, /[\u2013\u2014]/);
 
 console.log("user-invite.verify ok");

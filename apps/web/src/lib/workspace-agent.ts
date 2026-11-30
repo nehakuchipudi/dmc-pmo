@@ -2133,7 +2133,7 @@ export function runWorkspaceAgent(raw: string, rawCtx: AgentContext, runner: Wor
 
     if (intent.type === "send_email" || intent.type === "draft_email") {
       const to = intent.emailTo ?? ctx.people[0]?.email ?? ctx.actorEmail ?? "ops@dillonmorgan.com";
-      const subject = intent.emailSubject ?? (project ? `Update on ${project.name}` : "DMC PMO update");
+      const subject = intent.emailSubject ?? (project ? `Update on ${project.name}` : "Uhuru update");
       const body = intent.emailBody ?? (project ? `${ctx.actorName} asked me to write about ${project.name}.` : raw);
       const id = runner.queueEmail(to, subject, body, intent.type === "draft_email" ? "Queued" : "Sent");
       done(Boolean(id), intent.type === "draft_email" ? "Email drafted" : "Email sent", intent.type === "draft_email" ? `I drafted an email to ${to} in the outbox.` : `I sent an email to ${to}.`);

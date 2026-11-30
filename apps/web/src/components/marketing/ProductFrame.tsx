@@ -47,9 +47,8 @@ export function ProductFrame({
     <div className={clsx("mkt-product", compact && "mkt-product-compact")}>
       <aside className="mkt-product-side" aria-hidden="true">
         <div className="mkt-product-brand">
-          <span className="brand-mark !mb-0">DMC</span>
           <div>
-            <div className="mkt-product-brand-title">DMC PMO</div>
+            <div className="mkt-product-brand-title">Uhuru</div>
             <div className="mkt-product-brand-sub">Portfolio</div>
           </div>
         </div>

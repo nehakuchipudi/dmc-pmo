@@ -56,7 +56,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const ui = readFileSync(join(root, "../components/settings/SettingsAccelo.tsx"), "utf8");
 assert.match(ui, /ACCELO_DEPLOYMENT/);
 assert.match(ui, /Count Accelo/);
-assert.match(ui, /Import into DMC PMO/);
+assert.match(ui, /Import into Uhuru/);
 assert.equal(acceloImportEnabled(true, "count"), true);
 assert.equal(acceloImportEnabled(true, null), true);
 assert.equal(acceloImportEnabled(true, "import"), false);

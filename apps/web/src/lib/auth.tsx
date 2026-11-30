@@ -109,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (!ready) {
     return (
       <div className="grid min-h-screen place-items-center bg-[var(--color-bg)] text-[var(--color-muted)]">
-        Loading Dillon Morgan PMO...
+        Loading Uhuru...
       </div>
     );
   }
