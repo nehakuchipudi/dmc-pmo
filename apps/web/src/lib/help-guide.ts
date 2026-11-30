@@ -669,7 +669,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "People create an account and sign in with Microsoft Entra ID. Aishwarya Phalak is the Super Admin and keeps every permission. One-click sample users are not available.",
     steps: [
-      "Open Create an account, enter your name and work email, and choose a role other than Admin.",
+      "Open Create an account and enter your name and work email.",
       "Microsoft verifies that address and creates the workspace account.",
       "Return through Sign in with Microsoft using the same email.",
       "An admin can also send an invitation from Users & roles. That invitation role is the role the person receives.",

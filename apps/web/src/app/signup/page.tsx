@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AuthCard, EntraSetupNote } from "@/components/auth/AuthCard";
-import { Field, TextInput, TextSelect } from "@/components/ui";
+import { Field, TextInput } from "@/components/ui";
 import { savePendingSignup } from "@/lib/directory";
 import { entraConfigured, startEntraSignIn } from "@/lib/entra";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
-import type { Role } from "@/lib/types";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -17,12 +16,9 @@ export default function SignupPage() {
   const invited = params.get("invite") === "1";
   const { setSessionUser } = useAuth();
   const registerAccount = useAppStore((s) => s.registerAccount);
-  const companies = useAppStore((s) => s.companies);
   const [firstName, setFirstName] = useState(() => params.get("first") ?? "");
   const [lastName, setLastName] = useState(() => params.get("last") ?? "");
   const [email, setEmail] = useState(() => params.get("email") ?? "");
-  const [role, setRole] = useState<Role>("staff");
-  const [companyId, setCompanyId] = useState("");
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,8 +36,7 @@ export default function SignupPage() {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: trimmed,
-      role,
-      companyId: role === "client" ? companyId || undefined : undefined,
+      role: "staff" as const,
       notifyEmail,
     };
     savePendingSignup(pending);
@@ -58,8 +53,7 @@ export default function SignupPage() {
     const user = registerAccount({
       name: `${pending.firstName} ${pending.lastName}`.trim(),
       email: trimmed,
-      role,
-      companyId: pending.companyId,
+      role: "staff",
       notifyEmail,
     });
     setSessionUser(user);
@@ -89,27 +83,6 @@ export default function SignupPage() {
             autoComplete="email"
           />
         </Field>
-        <Field label="I am joining as">
-          <TextSelect value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            <option value="staff">Internal team (PMO workspace)</option>
-            <option value="pm">Project manager</option>
-            <option value="finance">Finance</option>
-            <option value="leadership">Leadership</option>
-            <option value="client">Client portal contact</option>
-          </TextSelect>
-        </Field>
-        {role === "client" ? (
-          <Field label="Company">
-            <TextSelect value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-              <option value="">Choose a company</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
-        ) : null}
         <label className="flex items-start gap-2 text-sm">
           <input
             type="checkbox"
