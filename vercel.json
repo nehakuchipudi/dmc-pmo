@@ -3,5 +3,13 @@
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter web build",
-  "outputDirectory": "apps/web/out"
+  "outputDirectory": "apps/web/out",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }],
+      "destination": "https://uhuruppm.com/:path*",
+      "permanent": true
+    }
+  ]
 }

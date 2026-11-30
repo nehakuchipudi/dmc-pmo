@@ -831,7 +831,7 @@ function sendUserInviteMail(
   get: () => AppState,
   member: TeamMember,
 ) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://dmc-pmo.vercel.app";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://uhuruppm.com";
   const email = member.email.trim();
   const firstName = member.firstName ?? member.name.split(" ")[0];
   const lastName = member.lastName ?? member.name.split(" ").slice(1).join(" ");

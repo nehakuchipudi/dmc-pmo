@@ -15,7 +15,7 @@ function tokenUrl() {
 
 function origin(req) {
   const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "dmc-pmo.vercel.app").split(",")[0].trim();
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "uhuruppm.com").split(",")[0].trim();
   return `${proto}://${host}`;
 }
 
@@ -27,7 +27,7 @@ function json(res, status, body) {
 function queryValue(req, key) {
   if (req.query && req.query[key] != null) return String(req.query[key]);
   try {
-    return new URL(req.url || "/", "https://dmc-pmo.vercel.app").searchParams.get(key) || "";
+    return new URL(req.url || "/", "https://uhuruppm.com").searchParams.get(key) || "";
   } catch {
     return "";
   }
