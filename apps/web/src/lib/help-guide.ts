@@ -668,7 +668,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     audience: "both",
     keywords: ["login", "sign in", "sign up", "entra", "microsoft", "email", "invite"],
     summary:
-      "People create an account and sign in with Microsoft Entra ID. Aishwarya Phalak is the Super Admin and keeps every permission. One-click sample users are not available.",
+      "People create an account and sign in with Microsoft Entra ID using their work email.",
     steps: [
       "Open Create an account and enter your name and work email.",
       "Microsoft verifies that address and creates the workspace account.",
