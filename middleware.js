@@ -1,7 +1,7 @@
 export default function middleware(request) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const url = new URL(request.url);
-  if (host.endsWith(".vercel.app") && url.pathname !== "/__pass") {
+  if (host.endsWith(".vercel.app")) {
     url.protocol = "https:";
     url.hostname = "uhuruppm.com";
     url.port = "";
