@@ -5,12 +5,7 @@ export const ACCESS_LOCK_GENERATION = "invite-only-v1";
 
 const FORMER_DEMO_ADMIN = "dillon@dillonmorgan.com";
 
-export class InviteOnlyError extends Error {
-  constructor() {
-    super("This workspace is invite only. Ask Aishwarya Phalak for an invitation.");
-    this.name = "InviteOnlyError";
-  }
-}
+const SELF_SERVE_ROLES: Role[] = ["pm", "staff", "finance", "leadership", "client"];
 
 export function isSuperAdminEmail(email?: string | null) {
   return (email ?? "").trim().toLowerCase() === SUPER_ADMIN_EMAIL;
@@ -21,11 +16,12 @@ function invitedMember(email: string, team: TeamMember[]) {
   return team.find((member) => member.email.toLowerCase() === needle && member.active !== false && Boolean(member.invitedAt));
 }
 
-export function roleForNewSession(email: string, team: TeamMember[]): Role {
+export function roleForNewSession(email: string, team: TeamMember[], requested?: Role): Role {
   if (isSuperAdminEmail(email)) return "admin";
   const member = invitedMember(email, team);
-  if (!member) throw new InviteOnlyError();
-  return member.role;
+  if (member) return member.role;
+  if (requested && requested !== "admin" && SELF_SERVE_ROLES.includes(requested)) return requested;
+  return "staff";
 }
 
 export function canEnterWorkspace(user: User | null | undefined, team: TeamMember[]): boolean {
@@ -33,8 +29,8 @@ export function canEnterWorkspace(user: User | null | undefined, team: TeamMembe
   if (isSuperAdminEmail(user.email)) return true;
   const member = team.find((row) => row.email.toLowerCase() === user.email.toLowerCase());
   if (member?.active === false) return false;
-  if (member?.invitedAt) return true;
-  return Boolean(user.signInAllowed && !member);
+  if (user.signInAllowed) return true;
+  return Boolean(member?.invitedAt);
 }
 
 export function lockWorkspaceRoster(team: TeamMember[], locked: boolean, seed: TeamMember[]): { team: TeamMember[] } | null {

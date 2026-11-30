@@ -48,16 +48,18 @@ export default function AuthCallbackPage() {
               applyWorkspaceSnapshot(merged);
             }
           } catch {
-            setMessage("The workspace roster could not be confirmed. Ask Aishwarya Phalak to resend the invitation.");
-            return;
+            // Microsoft already verified the email. Continue with the role chosen at signup.
           }
         }
-        const name = pending && pending.email.toLowerCase() === email ? `${pending.firstName} ${pending.lastName}`.trim() : claims.name;
+        const matchedPending = pending && pending.email.toLowerCase() === email ? pending : undefined;
+        const name = matchedPending ? `${matchedPending.firstName} ${matchedPending.lastName}`.trim() : claims.name;
         const user = registerAccount({
           name: name || email,
           email,
+          role: matchedPending?.role,
+          companyId: matchedPending?.companyId,
           entraOid: claims.oid,
-          notifyEmail: pending?.notifyEmail ?? true,
+          notifyEmail: matchedPending?.notifyEmail ?? true,
         });
         if (cancelled) return;
         setSessionUser(user);

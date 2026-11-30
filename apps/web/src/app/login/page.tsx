@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AuthCard, EntraSetupNote } from "@/components/auth/AuthCard";
@@ -32,7 +33,7 @@ export default function LoginPage() {
   function continueAsSuperAdmin() {
     setError("");
     if (!isSuperAdminEmail(email)) {
-      setError("This workspace is invite only. Sign in with Microsoft using an invited email.");
+      setError("Create an account with Microsoft, then sign in with that same email.");
       return;
     }
     const found = findAccountByEmail(email);
@@ -47,7 +48,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Sign in to PMO"
-      subtitle="This workspace is invite only. Sign in with the Microsoft account an admin invited. Aishwarya Phalak is the Super Admin."
+      subtitle="Sign in with Microsoft Entra ID. Aishwarya Phalak is the Super Admin. New people create an account with Microsoft."
     >
       <form
         className="space-y-3"
@@ -73,7 +74,14 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        Need access? Ask Aishwarya Phalak for an invitation. Sample roster names cannot open the workspace.
+        New here?{" "}
+        <Link
+          href={email.trim() ? `/signup/?email=${encodeURIComponent(email.trim())}` : "/signup"}
+          className="font-semibold text-[var(--color-navy)]"
+        >
+          Create an account
+        </Link>
+        . Microsoft verifies the email, then opens the workspace. One-click sample users are not available.
       </p>
       {!configured ? <EntraSetupNote /> : null}
     </AuthCard>

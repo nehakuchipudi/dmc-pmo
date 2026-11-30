@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { canEnterWorkspace, InviteOnlyError, isSuperAdminEmail, lockWorkspaceRoster, roleForNewSession } from "./access";
+import { canEnterWorkspace, isSuperAdminEmail, lockWorkspaceRoster, roleForNewSession } from "./access";
 import { applyTeamRole } from "./rbac";
 import type { TeamMember, User } from "./types";
 
@@ -30,7 +30,15 @@ assert.equal(canEnterWorkspace(aishwarya, roster), true);
 assert.equal(canEnterWorkspace(dillon, roster), false);
 assert.equal(applyTeamRole(aishwarya, roster)?.role, "admin");
 assert.equal(roleForNewSession(aishwarya.email, roster), "admin");
-assert.throws(() => roleForNewSession(dillon.email, roster), InviteOnlyError);
+assert.equal(roleForNewSession("new.person@dillonmorgan.com", roster, "admin"), "staff");
+assert.equal(roleForNewSession("new.person@dillonmorgan.com", roster, "pm"), "pm");
+assert.equal(
+  canEnterWorkspace(
+    { id: "u-new", name: "New Person", initials: "NP", role: "staff", email: "new.person@dillonmorgan.com", signInAllowed: true },
+    roster,
+  ),
+  true,
+);
 
 const invited = roster.map((member) => (member.id === "tm-jk" ? { ...member, invitedAt: "Nov 30, 2026" } : member));
 assert.equal(roleForNewSession("jkim@dillonmorgan.com", invited), "staff");

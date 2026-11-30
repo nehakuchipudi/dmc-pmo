@@ -2309,7 +2309,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   registerAccount: (input) => {
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim() || email;
-    const role = roleForNewSession(email, get().team);
+    const role = roleForNewSession(email, get().team, input.role);
     const notifyEmail = input.notifyEmail ?? true;
     const isNew = !findAccountByEmail(email);
     const user = upsertDirectoryUser({

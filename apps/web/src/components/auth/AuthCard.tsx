@@ -40,8 +40,8 @@ export function EntraSetupNote() {
         Register a Single-page application in Entra ID with redirect URI
         {" "}
         <code>/auth/callback/</code>
-        . Supported accounts should include the Dillon Morgan work emails you invite. Unknown
-        Microsoft emails are refused. Entra emails the verification or sign-in code.
+        . Supported accounts should include the Dillon Morgan work emails people use to create
+        an account. Entra emails the verification or sign-in code.
       </p>
       <p>
         Azure Container Apps supplies <code>ENTRA_CLIENT_ID</code> at runtime through
