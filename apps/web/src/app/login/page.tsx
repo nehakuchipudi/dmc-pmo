@@ -38,7 +38,7 @@ export default function LoginPage() {
     }
     const found = findAccountByEmail(email);
     if (!found) {
-      setError("The Super Admin account is not on this host.");
+      setError("That email is not on this host.");
       return;
     }
     setSessionUser({ ...found, role: "admin" });
@@ -48,7 +48,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Sign in to PMO"
-      subtitle="Sign in with Microsoft Entra ID. Aishwarya Phalak is the Super Admin. New people create an account with Microsoft."
+      subtitle="Sign in with Microsoft Entra ID using your work email."
     >
       <form
         className="space-y-3"
@@ -70,7 +70,7 @@ export default function LoginPage() {
         </Field>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy}>
-          {configured ? "Sign in with Microsoft" : "Continue as Super Admin"}
+          {configured ? "Sign in with Microsoft" : "Sign in"}
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
@@ -81,7 +81,7 @@ export default function LoginPage() {
         >
           Create an account
         </Link>
-        . Microsoft verifies the email, then opens the workspace. One-click sample users are not available.
+        . Microsoft verifies the email, then opens the workspace.
       </p>
       {!configured ? <EntraSetupNote /> : null}
     </AuthCard>
