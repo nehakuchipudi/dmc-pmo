@@ -7,9 +7,9 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }],
+      "has": [{ "type": "host", "value": { "suf": ".vercel.app" } }],
       "destination": "https://uhuruppm.com/:path*",
-      "permanent": true
+      "permanent": false
     }
   ]
 }
