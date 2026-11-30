@@ -58,6 +58,7 @@ export const WORKSPACE_KEYS = [
   "focusCompanyId",
   "projectWorkflow",
   "enabledPacks",
+  "disabledModules",
   "rolePacks",
   "roleGrants",
   "userGrants",

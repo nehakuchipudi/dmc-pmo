@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Database, Globe, Layers, MoreVertical, Receipt, Settings as SettingsIcon, Shield, Users, Workflow, Zap } from "lucide-react";
@@ -17,7 +17,7 @@ import { readTeamMemberForm, TeamMemberForm, USER_ROLES } from "@/components/set
 import { roleLabel, useAuth } from "@/lib/auth";
 import { isPricingPanel, PRICING_PANELS, type PricingPanel } from "@/lib/invoice-pricing";
 import { PROJECT_LIFECYCLE_STATUSES } from "@/lib/project-lifecycle";
-import { NAV_MODULES, PACKS, type PackId } from "@/lib/modules";
+import { isModuleEnabled, NAV_MODULES, PACKS, type PackId } from "@/lib/modules";
 import { ROLE_SUMMARIES } from "@/lib/rbac";
 import { useAppStore } from "@/lib/store";
 import { inviteLandingHref } from "@/lib/user-invite";
@@ -41,6 +41,74 @@ const RAIL: { id: SettingsSection; label: string; icon: typeof Users; needUsers?
   { id: "prefs", label: "Preferences", icon: SettingsIcon },
 ];
 
+function PackCapabilityCard({
+  packId,
+  label,
+  summary,
+  enabledPacks,
+  disabledModules,
+  canManage,
+  onPack,
+  onModule,
+}: {
+  packId: PackId;
+  label: string;
+  summary: string;
+  enabledPacks: PackId[];
+  disabledModules: string[];
+  canManage: boolean;
+  onPack: (pack: PackId, enabled: boolean) => void;
+  onModule: (href: string, enabled: boolean) => void;
+}) {
+  const box = useRef<HTMLInputElement>(null);
+  const modules = NAV_MODULES.filter((item) => item.pack === packId);
+  const packOn = enabledPacks.includes(packId);
+  const enabledCount = modules.filter((item) => isModuleEnabled(item.href, enabledPacks, disabledModules)).length;
+  const allOn = packOn && enabledCount === modules.length;
+  const mixed = packOn && enabledCount > 0 && enabledCount < modules.length;
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = mixed;
+  }, [mixed]);
+
+  return (
+    <div className="panel p-4">
+      <label className="flex items-start justify-between gap-3">
+        <div>
+          <div className="font-semibold text-[var(--color-navy)]">{label}</div>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">{summary}</p>
+        </div>
+        <input
+          ref={box}
+          type="checkbox"
+          aria-label={`Enable ${label}`}
+          checked={allOn}
+          disabled={!canManage}
+          onChange={(event) => onPack(packId, event.target.checked)}
+        />
+      </label>
+      <ul className="mt-3 space-y-1.5">
+        {modules.map((item) => {
+          const on = isModuleEnabled(item.href, enabledPacks, disabledModules);
+          return (
+            <li key={item.href}>
+              <label className="flex items-center justify-between gap-3 text-sm text-[var(--color-ink)]">
+                <span>{item.label}</span>
+                <input
+                  type="checkbox"
+                  aria-label={`Enable ${item.label}`}
+                  checked={on}
+                  disabled={!canManage}
+                  onChange={(event) => onModule(item.href, event.target.checked)}
+                />
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function SettingsWorkspace() {
   const { can } = useAuth();
   const canViewUsers = can("view_users");
@@ -48,7 +116,9 @@ export function SettingsWorkspace() {
   const canManagePacks = can("manage_users") || can("manage_service_ops");
   const canConfigure = can("configure_lifecycle");
   const enabledPacks = useAppStore((s) => s.enabledPacks);
-  const setEnabledPacks = useAppStore((s) => s.setEnabledPacks);
+  const disabledModules = useAppStore((s) => s.disabledModules);
+  const setPackEnabled = useAppStore((s) => s.setPackEnabled);
+  const setModuleEnabled = useAppStore((s) => s.setModuleEnabled);
   const team = useAppStore((s) => s.team);
   const addTeamMember = useAppStore((s) => s.addTeamMember);
   const inviteTeamMember = useAppStore((s) => s.inviteTeamMember);
@@ -155,43 +225,25 @@ export function SettingsWorkspace() {
               <div>
                 <h1 className="page-title">Capabilities</h1>
                 <p className="page-sub">
-                  DMC PMO is one modular platform. Turn on only the packs this customer needs. Home and the left nav
-                  update as soon as you change a pack.
+                  DMC PMO is one modular platform. Turn a section on or off, and turn each module inside it on or off.
+                  Home and the left nav update as soon as you change one.
                 </p>
               </div>
             </header>
             <div className="grid gap-3 lg:grid-cols-3">
-              {PACKS.map((pack) => {
-                const on = enabledPacks.includes(pack.id);
-                const modules = NAV_MODULES.filter((item) => item.pack === pack.id);
-                return (
-                  <div key={pack.id} className="panel p-4">
-                    <label className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="font-semibold text-[var(--color-navy)]">{pack.label}</div>
-                        <p className="mt-1 text-sm text-[var(--color-muted)]">{pack.summary}</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        aria-label={`Enable ${pack.label}`}
-                        checked={on}
-                        disabled={!canManagePacks}
-                        onChange={(e) => {
-                          const next = e.target.checked
-                            ? [...enabledPacks, pack.id]
-                            : enabledPacks.filter((id) => id !== pack.id);
-                          setEnabledPacks(Array.from(new Set(next)) as PackId[]);
-                        }}
-                      />
-                    </label>
-                    <ul className="mt-3 space-y-1 text-sm text-[var(--color-muted)]">
-                      {modules.map((item) => (
-                        <li key={item.href}>{item.label}</li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
+              {PACKS.map((pack) => (
+                <PackCapabilityCard
+                  key={pack.id}
+                  packId={pack.id}
+                  label={pack.label}
+                  summary={pack.summary}
+                  enabledPacks={enabledPacks}
+                  disabledModules={disabledModules}
+                  canManage={canManagePacks}
+                  onPack={setPackEnabled}
+                  onModule={setModuleEnabled}
+                />
+              ))}
             </div>
           </>
         ) : null}

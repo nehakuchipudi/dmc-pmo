@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { DEFAULT_PACKS, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, homeSectionOn, packForHref, packsOf } from "./modules";
+import { DEFAULT_PACKS, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, homeSectionOn, isModuleEnabled, packForHref, packsOf } from "./modules";
 import { canUsePack, DEFAULT_ROLE_PACKS, packsForRole } from "./service-ops";
 
 assert.equal(PACKS.length, 3);
@@ -18,6 +18,11 @@ assert.deepEqual(packsOf([]), []);
 assert.equal(hasPack(["service_operations"], "service_operations"), true);
 assert.equal(canUsePack("service_operations", DEFAULT_PACKS, "admin", DEFAULT_ROLE_PACKS), true);
 assert.equal(canUsePack("service_operations", DEFAULT_PACKS, "finance", DEFAULT_ROLE_PACKS), false);
+assert.equal(isModuleEnabled("/app/ideas", DEFAULT_PACKS, []), true);
+assert.equal(isModuleEnabled("/app/ideas", DEFAULT_PACKS, ["/app/ideas"]), false);
+assert.equal(isModuleEnabled("/app/ideas", ["project_delivery"], []), false);
+assert.equal(homeSectionOn("ideas", DEFAULT_PACKS, ["/app/ideas"]), false);
+assert.equal(homeSectionOn("ideas", DEFAULT_PACKS), true);
 assert.deepEqual(packsForRole("staff", DEFAULT_ROLE_PACKS), ["project_delivery", "service_operations"]);
 assert.equal(NAV_MODULES.filter((item) => item.group === "service_operations").length, 7);
 assert.equal(NAV_MODULES.filter((item) => item.group === "business_management").length, 5);

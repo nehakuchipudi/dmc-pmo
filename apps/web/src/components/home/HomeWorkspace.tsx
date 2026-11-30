@@ -7,7 +7,7 @@ import { DataTable, MetricCard, MetricGrid, Pill, ProgressLine } from "@/compone
 import { Avatar, PageHeader, StatusPill, TextSelect, statusTone } from "@/components/ui";
 import { composeActivityFeed } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
-import { homeSectionOn, hasPack } from "@/lib/modules";
+import { homeSectionOn, hasPack, isModuleEnabled } from "@/lib/modules";
 import { allocationByMember, openHighRisks } from "@/lib/ppm";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { listedPeople } from "@/lib/people-picker";
@@ -54,6 +54,7 @@ function WorkspaceHome() {
   const { user, canSeeFinancials } = useAuth();
   const [period, setPeriod] = useState<"quarter" | "month" | "all">("quarter");
   const enabledPacks = useAppStore((s) => s.enabledPacks);
+  const disabledModules = useAppStore((s) => s.disabledModules);
   const projects = useAppStore((s) => s.projects);
   const risks = useAppStore((s) => s.risks);
   const issues = useAppStore((s) => s.issues);
@@ -68,7 +69,7 @@ function WorkspaceHome() {
   const tickets = useAppStore((s) => s.tickets);
   const ideas = useAppStore((s) => s.ideas);
   const team = useAppStore((s) => s.team);
-  const show = (section: Parameters<typeof homeSectionOn>[0]) => homeSectionOn(section, enabledPacks);
+  const show = (section: Parameters<typeof homeSectionOn>[0]) => homeSectionOn(section, enabledPacks, disabledModules);
 
   const snapshot = useMemo(() => {
     const periodInvoices = invoices.filter((row) => inPeriod(row.due, period));
@@ -264,11 +265,11 @@ function WorkspaceHome() {
               <p className="mb-3 text-sm text-[var(--color-muted)]">Service operations from quote to invoice</p>
               <div className="journey-steps">
                 {[
-                  hasPack(enabledPacks, "project_delivery") ? ["Quotes", snapshot.quotes] : null,
+                  isModuleEnabled("/app/quotes", enabledPacks, disabledModules) ? ["Quotes", snapshot.quotes] : null,
                   ["Scheduled", snapshot.scheduled],
                   ["In progress", snapshot.inProgress],
                   ["Approval", snapshot.approval],
-                  hasPack(enabledPacks, "project_delivery") ? ["Invoicing", snapshot.invoicing] : null,
+                  isModuleEnabled("/app/billing", enabledPacks, disabledModules) ? ["Invoicing", snapshot.invoicing] : null,
                 ]
                   .filter((row): row is [string, number] => Boolean(row))
                   .map(([label, value]) => (
@@ -381,6 +382,7 @@ function WorkspaceHome() {
 
 function CompanyHome({ companyId }: { companyId: string }) {
   const enabledPacks = useAppStore((s) => s.enabledPacks);
+  const disabledModules = useAppStore((s) => s.disabledModules);
   const companies = useAppStore((s) => s.companies);
   const projects = useAppStore((s) => s.projects);
   const contacts = useAppStore((s) => s.contacts);
@@ -394,8 +396,13 @@ function CompanyHome({ companyId }: { companyId: string }) {
   const risks = useAppStore((s) => s.risks);
   const workOrders = useAppStore((s) => s.workOrders);
   const addActivityNote = useAppStore((s) => s.addActivityNote);
+  const showProjects = isModuleEnabled("/app/projects", enabledPacks, disabledModules);
+  const showTickets = isModuleEnabled("/app/tickets", enabledPacks, disabledModules);
+  const showBilling = isModuleEnabled("/app/billing", enabledPacks, disabledModules);
+  const showTimesheets = isModuleEnabled("/app/timesheets", enabledPacks, disabledModules);
+  const showRetainers = isModuleEnabled("/app/retainers", enabledPacks, disabledModules);
+  const showJobs = isModuleEnabled("/app/work-orders", enabledPacks, disabledModules);
   const showDelivery = hasPack(enabledPacks, "project_delivery");
-  const showService = hasPack(enabledPacks, "service_operations");
 
   const company = companies.find((c) => c.id === companyId);
   const companyProjects = useMemo(() => projects.filter((p) => p.companyId === companyId), [projects, companyId]);
@@ -450,7 +457,7 @@ function CompanyHome({ companyId }: { companyId: string }) {
             <Link href={`/app/companies/view/?id=${company.id}`} className="btn btn-ghost">
               Open company record
             </Link>
-            {showDelivery ? (
+            {showProjects ? (
               <Link href="/app/projects/" className="btn btn-primary">
                 Projects
               </Link>
@@ -467,14 +474,16 @@ function CompanyHome({ companyId }: { companyId: string }) {
         {company.address ? <span className="text-[var(--color-muted)]">{company.address}</span> : null}
       </div>
       <MetricGrid className="metric-grid-line">
-        {showDelivery ? <MetricCard label="Open projects" value={companyProjects.length} hint={`${company.openProjects} marked open on the record`} /> : null}
-        <MetricCard
-          label="Open tickets"
-          value={openTickets.length}
-          hint={openTickets[0]?.subject ?? "No open tickets"}
-          tone={openTickets.some((t) => t.priority === "Urgent") ? "bad" : openTickets.length ? "warn" : "good"}
-        />
-        {showDelivery ? (
+        {showProjects ? <MetricCard label="Open projects" value={companyProjects.length} hint={`${company.openProjects} marked open on the record`} /> : null}
+        {showTickets ? (
+          <MetricCard
+            label="Open tickets"
+            value={openTickets.length}
+            hint={openTickets[0]?.subject ?? "No open tickets"}
+            tone={openTickets.some((t) => t.priority === "Urgent") ? "bad" : openTickets.length ? "warn" : "good"}
+          />
+        ) : null}
+        {showBilling ? (
           <MetricCard
             label="Outstanding"
             value={money(outstanding)}
@@ -482,9 +491,9 @@ function CompanyHome({ companyId }: { companyId: string }) {
             tone={overdue ? "bad" : outstanding ? "warn" : "good"}
           />
         ) : null}
-        {showDelivery ? <MetricCard label="Hours logged" value={`${hours}h`} hint="Time on this company's projects" /> : null}
-        {showDelivery ? <MetricCard label="Retainers" value={companyRetainers.length} hint={companyRetainers[0]?.name ?? "No retainers"} /> : null}
-        {showService ? (
+        {showTimesheets ? <MetricCard label="Hours logged" value={`${hours}h`} hint="Time on this company's projects" /> : null}
+        {showRetainers ? <MetricCard label="Retainers" value={companyRetainers.length} hint={companyRetainers[0]?.name ?? "No retainers"} /> : null}
+        {showJobs ? (
           <MetricCard
             label="Field jobs"
             value={companyJobs.length}
@@ -497,7 +506,7 @@ function CompanyHome({ companyId }: { companyId: string }) {
       <div className="split-2">
         <div className="panel p-5">
           <h2 className="section-title">Projects</h2>
-          {showDelivery && companyProjects.length ? (
+          {showProjects && companyProjects.length ? (
             <DataTable
               columns={["Project", "Manager", "Status", "Progress", "Due"]}
               rows={companyProjects.map((project) => [
@@ -513,13 +522,13 @@ function CompanyHome({ companyId }: { companyId: string }) {
               ])}
             />
           ) : (
-            <p className="text-sm text-[var(--color-muted)]">{showDelivery ? "No projects on this company yet." : "Project delivery is off for this workspace."}</p>
+            <p className="text-sm text-[var(--color-muted)]">{showProjects ? "No projects on this company yet." : "Projects are off for this workspace."}</p>
           )}
         </div>
         <div className="panel p-5">
           <h2 className="section-title">Needs attention</h2>
           <div className="space-y-3">
-            {showService
+            {showJobs
               ? companyJobs.slice(0, 3).map((job) => (
                   <Link key={job.id} href="/app/work-orders" className="insight-card block">
                     <div className="flex items-center justify-between gap-3">
@@ -532,19 +541,21 @@ function CompanyHome({ companyId }: { companyId: string }) {
                   </Link>
                 ))
               : null}
-            {openTickets.slice(0, 3).map((ticket) => (
-              <Link key={ticket.id} href={`/app/tickets/view/?id=${ticket.id}`} className="insight-card block">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="font-semibold">
-                    #{ticket.number} {ticket.subject}
-                  </div>
-                  <Pill value={ticket.priority} />
-                </div>
-                <div className="mt-1 text-sm text-[var(--color-muted)]">
-                  {ticket.status} · {ticket.assignee} · SLA {ticket.slaDue}
-                </div>
-              </Link>
-            ))}
+            {showTickets
+              ? openTickets.slice(0, 3).map((ticket) => (
+                  <Link key={ticket.id} href={`/app/tickets/view/?id=${ticket.id}`} className="insight-card block">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="font-semibold">
+                        #{ticket.number} {ticket.subject}
+                      </div>
+                      <Pill value={ticket.priority} />
+                    </div>
+                    <div className="mt-1 text-sm text-[var(--color-muted)]">
+                      {ticket.status} · {ticket.assignee} · SLA {ticket.slaDue}
+                    </div>
+                  </Link>
+                ))
+              : null}
             {showDelivery
               ? openRisks.slice(0, 3).map((risk) => (
                   <Link key={risk.id} href="/app/risks" className="insight-card block">
@@ -558,7 +569,7 @@ function CompanyHome({ companyId }: { companyId: string }) {
                   </Link>
                 ))
               : null}
-            {!openTickets.length && (!showDelivery || !openRisks.length) && (!showService || !companyJobs.length) ? (
+            {(!showTickets || !openTickets.length) && (!showDelivery || !openRisks.length) && (!showJobs || !companyJobs.length) ? (
               <p className="text-sm text-[var(--color-muted)]">Nothing open on this company.</p>
             ) : null}
           </div>
@@ -582,7 +593,7 @@ function CompanyHome({ companyId }: { companyId: string }) {
             ) : (
               <p className="text-sm text-[var(--color-muted)]">No contacts yet.</p>
             )}
-            {showDelivery
+            {showBilling
               ? companyInvoices.slice(0, 4).map((invoice) => (
                   <Link key={invoice.id} href={`/app/billing/view/?id=${invoice.id}`} className="insight-card block">
                     <div className="flex items-center justify-between gap-3">
@@ -595,7 +606,7 @@ function CompanyHome({ companyId }: { companyId: string }) {
                   </Link>
                 ))
               : null}
-            {showDelivery && !companyInvoices.length ? <p className="text-sm text-[var(--color-muted)]">No invoices on this company.</p> : null}
+            {showBilling && !companyInvoices.length ? <p className="text-sm text-[var(--color-muted)]">No invoices on this company.</p> : null}
           </div>
         </div>
         <div className="panel p-5">
