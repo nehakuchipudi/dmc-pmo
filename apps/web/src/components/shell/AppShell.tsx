@@ -250,12 +250,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (pathname.includes("/companies/view") && recordId) setFocusCompanyId(recordId);
-    if (pathname.includes("/contacts/view") && recordId) {
+    const path = pathname.replace(/\/$/, "");
+    if (path === "/app/home") {
+      if (useAppStore.getState().focusCompanyId) setFocusCompanyId(null);
+      return;
+    }
+    if (path.includes("/companies/view") && recordId) setFocusCompanyId(recordId);
+    if (path.includes("/contacts/view") && recordId) {
       const contact = contacts.find((c) => c.id === recordId);
       if (contact) setFocusCompanyId(contact.companyId);
     }
-    if (pathname.includes("/projects/view") && recordId) {
+    if (path.includes("/projects/view") && recordId) {
       const project = projects.find((p) => p.id === recordId);
       if (project) setFocusCompanyId(project.companyId);
     }
@@ -555,7 +560,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {navOpen ? <button type="button" className="shell-scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} /> : null}
       <aside className="sidebar">
         <div className="brand">
-          <Link href="/app/home" className="brand-word" title="Uhuru">
+          <Link href="/app/home" className="brand-word" title="Uhuru" onClick={() => setFocusCompanyId(null)}>
             {collapsed ? "U" : "Uhuru"}
           </Link>
           <button
@@ -570,7 +575,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <nav>
           {showHome ? (
-            <Link href="/app/home" className={clsx("nav-link", pathname === "/app/home" && "active")} title="Home">
+            <Link
+              href="/app/home"
+              className={clsx("nav-link", pathname.replace(/\/$/, "") === "/app/home" && "active")}
+              title="Home"
+              onClick={() => setFocusCompanyId(null)}
+            >
               <LayoutDashboard size={17} />
               {!collapsed ? <span>Home</span> : null}
             </Link>
