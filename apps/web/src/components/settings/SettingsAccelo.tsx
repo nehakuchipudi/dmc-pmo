@@ -30,6 +30,7 @@ const LABELS: Record<AcceloResource, string> = {
   invoice_lines: "Invoice lines",
   expenses: "Expenses",
   resources: "Attachments",
+  streams: "Notes and emails",
   activities: "Time entries",
 };
 
@@ -46,6 +47,7 @@ const BATCH_KEY: Record<AcceloResource, keyof AcceloBatch> = {
   invoice_lines: "invoiceLines",
   expenses: "expenses",
   resources: "resources",
+  streams: "streams",
   issues: "issues",
   activities: "activities",
 };
@@ -209,7 +211,7 @@ export function SettingsAccelo() {
         </table>
       </div>
       <div className="qb-import-row">
-        <span>Import writes companies, people, projects, schedules, invoices, expenses, attachments, and approved time into this workspace.</span>
+        <span>Import writes companies, people, projects, schedules, invoices, expenses, attachments, notes, and approved time into this workspace.</span>
         <button type="button" className="btn btn-primary" disabled={!canEdit || !acceloImportEnabled(connected, busy)} onClick={() => void onImport()}>
           {busy === "import" ? "Importing" : "Import into Uhuru"}
         </button>

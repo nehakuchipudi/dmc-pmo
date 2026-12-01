@@ -200,16 +200,52 @@ function hoursFromActivity(row) {
   return Math.round((seconds / 3600) * 100) / 100;
 }
 
+function addressText(value) {
+  const address = value && typeof value === "object" ? value : null;
+  if (!address) return "";
+  if (address.full) return String(address.full);
+  const state = address.state?.title || (typeof address.state === "string" ? address.state : "");
+  const country = address.country?.title || (typeof address.country === "string" ? address.country : "");
+  return [address.street1, address.street2, address.city, state, address.zipcode || address.postcode, country].filter(Boolean).join(", ");
+}
+
+function addressParts(value, id) {
+  const address = value && typeof value === "object" ? value : null;
+  if (!address) return null;
+  const state = address.state?.title || (typeof address.state === "string" ? address.state : "");
+  const country = address.country?.title || (typeof address.country === "string" ? address.country : "");
+  const line1 = [address.street1, address.street2].filter(Boolean).join(", ");
+  if (!line1 && !address.city && !address.full) return null;
+  return {
+    id: `accelo-addr-${address.id || id}`,
+    line1: line1 || String(address.full || ""),
+    city: String(address.city || ""),
+    region: String(state || ""),
+    postal: String(address.zipcode || address.postcode || ""),
+    country: String(country || ""),
+  };
+}
+
 function mapCompany(row) {
   const id = String(row?.id || "");
   if (!id) return null;
+  const postal = linked(row, "postal_address") || linked(row, "physical_address");
+  const manager = linked(row, "manager");
+  const statusTitle = String(linked(row, "status")?.title || "").trim();
   return {
     id: `accelo-co-${id}`,
     name: String(row.name || row.title || "Untitled company").trim(),
     website: String(row.website || ""),
     phone: String(row.phone || ""),
+    fax: String(row.fax || ""),
     notes: String(row.comments || row.notes || ""),
     status: companyStatus(row),
+    statusTitle,
+    address: addressText(postal),
+    addressParts: addressParts(postal, id),
+    accountManager: personName(manager),
+    createdAt: acceloDate(row.date_created),
+    customId: String(row.custom_id || ""),
   };
 }
 
@@ -220,8 +256,13 @@ function mapStaff(row) {
   return {
     id: `accelo-staff-${id}`,
     name,
+    firstName: String(row.firstname || "").trim(),
+    lastName: String(row.surname || "").trim(),
     email: String(row.email || ""),
+    phone: String(row.phone || ""),
+    mobile: String(row.mobile || ""),
     title: String(row.position || row.title || ""),
+    timezone: String(row.timezone || ""),
     active: String(row.standing || "active").toLowerCase() !== "inactive",
   };
 }
@@ -231,13 +272,18 @@ function mapContact(row) {
   const name = personName(row);
   if (!id || !name) return null;
   const companyRaw = row.company && typeof row.company === "object" ? row.company.id : row.company;
+  const middle = String(row.middlename || "").trim();
   return {
     id: `accelo-ct-${id}`,
-    name,
+    name: middle ? `${String(row.firstname || "").trim()} ${middle} ${String(row.surname || "").trim()}`.replace(/\s+/g, " ") : name,
+    firstName: String(row.firstname || "").trim(),
+    lastName: String(row.surname || "").trim(),
+    salutation: String(row.title || "").trim(),
     email: String(row.email || ""),
     phone: String(row.phone || ""),
     mobile: String(row.mobile || ""),
-    title: String(row.position || row.title || ""),
+    notes: String(row.comments || ""),
+    defaultAffiliationId: row.default_affiliation ? `accelo-af-${row.default_affiliation}` : "",
     companyId: companyRaw ? `accelo-co-${companyRaw}` : "",
   };
 }
@@ -246,12 +292,17 @@ function mapAffiliation(row) {
   const contactRaw = row?.contact && typeof row.contact === "object" ? row.contact.id : row?.contact;
   const companyRaw = row?.company && typeof row.company === "object" ? row.company.id : row?.company;
   if (!contactRaw || !companyRaw) return null;
+  const postal = linked(row, "postal_address") || linked(row, "physical_address");
   return {
+    id: `accelo-af-${row.id || `${contactRaw}-${companyRaw}`}`,
     contactId: `accelo-ct-${contactRaw}`,
     companyId: `accelo-co-${companyRaw}`,
     email: String(row.email || ""),
-    phone: String(row.phone || row.mobile || ""),
+    phone: String(row.phone || ""),
+    mobile: String(row.mobile || ""),
     title: String(row.position || ""),
+    address: addressText(postal),
+    portal: String(row.portal_access) === "1" || row.portal_access === 1 ? "Enabled" : "Not Invited",
   };
 }
 
@@ -571,6 +622,31 @@ function mapActivity(row) {
   };
 }
 
+function mapStream(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  if (hoursFromActivity(row) > 0) return null;
+  const link = against(row);
+  const subject = String(row.subject || "").trim();
+  const body = String(row.body || row.preview_body || row.details || "").trim().slice(0, 2000);
+  if (!subject && !body) return null;
+  const projectId = link.type.includes("job") && link.id ? `accelo-job-${link.id}` : "";
+  const companyId = link.type.includes("company") && link.id ? `accelo-co-${link.id}` : "";
+  const milestoneId = link.type.includes("milestone") && link.id ? `accelo-ms-${link.id}` : "";
+  if (!projectId && !companyId && !milestoneId) return null;
+  return {
+    id: `accelo-act-${id}`,
+    projectId,
+    companyId,
+    milestoneId,
+    subject: subject || body.slice(0, 140),
+    body,
+    medium: String(row.medium || "Note"),
+    actor: personName(linked(row, "staff")),
+    date: acceloDate(row.date_created || row.date_logged || row.date_started),
+  };
+}
+
 const MAPPERS = {
   companies: mapCompany,
   staff: mapStaff,
@@ -586,17 +662,22 @@ const MAPPERS = {
   resources: mapResource,
   issues: mapIssue,
   activities: mapActivity,
+  streams: mapStream,
 };
 
 const RESOURCES = new Set(Object.keys(MAPPERS));
 
 const RESOURCE_FIELDS = {
   companies: [
-    "name,website,phone,standing,comments,postal_address,physical_address",
-    "name,website,phone,standing,comments",
+    "name,website,phone,fax,standing,comments,custom_id,date_created,status(title),manager(firstname,surname),postal_address(full,street1,street2,city,zipcode,state(title),country(title))",
+    "name,website,phone,fax,standing,comments",
   ],
-  staff: ["firstname,surname,email,position,standing"],
-  contacts: ["firstname,surname,email,phone,mobile,position,company"],
+  staff: ["firstname,surname,email,phone,mobile,position,timezone,standing", "firstname,surname,email,position,standing"],
+  contacts: ["firstname,surname,middlename,title,email,phone,mobile,comments,standing,default_affiliation,company"],
+  affiliations: [
+    "email,phone,mobile,position,standing,portal_access,contact,company,postal_address(full,street1,street2,city,zipcode,state(title),country(title))",
+    "email,phone,mobile,position,contact,company",
+  ],
   jobs: [
     "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),affiliation(position,contact(id,firstname,surname),company(id,name)),job_object_budget(charged_subtotal,service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
     "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),job_object_budget(charged_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
@@ -627,10 +708,12 @@ const RESOURCE_FIELDS = {
     "title,date_created,mimetype,filesize",
   ],
   issues: ["subject,priority(),standing,status(),assignee(),against_id,against_type,date_submitted,date_created"],
+  streams: ["subject,body,medium,against_type,against_id,date_created,date_logged,billable,nonbillable,staff(firstname,surname)"],
 };
 
 function resourcePath(resource) {
   if (resource === "invoice_lines") return "invoices/line_items";
+  if (resource === "streams") return "activities";
   return resource;
 }
 
@@ -673,8 +756,11 @@ async function acceloGetOnce(session, resource, page, filter, fields) {
 }
 
 async function acceloGet(session, resource, page, filter) {
-  if (resource === "activities") {
-    return acceloGetOnce(session, resource, page, filter, "staff(),billable,nonbillable,subject,against_type,against_id,date_started,date_logged,date_created");
+  if (resource === "activities" || resource === "streams") {
+    const fields = resource === "streams"
+      ? "subject,body,medium,against_type,against_id,date_created,date_logged,billable,nonbillable,staff(firstname,surname)"
+      : "staff(),billable,nonbillable,subject,against_type,against_id,date_started,date_logged,date_created";
+    return acceloGetOnce(session, resource, page, filter, fields);
   }
   const tries = RESOURCE_FIELDS[resource] || [""];
   let lastError = null;
@@ -694,6 +780,10 @@ function activityOrder(pass) {
 }
 
 async function countPage(session, resource, page, pass) {
+  if (resource === "streams") {
+    const rows = await acceloGet(session, resource, page, "order_by_desc(date_created)");
+    return { matched: mapPage(resource, rows).length, done: rows.length < PAGE_SIZE, pageSize: rows.length };
+  }
   if (resource === "activities") {
     const field = pass === "nonbillable" ? "nonbillable" : "billable";
     const rows = await acceloGet(session, resource, page, activityOrder(pass));
@@ -710,6 +800,10 @@ async function countPage(session, resource, page, pass) {
 }
 
 async function pullPage(session, resource, page, pass) {
+  if (resource === "streams") {
+    const rows = await acceloGet(session, resource, page, "order_by_desc(date_created)");
+    return { rows: mapPage(resource, rows), done: rows.length < PAGE_SIZE };
+  }
   if (resource === "activities") {
     const field = pass === "nonbillable" ? "nonbillable" : "billable";
     const rows = await acceloGet(session, resource, page, activityOrder(pass));
@@ -755,4 +849,5 @@ module.exports = {
   mapResource,
   mapIssue,
   mapActivity,
+  mapStream,
 };

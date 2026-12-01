@@ -28,7 +28,10 @@ export function FilesNotesPanel({
   author: string;
 }) {
   const [tab, setTab] = useState<"Files" | "Notes">("Files");
-  const [folder, setFolder] = useState("General");
+  const [folder, setFolder] = useState(() => {
+    if (files.some((file) => file.folder === "General")) return "General";
+    return files.find((file) => file.folder)?.folder || "General";
+  });
   const [folders, setFolders] = useState<string[]>(() =>
     Array.from(new Set([...DEFAULT_FOLDERS, ...files.map((f) => f.folder)])),
   );

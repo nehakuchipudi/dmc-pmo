@@ -1,6 +1,8 @@
 import { initialsFromName } from "./seed";
 import type {
+  ActivityItem,
   Company,
+  CompanyAddress,
   Contact,
   Expense,
   Invoice,
@@ -37,15 +39,75 @@ export const ACCELO_RESOURCES = [
   "invoice_lines",
   "expenses",
   "resources",
+  "streams",
   "activities",
 ] as const;
 
 export type AcceloResource = (typeof ACCELO_RESOURCES)[number];
 
-export type AcceloCompanyRow = { id: string; name: string; website?: string; phone?: string; notes?: string; status: Company["status"] };
-export type AcceloStaffRow = { id: string; name: string; email?: string; title?: string; active: boolean };
-export type AcceloContactRow = { id: string; name: string; email?: string; phone?: string; mobile?: string; title?: string; companyId?: string };
-export type AcceloAffiliationRow = { contactId: string; companyId: string; email?: string; phone?: string; title?: string };
+export type AcceloCompanyRow = {
+  id: string;
+  name: string;
+  website?: string;
+  phone?: string;
+  fax?: string;
+  notes?: string;
+  status: Company["status"];
+  statusTitle?: string;
+  address?: string;
+  addressParts?: CompanyAddress | null;
+  accountManager?: string;
+  createdAt?: string;
+  customId?: string;
+};
+export type AcceloStaffRow = {
+  id: string;
+  name: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  mobile?: string;
+  title?: string;
+  timezone?: string;
+  active: boolean;
+};
+export type AcceloContactRow = {
+  id: string;
+  name: string;
+  firstName?: string;
+  lastName?: string;
+  salutation?: string;
+  email?: string;
+  phone?: string;
+  mobile?: string;
+  title?: string;
+  notes?: string;
+  companyId?: string;
+  defaultAffiliationId?: string;
+};
+export type AcceloAffiliationRow = {
+  id?: string;
+  contactId: string;
+  companyId: string;
+  email?: string;
+  phone?: string;
+  mobile?: string;
+  title?: string;
+  address?: string;
+  portal?: Contact["portal"];
+};
+export type AcceloStreamRow = {
+  id: string;
+  projectId?: string;
+  companyId?: string;
+  milestoneId?: string;
+  subject: string;
+  body?: string;
+  medium?: string;
+  actor?: string;
+  date?: string;
+};
 export type AcceloJobRow = {
   id: string;
   number?: number;
@@ -197,6 +259,7 @@ export type AcceloBatch = {
   invoiceLines?: AcceloInvoiceLineRow[];
   expenses?: AcceloExpenseRow[];
   resources?: AcceloFileRow[];
+  streams?: AcceloStreamRow[];
   issues?: AcceloIssueRow[];
   activities?: AcceloTimeRow[];
 };
@@ -213,6 +276,7 @@ export type AcceloWorkspace = {
   tasks?: Task[];
   allocations?: ResourceAllocation[];
   expenses?: Expense[];
+  activities?: ActivityItem[];
 };
 
 function upsert<T extends { id: string }>(rows: T[], incoming: T[]): T[] {
@@ -239,6 +303,14 @@ function companyStub(id: string, name: string): Company {
     tags: [],
     notes: "",
   };
+}
+
+function customField(fields: Company["customFields"], label: string, value?: string) {
+  const text = (value || "").trim();
+  const id = `accelo-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const next = (fields || []).filter((field) => field.id !== id);
+  if (text) next.push({ id, label, value: text });
+  return next;
 }
 
 function ensureCompany(companies: Company[], id: string, name?: string) {
@@ -307,23 +379,31 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
   let tasks = state.tasks || [];
   let allocations = state.allocations || [];
   let expenses = state.expenses || [];
+  let activities = state.activities || [];
+  const defaultAffiliation = new Map<string, string>();
 
   if (batch.companies?.length) {
     companies = upsert(
       companies,
-      batch.companies.filter((row) => row.name.trim()).map((row) => ({
-        ...(companies.find((company) => company.id === row.id) || companyStub(row.id, row.name)),
+      batch.companies.filter((row) => row.name.trim()).map((row) => {
+        const prior = companies.find((company) => company.id === row.id) || companyStub(row.id, row.name);
+        return {
+        ...prior,
         id: row.id,
         name: row.name.trim(),
         initials: initialsFromName(row.name),
         status: row.status,
         website: row.website || "",
         phone: row.phone || "",
+        fax: row.fax || "",
         notes: row.notes || "",
-        industry: "",
-        tags: [],
-        accountManager: "",
-      })),
+        address: row.address || prior.address || "",
+        addresses: row.addressParts ? [row.addressParts] : prior.addresses || [],
+        accountManager: row.accountManager || prior.accountManager || "",
+        createdAt: row.createdAt || prior.createdAt || "",
+        customFields: customField(customField(prior.customFields, "Accelo status", row.statusTitle), "Accelo id", row.customId),
+      };
+      }),
     );
   }
 
@@ -335,7 +415,12 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
         return {
           id: existing?.id || row.id,
           name: row.name.trim(),
+          firstName: row.firstName || existing?.firstName,
+          lastName: row.lastName || existing?.lastName,
           email: row.email || existing?.email || "",
+          phone: row.phone || existing?.phone,
+          mobile: row.mobile || existing?.mobile,
+          timezone: row.timezone || existing?.timezone,
           title: row.title || existing?.title || "",
           initials: initialsFromName(row.name),
           role: existing?.role || "staff",
@@ -352,18 +437,23 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
     contacts = upsert(
       contacts,
       batch.contacts.filter((row) => row.name.trim()).map((row) => {
+        if (row.defaultAffiliationId) defaultAffiliation.set(row.id, row.defaultAffiliationId);
         const company = companies.find((item) => item.id === row.companyId);
         const prior = contacts.find((item) => item.id === row.id);
         return {
           id: row.id,
           name: row.name.trim(),
+          firstName: row.firstName || prior?.firstName,
+          lastName: row.lastName || prior?.lastName,
+          salutation: row.salutation || prior?.salutation,
           initials: initialsFromName(row.name),
           companyId: company?.id || prior?.companyId || "",
           companyName: company?.name || prior?.companyName || "",
-          title: row.title || prior?.title || "",
+          title: prior?.title || "",
           email: row.email || prior?.email || "",
           phone: row.phone || prior?.phone,
           mobile: row.mobile || prior?.mobile,
+          notes: row.notes || prior?.notes || "",
           portal: prior?.portal || "Not Invited",
           lastInteraction: prior?.lastInteraction || "",
         };
@@ -374,16 +464,21 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
   if (batch.affiliations?.length) {
     for (const row of batch.affiliations) companies = ensureCompany(companies, row.companyId);
     contacts = contacts.map((contact) => {
-      const link = batch.affiliations?.find((row) => row.contactId === contact.id);
-      if (!link) return contact;
-      const company = companies.find((item) => item.id === link.companyId);
+      const links = (batch.affiliations || []).filter((row) => row.contactId === contact.id);
+      const preferred = links.find((row) => row.id && row.id === defaultAffiliation.get(contact.id)) || links.find((row) => !contact.companyId || row.companyId === contact.companyId) || links[0];
+      if (!preferred) return contact;
+      const company = companies.find((item) => item.id === preferred.companyId);
+      const address = preferred.address && !(contact.notes || "").includes(preferred.address) ? preferred.address : "";
       return {
         ...contact,
         companyId: company?.id || contact.companyId,
         companyName: company?.name || contact.companyName,
-        email: contact.email || link.email || "",
-        phone: contact.phone || link.phone,
-        title: contact.title || link.title || "",
+        email: preferred.email || contact.email,
+        phone: preferred.phone || contact.phone,
+        mobile: preferred.mobile || contact.mobile,
+        title: preferred.title || contact.title,
+        portal: preferred.portal === "Enabled" ? "Enabled" : contact.portal,
+        notes: [contact.notes, address].filter(Boolean).join("\n"),
       };
     });
   }
@@ -515,6 +610,47 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
         }));
       return { ...invoice, lineItems, amount: invoice.amount || lineItems.reduce((sum, line) => sum + line.amount, 0) };
     });
+    for (const [invoiceId, lines] of grouped) {
+      const invoice = invoices.find((item) => item.id === invoiceId);
+      if (!invoice?.projectId) continue;
+      const materials = lines
+        .filter((line) => line.kind === "material")
+        .map((line) => ({
+          id: line.id,
+          item: "Material",
+          title: line.description,
+          qty: line.quantity || 1,
+          purchasePrice: 0,
+          salePrice: line.rate || line.amount,
+        }));
+      if (!materials.length) continue;
+      projects = projects.map((project) => (project.id === invoice.projectId ? { ...project, materials: upsert(project.materials || [], materials) } : project));
+    }
+  }
+
+  if (batch.streams?.length) {
+    const incoming: ActivityItem[] = batch.streams.map((row) => {
+      const milestone = milestones.find((item) => item.id === row.milestoneId);
+      const project = projects.find((item) => item.id === (row.projectId || milestone?.projectId));
+      const date = row.date || "";
+      const subject = row.subject || "Note";
+      const body = row.body || "";
+      const showBody = Boolean(body && body !== subject);
+      return {
+        id: row.id,
+        companyId: row.companyId || project?.companyId,
+        projectId: project?.id || row.projectId || milestone?.projectId,
+        type: "comment",
+        actor: row.actor || "Staff",
+        action: showBody ? body : subject,
+        text: body || subject,
+        entityType: row.medium || "Note",
+        entityLabel: showBody ? subject : row.medium || "Note",
+        at: date ? `${date}T12:00:00` : undefined,
+        when: date,
+      };
+    });
+    activities = upsert(activities, incoming);
   }
 
   if (batch.milestones?.length) {
@@ -679,7 +815,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
   }
 
   projects = fillAcceloBudgets(projects, milestones, invoices);
-  return { companies, contacts, projects, invoices, tickets, timeEntries, team, milestones, tasks, allocations, expenses };
+  return { companies, contacts, projects, invoices, tickets, timeEntries, team, milestones, tasks, allocations, expenses, activities };
 }
 
 export async function connectAccelo(secret: string) {

@@ -776,10 +776,14 @@ export function CompanyDetail({ id }: { id: string }) {
                         <a href={`mailto:${c.email}`} className="contacts-record-email" title={c.email}>
                           {c.email}
                         </a>
-                        {c.phone ? (
-                          <a href={`tel:${c.phone.replace(/\s+/g, "")}`} className="contacts-phone">
-                            {formatPhoneDisplay(c.phone)}
-                          </a>
+                        {c.phone || c.mobile ? (
+                          <span className="contacts-phone">
+                            {[c.phone, c.mobile && c.mobile !== c.phone ? c.mobile : ""].filter((number): number is string => Boolean(number)).map((number) => (
+                              <a key={number} href={`tel:${number.replace(/\s+/g, "")}`} className="block text-[var(--color-navy)]">
+                                {formatPhoneDisplay(number)}
+                              </a>
+                            ))}
+                          </span>
                         ) : (
                           <span className="contacts-phone text-[var(--color-muted)]">No phone</span>
                         )}

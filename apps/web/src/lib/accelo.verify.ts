@@ -3,13 +3,15 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { acceloImportEnabled, applyAcceloBatch, type AcceloCompanyRow, type AcceloFileRow, type AcceloInvoiceLineRow, type AcceloInvoiceRow, type AcceloJobRow, type AcceloMilestoneRow, type AcceloTaskRow, type AcceloWorkspace } from "./accelo";
+import { acceloImportEnabled, applyAcceloBatch, type AcceloAffiliationRow, type AcceloCompanyRow, type AcceloFileRow, type AcceloInvoiceLineRow, type AcceloInvoiceRow, type AcceloJobRow, type AcceloMilestoneRow, type AcceloStreamRow, type AcceloTaskRow, type AcceloWorkspace } from "./accelo";
 
 const require = createRequire(import.meta.url);
 const lib = require("../../../../api/accelo/_lib.js") as {
   acceloDate: (value: unknown) => string;
   hoursFromActivity: (row: { billable?: number; nonbillable?: number }) => number;
-  mapCompany: (row: unknown) => { id: string; status: string; name: string };
+  mapCompany: (row: unknown) => AcceloCompanyRow;
+  mapAffiliation: (row: unknown) => AcceloAffiliationRow;
+  mapStream: (row: unknown) => AcceloStreamRow | null;
   mapJob: (row: unknown) => { id: string; status: string; companyId: string; name: string };
   mapInvoice: (row: unknown) => AcceloInvoiceRow;
   mapInvoiceLine: (row: unknown) => AcceloInvoiceLineRow;
@@ -33,6 +35,32 @@ assert.equal(time?.billable, true);
 const company = lib.mapCompany({ id: "3", name: "North Supply", standing: "prospect", website: "https://north.example" }) as AcceloCompanyRow;
 assert.equal(company.id, "accelo-co-3");
 assert.equal(company.status, "Prospect");
+const town = lib.mapCompany({
+  id: "65",
+  name: "Town of Flower Mound",
+  phone: "972-555-0100",
+  fax: "972-555-0199",
+  website: "https://flower.example",
+  comments: "Municipal client",
+  standing: "active",
+  manager: { firstname: "Akeal", surname: "Hawkins" },
+  postal_address: { id: "4", street1: "2121 Cross Timbers Rd", city: "Flower Mound", zipcode: "75028", state: { title: "TX" }, country: { title: "United States" } },
+});
+assert.equal(town.phone, "972-555-0100");
+assert.equal(town.fax, "972-555-0199");
+assert.equal(town.accountManager, "Akeal Hawkins");
+assert.equal(town.address, "2121 Cross Timbers Rd, Flower Mound, TX, 75028, United States");
+assert.equal(town.addressParts?.city, "Flower Mound");
+const link = lib.mapAffiliation({ id: "9", contact: "3", company: "65", email: "james@flower.example", mobile: "972-555-0142", position: "Town Manager", portal_access: "1", postal_address: { full: "2121 Cross Timbers Rd, Flower Mound, TX" } });
+assert.equal(link.contactId, "accelo-ct-3");
+assert.equal(link.mobile, "972-555-0142");
+assert.equal(link.title, "Town Manager");
+assert.equal(link.portal, "Enabled");
+assert.equal(link.address, "2121 Cross Timbers Rd, Flower Mound, TX");
+const note = lib.mapStream({ id: "20", subject: "Kickoff notes", body: "Met with James", medium: "Note", against_type: "company", against_id: "65", billable: 0, nonbillable: 0, staff: { firstname: "Mzee", surname: "Dillon" } });
+assert.equal(note?.companyId, "accelo-co-65");
+assert.equal(note?.subject, "Kickoff notes");
+assert.equal(lib.mapStream({ id: "21", subject: "Time", billable: 3600, nonbillable: 0, against_type: "job", against_id: "69" }), null);
 const job = lib.mapJob({
   id: "4",
   title: "Bridge rehab",
@@ -102,6 +130,23 @@ assert.ok(lib.RESOURCES.has("invoice_lines"));
 assert.equal(lib.RESOURCES.has("secrets"), false);
 
 const empty: AcceloWorkspace = { companies: [], contacts: [], projects: [], invoices: [], tickets: [], timeEntries: [], team: [] };
+const detailed = applyAcceloBatch(empty, {
+  companies: [town],
+  contacts: [{ id: "accelo-ct-3", name: "James Childers", firstName: "James", lastName: "Childers" }],
+  affiliations: [link],
+  streams: note ? [note] : [],
+});
+assert.equal(detailed.companies[0]?.fax, "972-555-0199");
+assert.equal(detailed.companies[0]?.accountManager, "Akeal Hawkins");
+assert.equal(detailed.companies[0]?.addresses?.[0]?.city, "Flower Mound");
+assert.equal(detailed.contacts[0]?.email, "james@flower.example");
+assert.equal(detailed.contacts[0]?.mobile, "972-555-0142");
+assert.equal(detailed.contacts[0]?.title, "Town Manager");
+assert.equal(detailed.contacts[0]?.companyName, "Town of Flower Mound");
+assert.equal(detailed.activities?.[0]?.action, "Met with James");
+assert.equal(detailed.activities?.[0]?.entityLabel, "Kickoff notes");
+assert.equal(detailed.activities?.[0]?.text, "Met with James");
+assert.equal(detailed.activities?.[0]?.companyId, "accelo-co-65");
 const next = applyAcceloBatch(empty, {
   companies: [company],
   jobs: [{ ...job, start: "2026-01-15", due: "2026-06-01", description: "Rehab", manager: "Avery Chen" }],
