@@ -1,4 +1,5 @@
 import { ACCESS_LOCK_GENERATION, lockWorkspaceRoster } from "./access";
+import { repairPlaceholderCompanies } from "./accelo";
 import { azureApiUrl, azureDatabaseEnabled, azureRuntimeConfig } from "./azure-config";
 import { withDemoWorkspace } from "./demo-workspace";
 import { seedTeam } from "./seed";
@@ -135,6 +136,15 @@ function enforceAccessLock() {
 
 export function ensureDmcInternalExample() {
   ensureDemoWorkspace();
+  const state = useAppStore.getState();
+  const healed = repairPlaceholderCompanies({
+    companies: state.companies,
+    contacts: state.contacts,
+    projects: state.projects,
+    invoices: state.invoices,
+    tickets: state.tickets,
+  });
+  if (healed) useAppStore.setState(healed);
 }
 
 export function applyWorkspaceSnapshot(snapshot: WorkspaceSnapshot) {
