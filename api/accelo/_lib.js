@@ -133,12 +133,36 @@ function personName(value) {
   return [value.firstname, value.surname].filter(Boolean).join(" ").trim() || value.name || value.email || "";
 }
 
+function linked(row, key) {
+  const value = row?.[key];
+  return value && typeof value === "object" ? value : null;
+}
+
 function against(row) {
-  const nested = row?.against && typeof row.against === "object" ? row.against : null;
+  const nested = linked(row, "against");
+  const rawName = typeof row?.against === "string" ? row.against : nested?.name || nested?.title || "";
   return {
     type: String(row?.against_type || nested?.type || "").toLowerCase(),
     id: String(row?.against_id || nested?.id || ""),
-    name: typeof row?.against === "string" ? row.against : nested?.name || nested?.title || "",
+    name: rawName.includes("/") ? "" : rawName,
+  };
+}
+
+function budgetOf(row) {
+  const budget = linked(row, "job_object_budget") || {};
+  const service = money(budget.service_price_subtotal_estimate);
+  const material = money(budget.material_price_subtotal);
+  const expense = money(budget.expense_price);
+  const earned = money(budget.charged_subtotal);
+  const budgetAmount = Math.round((service + material + expense) * 100) / 100;
+  const estimateSeconds = Number(budget.service_time_subtotal_estimate) || 0;
+  const loggedSeconds = Number(budget.logged_subtotal) || 0;
+  return {
+    budgetAmount,
+    earnedAmount: earned,
+    budgetHours: Math.round((estimateSeconds / 3600) * 100) / 100,
+    loggedHours: Math.round((loggedSeconds / 3600) * 100) / 100,
+    progress: budgetAmount > 0 ? Math.min(100, Math.round((earned / budgetAmount) * 100)) : 0,
   };
 }
 
@@ -234,17 +258,24 @@ function mapJob(row) {
   const id = String(row?.id || "");
   if (!id) return null;
   const link = against(row);
-  const manager = personName(row.manager) || String(row.manager_name || "");
+  const company = linked(row, "company");
+  const companyRaw = company?.id || (link.type.includes("company") ? link.id : "") || (typeof row.company === "string" || typeof row.company === "number" ? row.company : "");
+  const companyName = String(company?.name || company?.title || link.name || "").trim();
+  const typeObject = linked(row, "job_type") || linked(row, "type");
+  const number = Number(id);
   return {
     id: `accelo-job-${id}`,
+    number: Number.isFinite(number) ? number : undefined,
     name: String(row.title || row.name || "Untitled project").trim(),
-    companyId: link.type.includes("company") && link.id ? `accelo-co-${link.id}` : link.id && !link.type ? `accelo-co-${link.id}` : "",
-    companyName: link.name,
-    manager,
+    companyId: companyRaw ? `accelo-co-${companyRaw}` : "",
+    companyName,
+    manager: personName(linked(row, "manager")) || personName(row.manager_name) || "",
+    projectType: String(typeObject?.title || "").trim(),
     status: projectStatus(row),
-    start: acceloDate(row.date_started || row.date_start || row.started),
+    start: acceloDate(row.date_started || row.date_commenced || row.date_start || row.started),
     due: acceloDate(row.date_due || row.due),
-    description: String(row.description || row.comments || ""),
+    description: String(row.comments || row.description || ""),
+    ...budgetOf(row),
   };
 }
 
@@ -327,6 +358,15 @@ const MAPPERS = {
 
 const RESOURCES = new Set(Object.keys(MAPPERS));
 
+const RESOURCE_FIELDS = {
+  companies: "name,website,phone,standing,comments",
+  staff: "firstname,surname,email,position,standing",
+  contacts: "firstname,surname,email,phone,mobile,position,company",
+  jobs: "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),job_object_budget(charged_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
+  invoices: "invoice_number,subject,amount,total,outstanding,standing,against_id,against_type,date_raised,date_due",
+  issues: "subject,priority(),standing,status(),assignee(),against_id,against_type,date_submitted,date_created",
+};
+
 async function fetchToken(secret) {
   const sent = await fetch(tokenUrl(), {
     method: "POST",
@@ -355,6 +395,7 @@ function activityScanDone(rows, field) {
 
 async function acceloGet(session, resource, page, filter) {
   const params = new URLSearchParams({ _limit: String(PAGE_SIZE), _page: String(page) });
+  if (RESOURCE_FIELDS[resource]) params.set("_fields", RESOURCE_FIELDS[resource]);
   if (filter) params.set("_filters", filter);
   if (resource === "activities") {
     params.set("_fields", "staff(),billable,nonbillable,subject,against_type,against_id,date_started,date_logged,date_created");

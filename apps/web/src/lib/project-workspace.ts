@@ -57,10 +57,11 @@ export function computeProjectMetrics(input: {
 }) {
   const { project, team, timeEntries, expenses, memberNames } = input;
   const remainingHours = project.budgetHours - project.loggedHours;
-  const earned = Math.round((project.progress / 100) * project.budgetAmount);
+  const earned = project.earnedAmount != null ? project.earnedAmount : Math.round((project.progress / 100) * project.budgetAmount);
   const expenseTotal = expenses.reduce((sum, row) => sum + row.amount, 0);
-  const materialsPurchase = project.materials.reduce((sum, row) => sum + row.purchasePrice * row.qty, 0);
-  const materialsSale = project.materials.reduce((sum, row) => sum + row.salePrice * row.qty, 0);
+  const materials = project.materials ?? [];
+  const materialsPurchase = materials.reduce((sum, row) => sum + row.purchasePrice * row.qty, 0);
+  const materialsSale = materials.reduce((sum, row) => sum + row.salePrice * row.qty, 0);
   const blend = blendedRate(project, team, memberNames);
   const entryHours = timeEntries.reduce((sum, row) => sum + row.hours, 0);
   const entryCost = timeEntries.reduce((sum, row) => sum + row.hours * memberRate(row.userName, project, team), 0);

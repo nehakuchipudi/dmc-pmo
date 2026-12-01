@@ -439,7 +439,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
             projectStatus={project.status}
             milestones={ms}
             tasks={projectTasks}
-            projectFiles={project.files.map((f) => ({ id: f.id, name: f.name }))}
+            projectFiles={(project.files ?? []).map((f) => ({ id: f.id, name: f.name }))}
             projectStart={project.start}
             projectDue={project.due}
             projectBudget={project.budgetAmount}

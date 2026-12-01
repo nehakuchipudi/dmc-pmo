@@ -35,14 +35,21 @@ export type AcceloContactRow = { id: string; name: string; email?: string; phone
 export type AcceloAffiliationRow = { contactId: string; companyId: string; email?: string; phone?: string; title?: string };
 export type AcceloJobRow = {
   id: string;
+  number?: number;
   name: string;
   companyId?: string;
   companyName?: string;
   manager?: string;
+  projectType?: string;
   status: ProjectStatus;
   start?: string;
   due?: string;
   description?: string;
+  budgetAmount?: number;
+  budgetHours?: number;
+  loggedHours?: number;
+  earnedAmount?: number;
+  progress?: number;
 };
 export type AcceloInvoiceRow = {
   id: string;
@@ -107,21 +114,21 @@ function upsert<T extends { id: string }>(rows: T[], incoming: T[]): T[] {
 }
 
 function companyStub(id: string, name: string): Company {
-  const label = name.trim() || "Accelo company";
+  const label = name.trim() || "Untitled company";
   return {
     id,
     name: label,
     initials: initialsFromName(label),
     status: "Active",
     companyKind: "Client",
-    accountManager: "Accelo",
+    accountManager: "",
     openProjects: 0,
     openTickets: 0,
     lastActivity: "",
-    industry: "Accelo",
+    industry: "",
     billingTerms: "Net 30",
     portalContacts: 0,
-    tags: ["Accelo"],
+    tags: [],
     notes: "",
   };
 }
@@ -153,8 +160,9 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
         website: row.website || "",
         phone: row.phone || "",
         notes: row.notes || "",
-        industry: "Accelo",
-        tags: ["Accelo"],
+        industry: "",
+        tags: [],
+        accountManager: "",
       })),
     );
   }
@@ -229,24 +237,27 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
       batch.jobs.filter((row) => row.name.trim()).map((row) => {
         const company = companies.find((item) => item.id === row.companyId) || companies.find((item) => item.name.toLowerCase() === (row.companyName || "").toLowerCase());
         const prior = projects.find((item) => item.id === row.id);
+        const storedCompany = company?.name && company.name !== "Accelo" && company.name !== "Untitled company" ? company.name : "";
         const next: Project = {
           id: row.id,
+          number: row.number ?? prior?.number,
           name: row.name.trim(),
           companyId: company?.id || prior?.companyId || "",
-          companyName: company?.name || row.companyName || prior?.companyName || "",
-          manager: row.manager || prior?.manager || "Accelo",
-          progress: prior?.progress || 0,
+          companyName: storedCompany || row.companyName || (prior?.companyName && prior.companyName !== "Accelo" ? prior.companyName : "") || "",
+          manager: row.manager ?? prior?.manager ?? "",
+          progress: row.progress ?? prior?.progress ?? 0,
           status: row.status,
           due: row.due || prior?.due || "",
           start: row.start || prior?.start || "",
-          budgetHours: prior?.budgetHours || 0,
-          loggedHours: prior?.loggedHours || 0,
+          budgetHours: row.budgetHours ?? prior?.budgetHours ?? 0,
+          loggedHours: row.loggedHours ?? prior?.loggedHours ?? 0,
           marginPct: prior?.marginPct || 0,
           portalShared: prior?.portalShared || false,
           portalContacts: prior?.portalContacts || 0,
-          projectType: prior?.projectType || "Accelo",
+          projectType: row.projectType ?? prior?.projectType ?? "",
           description: row.description || prior?.description || "",
-          budgetAmount: prior?.budgetAmount || 0,
+          budgetAmount: row.budgetAmount ?? prior?.budgetAmount ?? 0,
+          earnedAmount: row.earnedAmount ?? prior?.earnedAmount,
           materials: prior?.materials || [],
           files: prior?.files || [],
           notes: prior?.notes || [],

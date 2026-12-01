@@ -215,6 +215,7 @@ export interface Project {
   projectType: string;
   description: string;
   budgetAmount: number;
+  earnedAmount?: number;
   materials: MaterialLine[];
   files: ProjectFile[];
   notes: ProjectNote[];

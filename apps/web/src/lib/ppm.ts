@@ -172,7 +172,8 @@ export function projectDisplayId(project: { id: string; number?: number }) {
   return project.number != null ? String(project.number) : project.id.replace(/^p-/, "");
 }
 
-export function projectEarnedValue(project: { progress: number; budgetAmount: number }) {
+export function projectEarnedValue(project: { progress: number; budgetAmount: number; earnedAmount?: number }) {
+  if (project.earnedAmount != null) return project.earnedAmount;
   return Math.round((project.progress / 100) * project.budgetAmount);
 }
 

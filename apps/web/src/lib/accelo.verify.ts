@@ -29,8 +29,26 @@ assert.equal(time?.billable, true);
 const company = lib.mapCompany({ id: "3", name: "North Supply", standing: "prospect", website: "https://north.example" }) as AcceloCompanyRow;
 assert.equal(company.id, "accelo-co-3");
 assert.equal(company.status, "Prospect");
-const job = lib.mapJob({ id: "4", title: "Bridge rehab", against_type: "company", against_id: "3", against: "North Supply", status: { title: "Active" }, date_started: "2026-01-15" }) as AcceloJobRow;
+const job = lib.mapJob({
+  id: "4",
+  title: "Bridge rehab",
+  against_type: "company",
+  against_id: "3",
+  against: "companies/3",
+  company: { id: "3", name: "North Supply" },
+  manager: { id: "2", firstname: "Avery", surname: "Chen" },
+  job_type: { id: "1", title: "Client Work" },
+  status: { title: "Active" },
+  date_started: "2026-01-15",
+  job_object_budget: { service_price_subtotal_estimate: "60000", charged_subtotal: "15000", material_price_subtotal: "0", expense_price: "0" },
+}) as AcceloJobRow;
 assert.equal(job.companyId, "accelo-co-3");
+assert.equal(job.companyName, "North Supply");
+assert.equal(job.manager, "Avery Chen");
+assert.equal(job.projectType, "Client Work");
+assert.equal(job.number, 4);
+assert.equal(job.budgetAmount, 60000);
+assert.equal(job.earnedAmount, 15000);
 assert.equal(job.status, "Active");
 assert.equal(job.name, "Bridge rehab");
 const invoice = lib.mapInvoice({ id: "15", invoice_number: "1042", amount: 1200, outstanding: 0, against_id: "3", subject: "November", date_raised: "2026-11-01", standing: "sent" });
@@ -48,6 +66,15 @@ const next = applyAcceloBatch(empty, {
 assert.equal(next.companies[0].name, "North Supply");
 assert.equal(next.projects[0].companyId, "accelo-co-3");
 assert.equal(next.projects[0].companyName, "North Supply");
+assert.equal(next.projects[0].manager, "Avery Chen");
+assert.equal(next.projects[0].projectType, "Client Work");
+assert.equal(next.projects[0].number, 4);
+assert.equal(next.projects[0].budgetAmount, 60000);
+assert.equal(next.projects[0].earnedAmount, 15000);
+const importedCompany = next.companies[0];
+assert.ok(importedCompany);
+assert.equal(importedCompany.industry, "");
+assert.equal(importedCompany.tags?.length ?? 0, 0);
 const again = applyAcceloBatch(next, { companies: [{ ...company, name: "North Supply LLC" }] });
 assert.equal(again.companies.length, 1);
 assert.equal(again.companies[0].name, "North Supply LLC");

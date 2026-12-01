@@ -6,6 +6,7 @@ export function toTime(iso: string) {
 
 export function addDays(iso: string, days: number) {
   const date = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return new Date().toISOString().slice(0, 10);
   date.setDate(date.getDate() + days);
   return date.toISOString().slice(0, 10);
 }
