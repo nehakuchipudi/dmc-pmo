@@ -83,7 +83,8 @@ export function moveIdInList(ids: string[], id: string, direction: -1 | 1) {
 }
 
 export function phaseMilestones(milestones: Milestone[]) {
-  return milestones.filter((row) => row.kind === "phase" || !row.parentId);
+  const ids = new Set(milestones.map((row) => row.id));
+  return milestones.filter((row) => row.kind === "phase" || !row.parentId || !ids.has(row.parentId || ""));
 }
 
 export function groupMilestones(milestones: Milestone[]) {
@@ -273,16 +274,55 @@ export function buildPlanRows(input: {
     });
   });
 
+  const milestoneIds = new Set(input.milestones.map((row) => row.id));
+  const loose = sortPlanItems(
+    input.tasks.filter(
+      (task) => !task.parentTaskId && (!task.milestoneId || !milestoneIds.has(task.milestoneId)) && match(task.name, task.assignee),
+    ),
+  );
+  loose.forEach((task) => {
+    const actualHours = input.hoursByTaskId[task.id] ?? 0;
+    const budget = taskBudget(task, input.rateFor(task.assignee));
+    leafMetrics.push({
+      start: task.start,
+      due: task.due,
+      progress: task.progress,
+      estimate: task.estimateHours,
+      actual: actualHours,
+      budget,
+    });
+    rows.push({
+      kind: "task",
+      id: task.id,
+      name: task.name,
+      assignee: task.assignee,
+      status: task.status,
+      start: task.start,
+      due: task.due,
+      duration: durationDays(task.start, task.due),
+      estimateHours: task.estimateHours,
+      actualHours,
+      budget,
+      dependsOn: task.dependsOn,
+      progress: task.progress,
+      depth: 1,
+      task,
+      milestoneId: task.milestoneId,
+    });
+  });
+
   const projectRoll = rollupRange(leafMetrics);
+  const projectStart = input.project.start || (leafMetrics.length ? projectRoll.start : "");
+  const projectDue = input.project.due || (leafMetrics.length ? projectRoll.due : "");
   const projectRow: PlanRow = {
     kind: "project",
     id: input.project.id,
     name: input.project.name,
     assignee: "",
     status: input.project.status,
-    start: input.project.start,
-    due: input.project.due,
-    duration: durationDays(input.project.start, input.project.due),
+    start: projectStart,
+    due: projectDue,
+    duration: durationDays(projectStart, projectDue),
     estimateHours: leafMetrics.reduce((sum, row) => sum + row.estimate, 0),
     actualHours: leafMetrics.reduce((sum, row) => sum + row.actual, 0),
     budget: leafMetrics.reduce((sum, row) => sum + row.budget, 0),

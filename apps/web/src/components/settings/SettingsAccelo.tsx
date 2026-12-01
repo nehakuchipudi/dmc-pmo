@@ -30,6 +30,7 @@ const LABELS: Record<AcceloResource, string> = {
   invoice_lines: "Invoice lines",
   expenses: "Expenses",
   resources: "Attachments",
+  assets: "Assets",
   streams: "Notes and emails",
   activities: "Time entries",
 };
@@ -47,6 +48,7 @@ const BATCH_KEY: Record<AcceloResource, keyof AcceloBatch> = {
   invoice_lines: "invoiceLines",
   expenses: "expenses",
   resources: "resources",
+  assets: "assets",
   streams: "streams",
   issues: "issues",
   activities: "activities",

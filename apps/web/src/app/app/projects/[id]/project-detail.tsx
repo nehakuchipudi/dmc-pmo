@@ -33,7 +33,7 @@ import { useAuth } from "@/lib/auth";
 import { ownerChoices } from "@/lib/people-picker";
 import { computeProjectMetrics, memberRate } from "@/lib/project-workspace";
 import { vendorCompanies } from "@/lib/company-kinds";
-import { scheduleWindow, sortPlanItems } from "@/lib/project-plan";
+import { phaseMilestones, scheduleWindow, sortPlanItems } from "@/lib/project-plan";
 import { formatDisplayDate, formatShortDate, initialsFromName, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 import { PROJECT_WORKSPACE_TABS, invoiceViewHref, projectTabHref, resolveProjectTab } from "@/lib/project-tabs";
@@ -97,10 +97,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
     () => milestones.filter((m) => m.projectId === project?.id),
     [milestones, project?.id],
   );
-  const phases = useMemo(
-    () => sortPlanItems(ms.filter((m) => m.kind === "phase" || !m.parentId)),
-    [ms],
-  );
+  const phases = useMemo(() => sortPlanItems(phaseMilestones(ms)), [ms]);
   const projectTasks = useMemo(
     () => tasks.filter((t) => t.projectId === project?.id),
     [tasks, project?.id],
@@ -406,6 +403,13 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
 
         {tab === "Overview" ? (
           <ProjectOverviewBoard
+            project={{
+              name: project.name,
+              status: project.status,
+              start: project.start,
+              due: project.due,
+              manager: project.manager,
+            }}
             phases={phases}
             milestones={ms}
             tasks={projectTasks}

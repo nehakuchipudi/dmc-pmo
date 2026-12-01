@@ -47,6 +47,7 @@ function AssignCell({
 }
 
 export function ProjectOverviewBoard({
+  project,
   phases,
   milestones,
   tasks,
@@ -62,6 +63,7 @@ export function ProjectOverviewBoard({
   onAssignMilestone,
   onAssignTask,
 }: {
+  project?: { name: string; status: string; start: string; due: string; manager?: string };
   phases: Milestone[];
   milestones: Milestone[];
   tasks: Task[];
@@ -82,6 +84,17 @@ export function ProjectOverviewBoard({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const q = query.trim().toLowerCase();
 
+  const looseTasks = useMemo(() => {
+    const known = new Set(milestones.map((row) => row.id));
+    return tasks.filter((task) => {
+      if (task.milestoneId && known.has(task.milestoneId)) return false;
+      if (statusFilter !== "All" && task.status !== statusFilter) return false;
+      if (assigneeFilter !== "All" && task.assignee !== assigneeFilter) return false;
+      if (q && !task.name.toLowerCase().includes(q) && !(project?.name || "").toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [assigneeFilter, milestones, project?.name, q, statusFilter, tasks]);
+
   const rows = useMemo(() => {
     return phases
       .map((phase) => {
@@ -98,6 +111,24 @@ export function ProjectOverviewBoard({
         return phase.assignee === assigneeFilter || phaseTasks.length > 0;
       });
   }, [assigneeFilter, milestones, phases, q, statusFilter, tasks]);
+
+  const renderLoose = (task: Task) => (
+    <tr key={task.id}>
+      <td className="overview-plan-task">{task.name}</td>
+      <td>
+        <TonePill value={task.status} />
+      </td>
+      <td>{formatShortDate(task.start)}</td>
+      <td>{formatShortDate(task.due)}</td>
+      <AssignCell
+        value={task.assignee}
+        people={team}
+        canEdit={canAssign}
+        label={`Assign ${task.name}`}
+        onChange={(name) => onAssignTask(task.id, name)}
+      />
+    </tr>
+  );
 
   return (
     <div className="overview-plan">
@@ -141,6 +172,17 @@ export function ProjectOverviewBoard({
             </tr>
           </thead>
           <tbody>
+            {project ? (
+              <tr>
+                <td className="font-medium">{project.name}</td>
+                <td>
+                  <TonePill value={project.status} />
+                </td>
+                <td>{formatShortDate(project.start)}</td>
+                <td>{formatShortDate(project.due)}</td>
+                <td>{project.manager || "Unassigned"}</td>
+              </tr>
+            ) : null}
             {rows.map(({ phase, phaseTasks }) => {
               const open = !collapsed[phase.id];
               const groups = milestones.filter((row) => row.parentId === phase.id);
@@ -215,7 +257,8 @@ export function ProjectOverviewBoard({
                 </Fragment>
               );
             })}
-            {!rows.length ? (
+            {looseTasks.map(renderLoose)}
+            {!project && !rows.length && !looseTasks.length ? (
               <tr>
                 <td colSpan={5} className="text-[var(--color-muted)]">
                   No milestones yet. Open Edit plan to add one.

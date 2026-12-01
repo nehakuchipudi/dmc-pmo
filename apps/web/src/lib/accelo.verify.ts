@@ -12,7 +12,8 @@ const lib = require("../../../../api/accelo/_lib.js") as {
   mapCompany: (row: unknown) => AcceloCompanyRow;
   mapAffiliation: (row: unknown) => AcceloAffiliationRow;
   mapStream: (row: unknown) => AcceloStreamRow | null;
-  mapJob: (row: unknown) => { id: string; status: string; companyId: string; name: string };
+  mapJob: (row: unknown) => AcceloJobRow;
+  mapAsset: (row: unknown) => { id: string; companyId: string; name: string; kind: string; projectId?: string; status: string } | null;
   mapInvoice: (row: unknown) => AcceloInvoiceRow;
   mapInvoiceLine: (row: unknown) => AcceloInvoiceLineRow;
   mapMilestone: (row: unknown) => AcceloMilestoneRow;
@@ -116,6 +117,43 @@ assert.equal(phase.awardAmount, 5000);
 const child = lib.mapMilestone({ id: "9", title: "Kickoff", job: "69", parent: "8", standing: "pending" });
 assert.equal(child.kind, "group");
 assert.equal(child.parentId, "accelo-ms-8");
+const plannedStart = String(Math.floor(Date.parse("2026-12-01T00:00:00Z") / 1000));
+const plannedDue = String(Math.floor(Date.parse("2026-12-31T00:00:00Z") / 1000));
+const denton = lib.mapJob({
+  id: "70",
+  title: "Business Transformation Cohort Program - Denton",
+  standing: "pending",
+  status: { title: "Planned" },
+  against_type: "company",
+  against_id: "12",
+  company: { id: "12", name: "City of Denton" },
+  manager: { firstname: "Mzee", surname: "Dillon" },
+  job_type: { title: "Client Work - Standard" },
+  job_object_budget: { service_price_subtotal: "7500" },
+  job_object_schedule: { date_planned_start: plannedStart, date_planned_due: plannedDue },
+});
+assert.equal(denton.companyName, "City of Denton");
+assert.equal(denton.status, "Planning");
+assert.equal(denton.budgetAmount, 7500);
+assert.equal(denton.start, "2026-12-01");
+assert.equal(denton.due, "2026-12-31");
+const objectParent = lib.mapMilestone({ id: "21", title: "Workshop", job: { id: "70" }, parent: { id: "0" }, standing: "pending" });
+assert.equal(objectParent.kind, "phase");
+assert.equal(objectParent.projectId, "accelo-job-70");
+assert.equal(objectParent.parentId, "");
+const nested = lib.mapMilestone({ id: "22", title: "Field day", job: "70", parent: { id: "21" }, milestone_object_schedule: { date_planned_start: plannedStart, date_planned_due: plannedDue } });
+assert.equal(nested.kind, "group");
+assert.equal(nested.parentId, "accelo-ms-21");
+assert.equal(nested.start, "2026-12-01");
+const jobTask = lib.mapTask({ id: "30", title: "Kickoff call", against_type: "job", against_id: "70", task_object_schedule: { date_planned_start: plannedStart, date_planned_due: plannedDue } });
+assert.equal(jobTask.projectId, "accelo-job-70");
+assert.equal(jobTask.milestoneId, "");
+assert.equal(jobTask.start, "2026-12-01");
+const laptop = lib.mapAsset({ id: "4", title: "Council laptop", standing: "active", against_type: "company", against_id: "12", asset_type: { title: "Hardware" }, manager: { firstname: "Mzee", surname: "Dillon" }, latest_asset_link: { linked_object_type: "job", linked_object_id: "70", description: "Used on site" } });
+assert.equal(laptop?.companyId, "accelo-co-12");
+assert.equal(laptop?.projectId, "accelo-job-70");
+assert.equal(laptop?.kind, "Hardware");
+assert.ok(lib.RESOURCES.has("assets"));
 const task = lib.mapTask({ id: "3", title: "Council workshop", against_type: "milestone", against_id: "8", milestone: { id: "8", job: "69" }, assignee: { firstname: "Mzee", surname: "Dillon" }, standing: "started" });
 assert.equal(task.projectId, "accelo-job-69");
 assert.equal(task.milestoneId, "accelo-ms-8");
