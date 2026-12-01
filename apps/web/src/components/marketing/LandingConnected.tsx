@@ -10,7 +10,7 @@ const PILLARS = [
     title: "Company visibility",
     body: "The client sits on every job.",
     detail: "Open one company and see projects, invoices, contacts, and activity on the same record.",
-    image: "/tours/companies.jpg?v=8",
+    image: "/tours/companies.jpg?v=9",
     watch: "watch-companies",
   },
   {
@@ -18,7 +18,7 @@ const PILLARS = [
     title: "Project management",
     body: "The live book, not a status slide.",
     detail: "Open jobs by company, owner, status, budget, and due date. Filters cover what is open, recent, yours, or overdue.",
-    image: "/marketing/shot-projects.jpg?v=8",
+    image: "/marketing/shot-projects.jpg?v=9",
     watch: "watch-projects",
   },
   {
@@ -26,7 +26,7 @@ const PILLARS = [
     title: "Project planning",
     body: "Milestones the team can run.",
     detail: "Phases, milestones, and tasks sit on the schedule the team runs, with dates and budget on each row.",
-    image: "/marketing/shot-plan.jpg?v=8",
+    image: "/marketing/shot-plan.jpg?v=9",
     watch: "watch-schedule",
   },
   {
@@ -34,7 +34,7 @@ const PILLARS = [
     title: "Ideas and initiatives",
     body: "Intake before it is a project.",
     detail: "Score an idea, keep the objective attached, then convert it when the book has room.",
-    image: "/marketing/shot-ideas.jpg?v=8",
+    image: "/marketing/shot-ideas.jpg?v=9",
     watch: "watch-ideas",
   },
   {
@@ -42,7 +42,7 @@ const PILLARS = [
     title: "Team visibility",
     body: "Who is loaded, and by how much.",
     detail: "Load, assignments, and open work stay on the people already in flight.",
-    image: "/marketing/shot-resources.jpg?v=8",
+    image: "/marketing/shot-resources.jpg?v=9",
     watch: "watch-resources",
   },
   {
@@ -50,7 +50,7 @@ const PILLARS = [
     title: "Project insights",
     body: "Budget and hours on the job.",
     detail: "Budget and hours on the project, with spend and time across the months.",
-    image: "/marketing/shot-insights.jpg?v=8",
+    image: "/marketing/shot-insights.jpg?v=9",
     watch: "watch-schedule",
   },
   {
@@ -58,7 +58,7 @@ const PILLARS = [
     title: "Service operations",
     body: "Field work in the same workspace.",
     detail: "Work Journey, schedule, approvals, and the employee clock live next to the project book.",
-    image: "/marketing/shot-service.jpg?v=8",
+    image: "/marketing/shot-service.jpg?v=9",
     watch: "watch-service",
   },
 ] as const;
