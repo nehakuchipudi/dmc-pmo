@@ -143,6 +143,26 @@ export function ProjectOverviewBoard({
           <tbody>
             {rows.map(({ phase, phaseTasks }) => {
               const open = !collapsed[phase.id];
+              const groups = milestones.filter((row) => row.parentId === phase.id);
+              const groupIds = new Set(groups.map((row) => row.id));
+              const directTasks = phaseTasks.filter((task) => !task.milestoneId || !groupIds.has(task.milestoneId));
+              const renderTask = (task: Task) => (
+                        <tr key={task.id}>
+                          <td className="overview-plan-task">{task.name}</td>
+                          <td>
+                            <TonePill value={task.status} />
+                          </td>
+                          <td>{formatShortDate(task.start)}</td>
+                          <td>{formatShortDate(task.due)}</td>
+                          <AssignCell
+                            value={task.assignee}
+                            people={team}
+                            canEdit={canAssign}
+                            label={`Assign ${task.name}`}
+                            onChange={(name) => onAssignTask(task.id, name)}
+                          />
+                        </tr>
+              );
               return (
                 <Fragment key={phase.id}>
                   <tr>
@@ -169,23 +189,27 @@ export function ProjectOverviewBoard({
                       onChange={(name) => onAssignMilestone(phase.id, name)}
                     />
                   </tr>
+                  {open ? directTasks.map(renderTask) : null}
                   {open
-                    ? phaseTasks.map((task) => (
-                        <tr key={task.id}>
-                          <td className="overview-plan-task">{task.name}</td>
-                          <td>
-                            <TonePill value={task.status} />
-                          </td>
-                          <td>{formatShortDate(task.start)}</td>
-                          <td>{formatShortDate(task.due)}</td>
-                          <AssignCell
-                            value={task.assignee}
-                            people={team}
-                            canEdit={canAssign}
-                            label={`Assign ${task.name}`}
-                            onChange={(name) => onAssignTask(task.id, name)}
-                          />
-                        </tr>
+                    ? groups.map((group) => (
+                        <Fragment key={group.id}>
+                          <tr>
+                            <td className="overview-plan-task">{group.name}</td>
+                            <td>
+                              <TonePill value={group.status} />
+                            </td>
+                            <td>{formatShortDate(group.start)}</td>
+                            <td>{formatShortDate(group.due)}</td>
+                            <AssignCell
+                              value={group.assignee ?? ""}
+                              people={team}
+                              canEdit={canAssign}
+                              label={`Assign ${group.name}`}
+                              onChange={(name) => onAssignMilestone(group.id, name)}
+                            />
+                          </tr>
+                          {phaseTasks.filter((task) => task.milestoneId === group.id).map(renderTask)}
+                        </Fragment>
                       ))
                     : null}
                 </Fragment>

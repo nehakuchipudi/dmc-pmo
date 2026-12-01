@@ -3314,6 +3314,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       tickets: get().tickets,
       timeEntries: get().timeEntries,
       team: get().team,
+      milestones: get().milestones,
+      tasks: get().tasks,
+      allocations: get().allocations,
+      expenses: get().expenses,
+      activities: get().activities,
     }, batch));
   },
   updateTaxCode: (id, patch) => {

@@ -22,8 +22,15 @@ const LABELS: Record<AcceloResource, string> = {
   contacts: "Contacts",
   affiliations: "Contact links",
   jobs: "Projects",
+  milestones: "Milestones",
+  tasks: "Tasks",
+  contributors: "Project team",
   issues: "Tickets",
   invoices: "Invoices",
+  invoice_lines: "Invoice lines",
+  expenses: "Expenses",
+  resources: "Attachments",
+  streams: "Notes and emails",
   activities: "Time entries",
 };
 
@@ -33,7 +40,14 @@ const BATCH_KEY: Record<AcceloResource, keyof AcceloBatch> = {
   contacts: "contacts",
   affiliations: "affiliations",
   jobs: "jobs",
+  milestones: "milestones",
+  tasks: "tasks",
+  contributors: "contributors",
   invoices: "invoices",
+  invoice_lines: "invoiceLines",
+  expenses: "expenses",
+  resources: "resources",
+  streams: "streams",
   issues: "issues",
   activities: "activities",
 };
@@ -136,7 +150,7 @@ export function SettingsAccelo() {
       if (run.current !== runId) return;
       setCounts(written);
       setStatus(
-        `Import finished. ${written.companies ?? 0} companies, ${written.jobs ?? 0} projects, ${written.invoices ?? 0} invoices, and ${written.activities ?? 0} time entries are in this workspace.`,
+        `Import finished. ${written.companies ?? 0} companies, ${written.jobs ?? 0} projects, ${written.milestones ?? 0} milestones, ${written.tasks ?? 0} tasks, ${written.invoices ?? 0} invoices, and ${written.resources ?? 0} attachments are in this workspace.`,
       );
       pushToast("Accelo import finished. Open Companies or Projects to see the records.", "success");
     } catch (err) {
@@ -197,7 +211,7 @@ export function SettingsAccelo() {
         </table>
       </div>
       <div className="qb-import-row">
-        <span>Import writes companies, people, projects, tickets, invoices, and approved time into this workspace.</span>
+        <span>Import writes companies, people, projects, schedules, invoices, expenses, attachments, notes, and approved time into this workspace.</span>
         <button type="button" className="btn btn-primary" disabled={!canEdit || !acceloImportEnabled(connected, busy)} onClick={() => void onImport()}>
           {busy === "import" ? "Importing" : "Import into Uhuru"}
         </button>

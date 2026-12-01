@@ -810,7 +810,7 @@ export function ProjectSchedule({
                           )}
                         </td>
                         )}
-                        <td className="wbs-num tabular-nums">{row.duration}d</td>
+                        <td className="wbs-num tabular-nums">{row.duration ? `${row.duration}d` : "-"}</td>
                         <td className="wbs-date">
                           {editable ? (
                             <input type="date" className="wbs-date-input" min={bounds.startMin} max={bounds.startMax} value={row.start} onChange={(e) => applyTaskDates(row.id, { start: e.target.value })} />

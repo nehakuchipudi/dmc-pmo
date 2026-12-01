@@ -133,12 +133,37 @@ function personName(value) {
   return [value.firstname, value.surname].filter(Boolean).join(" ").trim() || value.name || value.email || "";
 }
 
+function linked(row, key) {
+  const value = row?.[key];
+  return value && typeof value === "object" ? value : null;
+}
+
 function against(row) {
-  const nested = row?.against && typeof row.against === "object" ? row.against : null;
+  const nested = linked(row, "against");
+  const rawName = typeof row?.against === "string" ? row.against : nested?.name || nested?.title || "";
   return {
     type: String(row?.against_type || nested?.type || "").toLowerCase(),
     id: String(row?.against_id || nested?.id || ""),
-    name: typeof row?.against === "string" ? row.against : nested?.name || nested?.title || "",
+    name: rawName.includes("/") ? "" : rawName,
+  };
+}
+
+function budgetOf(row) {
+  const budget = linked(row, "job_object_budget") || linked(row, "milestone_object_budget") || linked(row, "task_object_budget") || {};
+  const material = money(budget.material_price_subtotal);
+  const expense = money(budget.expense_price_subtotal || budget.expense_price);
+  const earned = money(budget.charged_subtotal);
+  const estimated = money(budget.service_price_subtotal_estimate) + material + expense;
+  const priced = money(budget.service_price_subtotal) + material + expense;
+  const budgetAmount = Math.round(Math.max(estimated, priced) * 100) / 100;
+  const estimateSeconds = Number(budget.service_time_subtotal_estimate || budget.budgeted) || 0;
+  const loggedSeconds = Number(budget.logged_subtotal || budget.logged) || 0;
+  return {
+    budgetAmount,
+    earnedAmount: earned,
+    budgetHours: Math.round((estimateSeconds / 3600) * 100) / 100,
+    loggedHours: Math.round((loggedSeconds / 3600) * 100) / 100,
+    progress: budgetAmount > 0 ? Math.min(100, Math.round((earned / budgetAmount) * 100)) : 0,
   };
 }
 
@@ -175,16 +200,52 @@ function hoursFromActivity(row) {
   return Math.round((seconds / 3600) * 100) / 100;
 }
 
+function addressText(value) {
+  const address = value && typeof value === "object" ? value : null;
+  if (!address) return "";
+  if (address.full) return String(address.full);
+  const state = address.state?.title || (typeof address.state === "string" ? address.state : "");
+  const country = address.country?.title || (typeof address.country === "string" ? address.country : "");
+  return [address.street1, address.street2, address.city, state, address.zipcode || address.postcode, country].filter(Boolean).join(", ");
+}
+
+function addressParts(value, id) {
+  const address = value && typeof value === "object" ? value : null;
+  if (!address) return null;
+  const state = address.state?.title || (typeof address.state === "string" ? address.state : "");
+  const country = address.country?.title || (typeof address.country === "string" ? address.country : "");
+  const line1 = [address.street1, address.street2].filter(Boolean).join(", ");
+  if (!line1 && !address.city && !address.full) return null;
+  return {
+    id: `accelo-addr-${address.id || id}`,
+    line1: line1 || String(address.full || ""),
+    city: String(address.city || ""),
+    region: String(state || ""),
+    postal: String(address.zipcode || address.postcode || ""),
+    country: String(country || ""),
+  };
+}
+
 function mapCompany(row) {
   const id = String(row?.id || "");
   if (!id) return null;
+  const postal = linked(row, "postal_address") || linked(row, "physical_address");
+  const manager = linked(row, "manager");
+  const statusTitle = String(linked(row, "status")?.title || "").trim();
   return {
     id: `accelo-co-${id}`,
     name: String(row.name || row.title || "Untitled company").trim(),
     website: String(row.website || ""),
     phone: String(row.phone || ""),
+    fax: String(row.fax || ""),
     notes: String(row.comments || row.notes || ""),
     status: companyStatus(row),
+    statusTitle,
+    address: addressText(postal),
+    addressParts: addressParts(postal, id),
+    accountManager: personName(manager),
+    createdAt: acceloDate(row.date_created),
+    customId: String(row.custom_id || ""),
   };
 }
 
@@ -195,8 +256,13 @@ function mapStaff(row) {
   return {
     id: `accelo-staff-${id}`,
     name,
+    firstName: String(row.firstname || "").trim(),
+    lastName: String(row.surname || "").trim(),
     email: String(row.email || ""),
+    phone: String(row.phone || ""),
+    mobile: String(row.mobile || ""),
     title: String(row.position || row.title || ""),
+    timezone: String(row.timezone || ""),
     active: String(row.standing || "active").toLowerCase() !== "inactive",
   };
 }
@@ -206,13 +272,18 @@ function mapContact(row) {
   const name = personName(row);
   if (!id || !name) return null;
   const companyRaw = row.company && typeof row.company === "object" ? row.company.id : row.company;
+  const middle = String(row.middlename || "").trim();
   return {
     id: `accelo-ct-${id}`,
-    name,
+    name: middle ? `${String(row.firstname || "").trim()} ${middle} ${String(row.surname || "").trim()}`.replace(/\s+/g, " ") : name,
+    firstName: String(row.firstname || "").trim(),
+    lastName: String(row.surname || "").trim(),
+    salutation: String(row.title || "").trim(),
     email: String(row.email || ""),
     phone: String(row.phone || ""),
     mobile: String(row.mobile || ""),
-    title: String(row.position || row.title || ""),
+    notes: String(row.comments || ""),
+    defaultAffiliationId: row.default_affiliation ? `accelo-af-${row.default_affiliation}` : "",
     companyId: companyRaw ? `accelo-co-${companyRaw}` : "",
   };
 }
@@ -221,12 +292,28 @@ function mapAffiliation(row) {
   const contactRaw = row?.contact && typeof row.contact === "object" ? row.contact.id : row?.contact;
   const companyRaw = row?.company && typeof row.company === "object" ? row.company.id : row?.company;
   if (!contactRaw || !companyRaw) return null;
+  const postal = linked(row, "postal_address") || linked(row, "physical_address");
   return {
+    id: `accelo-af-${row.id || `${contactRaw}-${companyRaw}`}`,
     contactId: `accelo-ct-${contactRaw}`,
     companyId: `accelo-co-${companyRaw}`,
     email: String(row.email || ""),
-    phone: String(row.phone || row.mobile || ""),
+    phone: String(row.phone || ""),
+    mobile: String(row.mobile || ""),
     title: String(row.position || ""),
+    address: addressText(postal),
+    portal: String(row.portal_access) === "1" || row.portal_access === 1 ? "Enabled" : "Not Invited",
+  };
+}
+
+function contactOf(row) {
+  const affiliation = linked(row, "affiliation");
+  const contact = linked(affiliation, "contact") || linked(row, "contact");
+  const raw = contact?.id || (typeof row.contact === "string" || typeof row.contact === "number" ? row.contact : "");
+  return {
+    id: raw ? `accelo-ct-${raw}` : "",
+    name: personName(contact),
+    title: String(affiliation?.position || contact?.position || "").trim(),
   };
 }
 
@@ -234,37 +321,256 @@ function mapJob(row) {
   const id = String(row?.id || "");
   if (!id) return null;
   const link = against(row);
-  const manager = personName(row.manager) || String(row.manager_name || "");
+  const company = linked(row, "company");
+  const companyRaw = company?.id || (link.type.includes("company") ? link.id : "") || (typeof row.company === "string" || typeof row.company === "number" ? row.company : "");
+  const companyName = String(company?.name || company?.title || link.name || "").trim();
+  const typeObject = linked(row, "job_type") || linked(row, "type");
+  const manager = linked(row, "manager");
+  const contact = contactOf(row);
+  const number = Number(id);
   return {
     id: `accelo-job-${id}`,
+    number: Number.isFinite(number) ? number : undefined,
     name: String(row.title || row.name || "Untitled project").trim(),
-    companyId: link.type.includes("company") && link.id ? `accelo-co-${link.id}` : link.id && !link.type ? `accelo-co-${link.id}` : "",
-    companyName: link.name,
-    manager,
+    companyId: companyRaw ? `accelo-co-${companyRaw}` : "",
+    companyName,
+    manager: personName(manager) || personName(row.manager_name) || "",
+    managerId: manager?.id ? `accelo-staff-${manager.id}` : "",
+    contactId: contact.id,
+    contactName: contact.name,
+    contactTitle: contact.title,
+    projectType: String(typeObject?.title || "").trim(),
     status: projectStatus(row),
-    start: acceloDate(row.date_started || row.date_start || row.started),
+    start: acceloDate(row.date_started || row.date_commenced || row.date_start || row.started),
     due: acceloDate(row.date_due || row.due),
-    description: String(row.description || row.comments || ""),
+    description: String(row.comments || row.description || ""),
+    ...budgetOf(row),
   };
+}
+
+function billToName(row) {
+  const affiliation = linked(row, "affiliation");
+  const contact = linked(affiliation, "contact") || linked(row, "contact");
+  const company = linked(affiliation, "company");
+  const person = personName(contact);
+  const org = String(company?.name || company?.title || "").trim();
+  return [org, person].filter(Boolean).join(" - ");
 }
 
 function mapInvoice(row) {
   const id = String(row?.id || "");
   if (!id) return null;
   const link = against(row);
-  const amount = money(row.amount ?? row.total ?? row.total_amount);
+  const isJob = link.type.includes("job");
+  const isCompany = link.type.includes("company") || (!link.type && Boolean(link.id));
+  const pretax = money(row.amount ?? row.total ?? row.total_amount);
+  const tax = money(row.tax);
+  const amount = Math.round((pretax + tax) * 100) / 100;
   const outstanding = money(row.outstanding ?? row.balance ?? amount);
+  const contact = contactOf(row);
   return {
     id: `accelo-inv-${id}`,
     number: String(row.invoice_number || row.number || id),
     title: String(row.subject || row.title || `Invoice ${row.invoice_number || id}`),
-    companyId: link.id ? `accelo-co-${link.id}` : "",
-    companyName: link.name,
+    companyId: isCompany && link.id ? `accelo-co-${link.id}` : "",
+    companyName: isCompany ? link.name : "",
+    projectId: isJob && link.id ? `accelo-job-${link.id}` : "",
+    projectName: isJob ? link.name : "",
     amount,
+    tax,
     outstanding,
     raised: acceloDate(row.date_raised || row.raised || row.date_created),
     due: acceloDate(row.date_due || row.due_date || row.due),
-    status: invoiceStatus(row),
+    status: invoiceStatus({ ...row, amount, outstanding }),
+    owner: personName(linked(row, "owner")) || personName(linked(row, "created_by")),
+    modifiedBy: personName(linked(row, "modified_by")),
+    modifiedAt: acceloDate(row.date_modified),
+    billToContactId: contact.id,
+    billToName: billToName(row),
+    notes: String(row.notes || ""),
+  };
+}
+
+function mapInvoiceLine(row) {
+  const id = String(row?.id || "");
+  const invoiceRaw = row?.invoice_id || linked(row, "invoice")?.id;
+  if (!id || !invoiceRaw) return null;
+  const quantity = Number(row.quantity);
+  const rate = money(row.rate);
+  const tax = money(row.tax);
+  const gross = money(row.total);
+  const net = Number.isFinite(quantity) && rate ? Math.round(quantity * rate * 100) / 100 : Math.max(0, Math.round((gross - tax) * 100) / 100);
+  const kindText = String(row.type || "service").toLowerCase();
+  const kind = kindText.includes("material") ? "material" : kindText.includes("expense") ? "expense" : "service";
+  return {
+    id: `accelo-line-${id}`,
+    invoiceId: `accelo-inv-${invoiceRaw}`,
+    description: String(row.description || "Invoice line").trim(),
+    quantity: Number.isFinite(quantity) ? quantity : 1,
+    rate,
+    amount: net || gross,
+    tax,
+    kind,
+    ordering: Number(row.ordering) || 0,
+  };
+}
+
+function milestoneStatus(row) {
+  const text = `${row?.standing || ""} ${row?.status?.title || ""}`.toLowerCase();
+  if (text.includes("complete")) return "Approved";
+  if (text.includes("sign")) return "Awaiting Signoff";
+  if (text.includes("active") || text.includes("start") || text.includes("progress")) return "In Progress";
+  return "Not Started";
+}
+
+function mapMilestone(row) {
+  const id = String(row?.id || "");
+  const jobRaw = linked(row, "job")?.id || (typeof row.job === "string" || typeof row.job === "number" ? row.job : "");
+  if (!id || !jobRaw) return null;
+  const parentRaw = String(row.parent || "");
+  const parent = parentRaw && parentRaw !== "0" ? `accelo-ms-${parentRaw}` : "";
+  const budget = budgetOf(row);
+  const manager = linked(row, "manager");
+  return {
+    id: `accelo-ms-${id}`,
+    projectId: `accelo-job-${jobRaw}`,
+    name: String(row.title || "Milestone").trim(),
+    description: String(row.description || ""),
+    start: acceloDate(row.date_started || row.date_commenced),
+    due: acceloDate(row.date_due),
+    status: milestoneStatus(row),
+    kind: parent ? "group" : "phase",
+    parentId: parent,
+    sortOrder: Number(row.ordering) || 0,
+    assignee: personName(manager),
+    assigneeId: manager?.id ? `accelo-staff-${manager.id}` : "",
+    awardAmount: budget.budgetAmount,
+  };
+}
+
+function taskStatus(row) {
+  const text = `${row?.standing || ""} ${row?.task_status?.title || row?.status?.title || ""}`.toLowerCase();
+  if (text.includes("complete") || text.includes("done")) return "Done";
+  if (text.includes("review")) return "Review";
+  if (text.includes("start") || text.includes("active") || text.includes("progress")) return "In Progress";
+  return "Not Started";
+}
+
+function taskPriority(row) {
+  const priority = linked(row, "task_priority");
+  const text = `${priority?.title || ""} ${priority?.icon || ""}`.toLowerCase();
+  const level = Number(priority?.level);
+  if (text.includes("critical") || level === 1) return "Critical";
+  if (text.includes("high") || level === 2) return "High";
+  if (text.includes("low") || text.includes("none") || level >= 4) return "Low";
+  return "Med";
+}
+
+function mapTask(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  const link = against(row);
+  const job = linked(row, "task_job") || linked(row, "job");
+  const milestone = linked(row, "milestone");
+  const jobRaw = job?.id || (link.type.includes("job") ? link.id : "") || milestone?.job || "";
+  const milestoneRaw = milestone?.id || (link.type.includes("milestone") ? link.id : "") || (typeof row.milestone === "string" || typeof row.milestone === "number" ? row.milestone : "");
+  const assignee = linked(row, "assignee") || linked(row, "manager");
+  const budgeted = Number(row.budgeted) || 0;
+  return {
+    id: `accelo-task-${id}`,
+    name: String(row.title || "Task").trim(),
+    description: String(row.description || ""),
+    projectId: jobRaw ? `accelo-job-${jobRaw}` : "",
+    milestoneId: milestoneRaw ? `accelo-ms-${milestoneRaw}` : "",
+    assignee: personName(assignee),
+    assigneeId: assignee?.id ? `accelo-staff-${assignee.id}` : "",
+    status: taskStatus(row),
+    priority: taskPriority(row),
+    start: acceloDate(row.date_started || row.date_commenced),
+    due: acceloDate(row.date_due),
+    estimateHours: Math.round((budgeted / 3600) * 100) / 100,
+    loggedHours: Math.round(((Number(row.logged) || 0) / 3600) * 100) / 100,
+    hourlyRate: money(row.rate_charged),
+    sortOrder: Number(row.ordering) || 0,
+    progress: taskStatus(row) === "Done" ? 100 : 0,
+  };
+}
+
+function mapContributor(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  const link = against(row);
+  if (!link.type.includes("job") || !link.id) return null;
+  const objectType = String(row.object_type || "").toLowerCase();
+  const objectId = String(row.object_id || "");
+  if (!objectId) return null;
+  const typeObject = linked(row, "contributor_type");
+  return {
+    id: `accelo-contrib-${id}`,
+    projectId: `accelo-job-${link.id}`,
+    memberId: objectType.includes("staff") ? `accelo-staff-${objectId}` : "",
+    contactId: objectType.includes("affiliation") || objectType.includes("contact") ? `accelo-ct-${objectId}` : "",
+    role: String(typeObject?.title || row.description || "Specialist").trim(),
+    description: String(row.description || ""),
+  };
+}
+
+function mapExpense(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  const link = against(row);
+  if (!link.type.includes("job") || !link.id) return null;
+  const quantity = Number(row.quantity) || 1;
+  const price = money(row.price);
+  const cost = money(row.unit_cost);
+  const each = price || cost;
+  const standing = String(row.standing || "").toLowerCase();
+  let status = "Pending";
+  if (standing.includes("declin") || standing.includes("reject")) status = "Rejected";
+  else if (standing.includes("approv") || standing.includes("invoic")) status = "Approved";
+  const typeObject = linked(row, "expense_type") || linked(row, "type");
+  return {
+    id: `accelo-exp-${id}`,
+    projectId: `accelo-job-${link.id}`,
+    title: String(row.title || "Expense").trim(),
+    vendor: String(typeObject?.title || row.title || "Expense").trim(),
+    amount: Math.round(each * quantity * 100) / 100,
+    date: acceloDate(row.date_incurred),
+    status,
+    note: String(row.title || ""),
+    owner: personName(linked(row, "submitter")),
+    billable: String(row.billable || "").toLowerCase() !== "no",
+  };
+}
+
+function fileKind(mime, name) {
+  const text = `${mime || ""} ${name || ""}`.toLowerCase();
+  if (text.includes("pdf")) return "pdf";
+  if (text.includes("png") || text.includes("jpeg") || text.includes("jpg") || text.includes("gif") || text.includes("webp") || text.includes("image")) return "img";
+  if (text.includes("ppt")) return "pptx";
+  if (text.includes("doc") || text.includes("word")) return "docx";
+  return "other";
+}
+
+function mapResource(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  const collection = linked(row, "collection");
+  const type = String(collection?.against_type || "").toLowerCase();
+  const againstId = String(collection?.against_id || "");
+  const name = String(row.title || row.filename || "Attachment").trim();
+  const bytes = Number(row.filesize) || 0;
+  return {
+    id: `accelo-file-${id}`,
+    name,
+    kind: fileKind(row.mimetype, name),
+    sizeKb: bytes ? Math.max(1, Math.round(bytes / 1024)) : 0,
+    folder: String(collection?.title || "Accelo").trim(),
+    created: acceloDate(row.date_created),
+    projectId: type.includes("job") && againstId ? `accelo-job-${againstId}` : "",
+    companyId: type.includes("company") && againstId ? `accelo-co-${againstId}` : "",
+    invoiceId: type.includes("invoice") && againstId ? `accelo-inv-${againstId}` : "",
+    milestoneId: type.includes("milestone") && againstId ? `accelo-ms-${againstId}` : "",
   };
 }
 
@@ -281,12 +587,14 @@ function mapIssue(row) {
   let status = "Open";
   if (standing.includes("resolve") || standing.includes("closed") || standing.includes("complete")) status = "Resolved";
   else if (standing.includes("progress")) status = "In Progress";
+  const isJob = link.type.includes("job");
   return {
     id: `accelo-issue-${id}`,
     number: Number(id) || 0,
     subject: String(row.subject || row.title || "Ticket"),
-    companyId: link.id ? `accelo-co-${link.id}` : "",
-    companyName: link.name,
+    companyId: !isJob && link.id ? `accelo-co-${link.id}` : "",
+    companyName: !isJob ? link.name : "",
+    projectId: isJob && link.id ? `accelo-job-${link.id}` : "",
     priority,
     assignee: personName(row.assignee) || personName(row.staff) || "Unassigned",
     status,
@@ -314,18 +622,100 @@ function mapActivity(row) {
   };
 }
 
+function mapStream(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  if (hoursFromActivity(row) > 0) return null;
+  const link = against(row);
+  const subject = String(row.subject || "").trim();
+  const body = String(row.body || row.preview_body || row.details || "").trim().slice(0, 2000);
+  if (!subject && !body) return null;
+  const projectId = link.type.includes("job") && link.id ? `accelo-job-${link.id}` : "";
+  const companyId = link.type.includes("company") && link.id ? `accelo-co-${link.id}` : "";
+  const milestoneId = link.type.includes("milestone") && link.id ? `accelo-ms-${link.id}` : "";
+  if (!projectId && !companyId && !milestoneId) return null;
+  return {
+    id: `accelo-act-${id}`,
+    projectId,
+    companyId,
+    milestoneId,
+    subject: subject || body.slice(0, 140),
+    body,
+    medium: String(row.medium || "Note"),
+    actor: personName(linked(row, "staff")),
+    date: acceloDate(row.date_created || row.date_logged || row.date_started),
+  };
+}
+
 const MAPPERS = {
   companies: mapCompany,
   staff: mapStaff,
   contacts: mapContact,
   affiliations: mapAffiliation,
   jobs: mapJob,
+  milestones: mapMilestone,
+  tasks: mapTask,
+  contributors: mapContributor,
   invoices: mapInvoice,
+  invoice_lines: mapInvoiceLine,
+  expenses: mapExpense,
+  resources: mapResource,
   issues: mapIssue,
   activities: mapActivity,
+  streams: mapStream,
 };
 
 const RESOURCES = new Set(Object.keys(MAPPERS));
+
+const RESOURCE_FIELDS = {
+  companies: [
+    "name,website,phone,fax,standing,comments,custom_id,date_created,status(title),manager(firstname,surname),postal_address(full,street1,street2,city,zipcode,state(title),country(title))",
+    "name,website,phone,fax,standing,comments",
+  ],
+  staff: ["firstname,surname,email,phone,mobile,position,timezone,standing", "firstname,surname,email,position,standing"],
+  contacts: ["firstname,surname,middlename,title,email,phone,mobile,comments,standing,default_affiliation,company"],
+  affiliations: [
+    "email,phone,mobile,position,standing,portal_access,contact,company,postal_address(full,street1,street2,city,zipcode,state(title),country(title))",
+    "email,phone,mobile,position,contact,company",
+  ],
+  jobs: [
+    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),affiliation(position,contact(id,firstname,surname),company(id,name)),job_object_budget(charged_subtotal,service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
+    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),job_object_budget(charged_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
+  ],
+  milestones: [
+    "title,description,standing,ordering,parent,date_started,date_due,job,manager(),status(),milestone_object_budget(service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,charged_subtotal)",
+    "title,description,standing,ordering,parent,date_started,date_due,job,manager",
+  ],
+  tasks: [
+    "title,description,standing,date_started,date_due,against_type,against_id,budgeted,logged,ordering,rate_charged,assignee(),task_status(),task_priority(),task_job(),milestone(id,job)",
+    "title,standing,date_started,date_due,against_type,against_id,assignee,milestone,task_job",
+  ],
+  contributors: [
+    "against_type,against_id,object_type,object_id,description,standing,contributor_type(title)",
+    "against_type,against_id,object_type,object_id,description,standing",
+  ],
+  invoices: [
+    "invoice_number,subject,amount,tax,outstanding,standing,notes,against_id,against_type,date_raised,date_due,date_modified,affiliation(position,email,phone,contact(id,firstname,surname),company(name)),contact(id,firstname,surname),created_by(firstname,surname),modified_by(firstname,surname),owner(firstname,surname)",
+    "invoice_number,subject,amount,outstanding,standing,against_id,against_type,date_raised,date_due",
+  ],
+  invoice_lines: ["description,type,quantity,rate,total,tax,invoice_id,ordering", "description,quantity,rate,total,invoice_id"],
+  expenses: [
+    "title,quantity,unit_cost,price,standing,date_incurred,against_id,against_type,billable,submitter(firstname,surname),expense_type(title)",
+    "title,quantity,unit_cost,price,standing,date_incurred,against_id,against_type",
+  ],
+  resources: [
+    "title,date_created,mimetype,filesize,collection(against_type,against_id,title)",
+    "title,date_created,mimetype,filesize",
+  ],
+  issues: ["subject,priority(),standing,status(),assignee(),against_id,against_type,date_submitted,date_created"],
+  streams: ["subject,body,medium,against_type,against_id,date_created,date_logged,billable,nonbillable,staff(firstname,surname)"],
+};
+
+function resourcePath(resource) {
+  if (resource === "invoice_lines") return "invoices/line_items";
+  if (resource === "streams") return "activities";
+  return resource;
+}
 
 async function fetchToken(secret) {
   const sent = await fetch(tokenUrl(), {
@@ -353,18 +743,36 @@ function activityScanDone(rows, field) {
   return !rows.some((row) => (Number(row?.[field]) || 0) > 0);
 }
 
-async function acceloGet(session, resource, page, filter) {
+async function acceloGetOnce(session, resource, page, filter, fields) {
   const params = new URLSearchParams({ _limit: String(PAGE_SIZE), _page: String(page) });
+  if (fields) params.set("_fields", fields);
   if (filter) params.set("_filters", filter);
-  if (resource === "activities") {
-    params.set("_fields", "staff(),billable,nonbillable,subject,against_type,against_id,date_started,date_logged,date_created");
-  }
-  const url = `${apiBase()}/${resource}?${params.toString()}`;
+  const url = `${apiBase()}/${resourcePath(resource)}?${params.toString()}`;
   const sent = await fetch(url, { headers: { Authorization: `Bearer ${session.accessToken}`, Accept: "application/json" } });
   const payload = await sent.json().catch(() => ({}));
   if (sent.status === 401) throw new Error("Accelo session expired. Enter the client secret again.");
   if (!sent.ok || payload?.meta?.status === "error") throw new Error(acceloError(payload));
-  return rowsOf(payload, resource);
+  return rowsOf(payload, resourcePath(resource).split("/").pop());
+}
+
+async function acceloGet(session, resource, page, filter) {
+  if (resource === "activities" || resource === "streams") {
+    const fields = resource === "streams"
+      ? "subject,body,medium,against_type,against_id,date_created,date_logged,billable,nonbillable,staff(firstname,surname)"
+      : "staff(),billable,nonbillable,subject,against_type,against_id,date_started,date_logged,date_created";
+    return acceloGetOnce(session, resource, page, filter, fields);
+  }
+  const tries = RESOURCE_FIELDS[resource] || [""];
+  let lastError = null;
+  for (const fields of tries) {
+    try {
+      return await acceloGetOnce(session, resource, page, filter, fields);
+    } catch (error) {
+      lastError = error;
+      if (String(error?.message || "").includes("session expired")) throw error;
+    }
+  }
+  throw lastError || new Error("Accelo could not be read.");
 }
 
 function activityOrder(pass) {
@@ -372,6 +780,10 @@ function activityOrder(pass) {
 }
 
 async function countPage(session, resource, page, pass) {
+  if (resource === "streams") {
+    const rows = await acceloGet(session, resource, page, "order_by_desc(date_created)");
+    return { matched: mapPage(resource, rows).length, done: rows.length < PAGE_SIZE, pageSize: rows.length };
+  }
   if (resource === "activities") {
     const field = pass === "nonbillable" ? "nonbillable" : "billable";
     const rows = await acceloGet(session, resource, page, activityOrder(pass));
@@ -388,6 +800,10 @@ async function countPage(session, resource, page, pass) {
 }
 
 async function pullPage(session, resource, page, pass) {
+  if (resource === "streams") {
+    const rows = await acceloGet(session, resource, page, "order_by_desc(date_created)");
+    return { rows: mapPage(resource, rows), done: rows.length < PAGE_SIZE };
+  }
   if (resource === "activities") {
     const field = pass === "nonbillable" ? "nonbillable" : "billable";
     const rows = await acceloGet(session, resource, page, activityOrder(pass));
@@ -425,6 +841,13 @@ module.exports = {
   mapAffiliation,
   mapJob,
   mapInvoice,
+  mapInvoiceLine,
+  mapMilestone,
+  mapTask,
+  mapContributor,
+  mapExpense,
+  mapResource,
   mapIssue,
   mapActivity,
+  mapStream,
 };
