@@ -138,6 +138,34 @@ function linked(row, key) {
   return value && typeof value === "object" ? value : null;
 }
 
+function idOf(value) {
+  if (value == null || value === "" || value === 0 || value === "0") return "";
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (typeof value === "object") return idOf(value.id);
+  return "";
+}
+
+function scheduleDates(row, scheduleKey) {
+  const schedule = linked(row, scheduleKey) || {};
+  return {
+    start: acceloDate(
+      row?.date_started ||
+        schedule.date_planned_start ||
+        schedule.date_user_estimated_start ||
+        schedule.date_targeted_start ||
+        schedule.date_fixed_start ||
+        row?.date_commenced,
+    ),
+    due: acceloDate(
+      row?.date_due ||
+        schedule.date_planned_due ||
+        schedule.date_user_estimated_due ||
+        schedule.date_targeted_due ||
+        schedule.date_fixed_due,
+    ),
+  };
+}
+
 function against(row) {
   const nested = linked(row, "against");
   const rawName = typeof row?.against === "string" ? row.against : nested?.name || nested?.title || "";
@@ -341,8 +369,7 @@ function mapJob(row) {
     contactTitle: contact.title,
     projectType: String(typeObject?.title || "").trim(),
     status: projectStatus(row),
-    start: acceloDate(row.date_started || row.date_commenced || row.date_start || row.started),
-    due: acceloDate(row.date_due || row.due),
+    ...scheduleDates(row, "job_object_schedule"),
     description: String(row.comments || row.description || ""),
     ...budgetOf(row),
   };
@@ -425,19 +452,20 @@ function milestoneStatus(row) {
 
 function mapMilestone(row) {
   const id = String(row?.id || "");
-  const jobRaw = linked(row, "job")?.id || (typeof row.job === "string" || typeof row.job === "number" ? row.job : "");
+  const jobRaw = idOf(linked(row, "job")) || idOf(row.job);
   if (!id || !jobRaw) return null;
-  const parentRaw = String(row.parent || "");
-  const parent = parentRaw && parentRaw !== "0" ? `accelo-ms-${parentRaw}` : "";
+  const parentRaw = idOf(row.parent);
+  const parent = parentRaw ? `accelo-ms-${parentRaw}` : "";
   const budget = budgetOf(row);
   const manager = linked(row, "manager");
+  const dates = scheduleDates(row, "milestone_object_schedule");
   return {
     id: `accelo-ms-${id}`,
     projectId: `accelo-job-${jobRaw}`,
     name: String(row.title || "Milestone").trim(),
     description: String(row.description || ""),
-    start: acceloDate(row.date_started || row.date_commenced),
-    due: acceloDate(row.date_due),
+    start: dates.start,
+    due: dates.due,
     status: milestoneStatus(row),
     kind: parent ? "group" : "phase",
     parentId: parent,
@@ -472,10 +500,11 @@ function mapTask(row) {
   const link = against(row);
   const job = linked(row, "task_job") || linked(row, "job");
   const milestone = linked(row, "milestone");
-  const jobRaw = job?.id || (link.type.includes("job") ? link.id : "") || milestone?.job || "";
-  const milestoneRaw = milestone?.id || (link.type.includes("milestone") ? link.id : "") || (typeof row.milestone === "string" || typeof row.milestone === "number" ? row.milestone : "");
+  const milestoneRaw = idOf(milestone) || (link.type.includes("milestone") ? link.id : "") || idOf(row.milestone);
+  const jobRaw = idOf(job) || (link.type.includes("job") ? link.id : "") || idOf(milestone?.job);
   const assignee = linked(row, "assignee") || linked(row, "manager");
   const budgeted = Number(row.budgeted) || 0;
+  const dates = scheduleDates(row, "task_object_schedule");
   return {
     id: `accelo-task-${id}`,
     name: String(row.title || "Task").trim(),
@@ -486,8 +515,8 @@ function mapTask(row) {
     assigneeId: assignee?.id ? `accelo-staff-${assignee.id}` : "",
     status: taskStatus(row),
     priority: taskPriority(row),
-    start: acceloDate(row.date_started || row.date_commenced),
-    due: acceloDate(row.date_due),
+    start: dates.start,
+    due: dates.due,
     estimateHours: Math.round((budgeted / 3600) * 100) / 100,
     loggedHours: Math.round(((Number(row.logged) || 0) / 3600) * 100) / 100,
     hourlyRate: money(row.rate_charged),
@@ -571,6 +600,36 @@ function mapResource(row) {
     companyId: type.includes("company") && againstId ? `accelo-co-${againstId}` : "",
     invoiceId: type.includes("invoice") && againstId ? `accelo-inv-${againstId}` : "",
     milestoneId: type.includes("milestone") && againstId ? `accelo-ms-${againstId}` : "",
+  };
+}
+
+function assetKind(title) {
+  const text = String(title || "").toLowerCase();
+  if (text.includes("licen") || text.includes("software")) return "License";
+  if (text.includes("subscr")) return "Subscription";
+  if (text.includes("env") || text.includes("host") || text.includes("server")) return "Environment";
+  return "Hardware";
+}
+
+function mapAsset(row) {
+  const id = String(row?.id || "");
+  if (!id) return null;
+  const link = against(row);
+  if (!link.type.includes("company") || !link.id) return null;
+  const typeObject = linked(row, "asset_type");
+  const manager = linked(row, "manager");
+  const assetLink = linked(row, "latest_asset_link");
+  const linkedType = String(assetLink?.linked_object_type || "").toLowerCase();
+  const standing = String(row.standing || "").toLowerCase();
+  return {
+    id: `accelo-asset-${id}`,
+    companyId: `accelo-co-${link.id}`,
+    name: String(row.title || "Asset").trim(),
+    kind: assetKind(typeObject?.title || row.title),
+    status: standing.includes("inactive") || standing.includes("retir") ? "Retired" : "Active",
+    owner: personName(manager),
+    projectId: linkedType.includes("job") && idOf(assetLink?.linked_object_id) ? `accelo-job-${idOf(assetLink.linked_object_id)}` : "",
+    note: String(assetLink?.description || ""),
   };
 }
 
@@ -660,6 +719,7 @@ const MAPPERS = {
   invoice_lines: mapInvoiceLine,
   expenses: mapExpense,
   resources: mapResource,
+  assets: mapAsset,
   issues: mapIssue,
   activities: mapActivity,
   streams: mapStream,
@@ -679,15 +739,15 @@ const RESOURCE_FIELDS = {
     "email,phone,mobile,position,contact,company",
   ],
   jobs: [
-    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),affiliation(position,contact(id,firstname,surname),company(id,name)),job_object_budget(charged_subtotal,service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
+    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),affiliation(position,contact(id,firstname,surname),company(id,name)),job_object_budget(charged_subtotal,service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal),job_object_schedule(date_planned_start,date_planned_due,date_user_estimated_start,date_user_estimated_due)",
     "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),job_object_budget(charged_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
   ],
   milestones: [
-    "title,description,standing,ordering,parent,date_started,date_due,job,manager(),status(),milestone_object_budget(service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,charged_subtotal)",
+    "title,description,standing,ordering,parent,date_started,date_due,job,manager(),status(),milestone_object_budget(service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,charged_subtotal),milestone_object_schedule(date_planned_start,date_planned_due,date_user_estimated_start,date_user_estimated_due)",
     "title,description,standing,ordering,parent,date_started,date_due,job,manager",
   ],
   tasks: [
-    "title,description,standing,date_started,date_due,against_type,against_id,budgeted,logged,ordering,rate_charged,assignee(),task_status(),task_priority(),task_job(),milestone(id,job)",
+    "title,description,standing,date_started,date_due,against_type,against_id,budgeted,logged,ordering,rate_charged,assignee(),task_status(),task_priority(),task_job(),milestone(id,job),task_object_schedule(date_planned_start,date_planned_due,date_user_estimated_start,date_user_estimated_due)",
     "title,standing,date_started,date_due,against_type,against_id,assignee,milestone,task_job",
   ],
   contributors: [
@@ -706,6 +766,10 @@ const RESOURCE_FIELDS = {
   resources: [
     "title,date_created,mimetype,filesize,collection(against_type,against_id,title)",
     "title,date_created,mimetype,filesize",
+  ],
+  assets: [
+    "title,standing,against_type,against_id,manager(firstname,surname),asset_type(title),latest_asset_link(linked_object_type,linked_object_id,description)",
+    "title,standing,against_type,against_id,manager,asset_type",
   ],
   issues: ["subject,priority(),standing,status(),assignee(),against_id,against_type,date_submitted,date_created"],
   streams: ["subject,body,medium,against_type,against_id,date_created,date_logged,billable,nonbillable,staff(firstname,surname)"],
@@ -847,6 +911,7 @@ module.exports = {
   mapContributor,
   mapExpense,
   mapResource,
+  mapAsset,
   mapIssue,
   mapActivity,
   mapStream,

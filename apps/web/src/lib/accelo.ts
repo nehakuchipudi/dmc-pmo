@@ -3,6 +3,7 @@ import type {
   ActivityItem,
   Company,
   CompanyAddress,
+  CompanyAsset,
   Contact,
   Expense,
   Invoice,
@@ -39,6 +40,7 @@ export const ACCELO_RESOURCES = [
   "invoice_lines",
   "expenses",
   "resources",
+  "assets",
   "streams",
   "activities",
 ] as const;
@@ -222,6 +224,16 @@ export type AcceloFileRow = {
   invoiceId?: string;
   milestoneId?: string;
 };
+export type AcceloAssetRow = {
+  id: string;
+  companyId: string;
+  name: string;
+  kind: CompanyAsset["kind"];
+  status: CompanyAsset["status"];
+  owner?: string;
+  projectId?: string;
+  note?: string;
+};
 export type AcceloIssueRow = {
   id: string;
   number: number;
@@ -259,6 +271,7 @@ export type AcceloBatch = {
   invoiceLines?: AcceloInvoiceLineRow[];
   expenses?: AcceloExpenseRow[];
   resources?: AcceloFileRow[];
+  assets?: AcceloAssetRow[];
   streams?: AcceloStreamRow[];
   issues?: AcceloIssueRow[];
   activities?: AcceloTimeRow[];
@@ -277,6 +290,7 @@ export type AcceloWorkspace = {
   allocations?: ResourceAllocation[];
   expenses?: Expense[];
   activities?: ActivityItem[];
+  companyAssets?: CompanyAsset[];
 };
 
 function upsert<T extends { id: string }>(rows: T[], incoming: T[]): T[] {
@@ -380,6 +394,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
   let allocations = state.allocations || [];
   let expenses = state.expenses || [];
   let activities = state.activities || [];
+  let companyAssets = state.companyAssets || [];
   const defaultAffiliation = new Map<string, string>();
 
   if (batch.companies?.length) {
@@ -766,6 +781,26 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
     }
   }
 
+  if (batch.assets?.length) {
+    companyAssets = upsert(
+      companyAssets,
+      batch.assets.filter((row) => row.name.trim()).map((row) => {
+        const prior = companyAssets.find((item) => item.id === row.id);
+        const next: CompanyAsset = {
+          id: row.id,
+          companyId: row.companyId,
+          name: row.name.trim(),
+          kind: row.kind,
+          status: row.status,
+          owner: row.owner || prior?.owner || "",
+          projectId: row.projectId || prior?.projectId,
+          note: row.note || prior?.note || "",
+        };
+        return next;
+      }),
+    );
+  }
+
   if (batch.issues?.length) {
     for (const row of batch.issues) {
       if (row.companyId) companies = ensureCompany(companies, row.companyId, row.companyName);
@@ -815,7 +850,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
   }
 
   projects = fillAcceloBudgets(projects, milestones, invoices);
-  return { companies, contacts, projects, invoices, tickets, timeEntries, team, milestones, tasks, allocations, expenses, activities };
+  return { companies, contacts, projects, invoices, tickets, timeEntries, team, milestones, tasks, allocations, expenses, activities, companyAssets };
 }
 
 export async function connectAccelo(secret: string) {

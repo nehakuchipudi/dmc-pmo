@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PROJECT_WORKSPACE_TABS, resolveProjectTab } from "./project-tabs";
-import { moveIdInList, scheduleWindow, sortPlanItems } from "./project-plan";
+import { buildPlanRows, moveIdInList, phaseMilestones, scheduleWindow, sortPlanItems } from "./project-plan";
+import type { Milestone, Task } from "./types";
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -46,6 +47,36 @@ assert.deepEqual(moveIdInList(["a", "b", "c"], "b", 1), ["a", "c", "b"]);
 assert.equal(moveIdInList(["a", "b"], "a", -1), null);
 assert.equal(moveIdInList(["a", "b"], "b", 1), null);
 assert.equal(moveIdInList(["a"], "a", 1), null);
+
+const orphan: Milestone = { id: "ms-orphan", projectId: "p-denton", name: "Workshop", start: "2026-12-01", due: "2026-12-15", status: "Not Started", kind: "group", parentId: "missing" };
+const loose: Task = {
+  id: "task-loose",
+  name: "Kickoff call",
+  projectId: "p-denton",
+  projectName: "Denton",
+  assignee: "Mzee Dillon",
+  assigneeInitials: "MD",
+  status: "Not Started",
+  priority: "Med",
+  progress: 0,
+  start: "2026-12-01",
+  due: "2026-12-02",
+  clientEditable: false,
+  estimateHours: 2,
+  links: [],
+};
+assert.deepEqual(phaseMilestones([orphan]).map((row) => row.id), ["ms-orphan"]);
+const plan = buildPlanRows({
+  project: { id: "p-denton", name: "Business Transformation Cohort Program - Denton", status: "Planning", start: "", due: "" },
+  milestones: [orphan],
+  tasks: [loose],
+  hoursByTaskId: {},
+  rateFor: () => 0,
+  collapsed: {},
+});
+assert.deepEqual(plan.map((row) => row.name), ["Business Transformation Cohort Program - Denton", "Workshop", "Kickoff call"]);
+assert.equal(plan[0]?.start, "2026-12-01");
+assert.equal(plan[0]?.due, "2026-12-15");
 
 const detail = readFileSync(join(root, "../app/app/projects/[id]/project-detail.tsx"), "utf8");
 assert.match(detail, /ProjectOverviewBoard/);
