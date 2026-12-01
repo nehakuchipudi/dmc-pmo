@@ -3,11 +3,11 @@
 const QUESTIONS = [
   {
     q: "What is Uhuru?",
-    a: "Uhuru is one modular workspace for companies, projects, field service, and outcomes. Customers enable project management, project delivery, or service operations. Leadership sees the book. Delivery and the crew run the job on the same record.",
+    a: "Uhuru is one workspace for companies, projects, schedules, billing, and field service. Turn on project management, project delivery, or service operations. The same record holds the client, the plan, the time, and the invoice.",
   },
   {
     q: "What happens on a product walkthrough?",
-    a: "We open the live workspace and walk the boards you care about: portfolio home, projects, plans, capacity, and the weekly brief. It is the same product, not a slide deck.",
+    a: "We open the live workspace and walk the boards you care about: companies, projects, the schedule, billing, resources, and service work. It is the same product, not a slide deck.",
   },
   {
     q: "Who should join the session?",
@@ -15,11 +15,11 @@ const QUESTIONS = [
   },
   {
     q: "Do we need to load our own data first?",
-    a: "No. The demo uses the live sample book so you can see health, risk, and decisions immediately. We can talk through how your companies and projects would land.",
+    a: "No. The walkthrough uses a sample book of companies, projects, schedules, and invoices. We can talk through how your records would land.",
   },
   {
-    q: "Can we start with one portfolio?",
-    a: "Yes. Most teams start with one book, then add companies and projects as the operating rhythm settles.",
+    q: "Can we start with one company?",
+    a: "Yes. Most teams start with one company and its projects, then add people, billing, and field work as the rhythm settles.",
   },
   {
     q: "How do we follow up after the form?",

@@ -5,16 +5,14 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
-  Brain,
   Briefcase,
   Building2,
+  Calendar,
   Check,
   ChevronDown,
   ClipboardCheck,
-  Layers3,
   Menu,
   Play,
-  ShieldAlert,
   Target,
   Users,
   Wallet,
@@ -30,92 +28,108 @@ import { useAuth } from "@/lib/auth";
 
 const TOURS = [
   {
-    id: "portfolio",
-    label: "Portfolio",
-    title: "Portfolio books",
-    caption: "Investment books, health, and the work each book funds this week.",
-    src: "/tours/portfolio.mp4?v=5",
-    poster: "/tours/portfolio.jpg?v=5",
+    id: "companies",
+    label: "Companies",
+    title: "Companies and contacts",
+    caption: "Clients, people, and open work on one roster.",
+    src: "/tours/companies.mp4?v=8",
+    poster: "/tours/companies.jpg?v=8",
   },
   {
     id: "projects",
     label: "Projects",
-    title: "Project list",
-    caption: "Open work, at-risk jobs, and the filters the delivery team uses every day.",
-    src: "/tours/projects.mp4?v=5",
-    poster: "/tours/projects.jpg?v=5",
+    title: "The live book of jobs",
+    caption: "Status, owner, budget, and due date on every project.",
+    src: "/tours/projects.mp4?v=8",
+    poster: "/tours/projects.jpg?v=8",
+  },
+  {
+    id: "schedule",
+    label: "Schedule",
+    title: "The plan the team runs",
+    caption: "Phases, milestones, and tasks with dates and budget.",
+    src: "/tours/plan.mp4?v=8",
+    poster: "/tours/plan.jpg?v=8",
+  },
+  {
+    id: "ideas",
+    label: "Ideas",
+    title: "Intake before a project",
+    caption: "Score an idea, then convert it when it should become a job.",
+    src: "/tours/ideas.mp4?v=8",
+    poster: "/tours/ideas.jpg?v=8",
+  },
+  {
+    id: "billing",
+    label: "Billing",
+    title: "Invoices on the job",
+    caption: "Quotes, retainers, expenses, and invoices stay with the work.",
+    src: "/tours/billing.mp4?v=8",
+    poster: "/tours/billing.jpg?v=8",
   },
   {
     id: "resources",
     label: "Resources",
-    title: "Capacity board",
-    caption: "People, load, and assignments on the team already in flight.",
-    src: "/tours/resources.mp4?v=5",
-    poster: "/tours/resources.jpg?v=5",
+    title: "Time and capacity",
+    caption: "Timesheets and load before the next assignment.",
+    src: "/tours/resources.mp4?v=8",
+    poster: "/tours/resources.jpg?v=8",
   },
   {
-    id: "risks",
-    label: "Risks",
-    title: "Risk register",
-    caption: "Likelihood, impact, owners, and the next action on each open risk.",
-    src: "/tours/risks.mp4?v=5",
-    poster: "/tours/risks.jpg?v=5",
-  },
-  {
-    id: "ai",
-    label: "Intelligence",
-    title: "Portfolio insights",
-    caption: "A live brief of exceptions: capacity, risk, gates, and cash.",
-    src: "/tours/intelligence.mp4?v=5",
-    poster: "/tours/intelligence.jpg?v=5",
+    id: "service",
+    label: "Service",
+    title: "Field work",
+    caption: "Work orders, schedule, and approvals beside the project book.",
+    src: "/tours/service.mp4?v=8",
+    poster: "/tours/service.jpg?v=8",
   },
 ] as const;
 
 const FEATURES = [
-  { title: "Modular capabilities", icon: Layers3, body: "Enable project management, project delivery, or field service." },
-  { title: "Project Management", icon: Briefcase, body: "Keep the plan, team, status, and files on one project." },
-  { title: "Service operations", icon: ClipboardCheck, body: "Run work orders, recurring visits, schedule, and crew." },
-  { title: "Resource Management", icon: Users, body: "See who is overloaded before you staff another job." },
-  { title: "Financial Management", icon: Wallet, body: "Hold budget, hours, invoices, and margin together." },
-  { title: "Companies and ideas", icon: Building2, body: "Keep the client and intake on the same book of work." },
-  { title: "Risk and Issues", icon: ShieldAlert, body: "Log likelihood, impact, owner, and the next action." },
-  { title: "PMO Intelligence", icon: Brain, body: "Surface the calls that need a decision this week." },
+  { title: "Companies and contacts", icon: Building2, body: "The client, the people, and the activity stay on one company." },
+  { title: "Projects, work, and tickets", icon: Briefcase, body: "The job, the tasks, and the tickets sit on the same record." },
+  { title: "Schedule", icon: Calendar, body: "Phases, milestones, and tasks on the plan the team runs." },
+  { title: "Timesheets and resources", icon: Users, body: "Log time, then see who is loaded before the next assignment." },
+  { title: "Billing and retainers", icon: Wallet, body: "Quotes, invoices, expenses, and retainers stay with the job." },
+  { title: "Ideas", icon: Target, body: "Score intake, keep the objective, and convert it into a project." },
+  { title: "Service operations", icon: ClipboardCheck, body: "Work orders, recurring visits, schedule, approvals, and the employee portal." },
+  { title: "Reports and analytics", icon: BarChart3, body: "Read budget, hours, and delivery from the work already in the book." },
 ];
 
 const ACTION_SHOTS = [
   {
-    src: "/marketing/shot-overview.jpg?v=7",
+    src: "/marketing/shot-overview.jpg?v=8",
     title: "Project record",
-    body: "Status, cost, team, and progress stay on the same job.",
+    body: "Status, team, milestones, and tasks stay on the same job.",
   },
   {
-    src: "/marketing/shot-plan.jpg?v=7",
-    title: "Delivery plan",
-    body: "Phases and tasks on a schedule the team can run.",
+    src: "/marketing/shot-plan.jpg?v=8",
+    title: "Schedule",
+    body: "Phases and tasks on the plan, with dates and budget on each row.",
   },
   {
-    src: "/marketing/shot-insights.jpg?v=7",
-    title: "Weekly brief",
-    body: "Capacity, risk, gates, and cash that need attention.",
+    src: "/marketing/shot-insights.jpg?v=8",
+    title: "Project insights",
+    body: "Budget and hours on the job, and how spend and time move through the months.",
   },
 ];
 
 const LEADERSHIP = [
   "One platform for office work and field service",
-  "Turn on only the capability packs you need",
-  "A weekly brief of risk, capacity, and cash",
+  "Turn on only the packs you need",
+  "Budget, hours, and invoices on the same project",
 ];
 
 const DELIVERY = [
-  "One project record for plan, team, and tasks",
-  "Time, expenses, and invoices on that job",
-  "Work orders, schedule, and crew in the same workspace",
+  "One project for the schedule, the team, and the tasks",
+  "Timesheets, expenses, and invoices on that job",
+  "Work orders, schedule, and approvals in the same workspace",
 ];
 
 const BENEFITS = [
-  { title: "More visibility across your portfolio", icon: BarChart3 },
-  { title: "Better decisions with real-time data", icon: Zap },
-  { title: "Greater impact from your projects", icon: Target },
+  { title: "Visibility across companies and projects", icon: BarChart3 },
+  { title: "Decisions from the live book of work", icon: Zap },
+  { title: "Delivery, time, and billing in one place", icon: Target },
 ];
 
 const NAV = [
@@ -311,8 +325,7 @@ export function LandingPage() {
             <p className="mkt-kicker">The workspace</p>
             <h2>Run your PMO with complete visibility.</h2>
             <p className="mkt-lead">
-              Connect companies, projects, plans, teams, milestones and business outcomes in one modern workspace built
-              for the way your organization actually delivers work.
+            Companies, projects, schedules, timesheets, billing, and field work in one workspace.
             </p>
           </div>
           <LandingTour clips={TOURS} />
@@ -356,7 +369,7 @@ export function LandingPage() {
         <div className="mkt-band-inner mkt-band-inner-wide">
           <p className="mkt-kicker">Inside the tool</p>
           <h2>From one project to the whole book.</h2>
-          <p className="mkt-lead">Open a job, run the plan, then read what needs a decision this week.</p>
+          <p className="mkt-lead">Open a job, run the schedule, then read budget and hours on that same record.</p>
           <div className="mkt-action-grid">
             {ACTION_SHOTS.map((shot) => (
               <article key={shot.title} className="mkt-action-card">
