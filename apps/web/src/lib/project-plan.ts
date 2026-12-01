@@ -12,7 +12,9 @@ export function addDays(iso: string, days: number) {
 }
 
 export function durationDays(start: string, due: string) {
-  return Math.max(1, Math.round((toTime(due) - toTime(start)) / 86400000) + 1);
+  const span = toTime(due) - toTime(start);
+  if (!Number.isFinite(span)) return 0;
+  return Math.max(1, Math.round(span / 86400000) + 1);
 }
 
 export function scheduleWindow(start: string, due: string, today: string) {
