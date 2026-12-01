@@ -157,6 +157,9 @@ export function LandingTour({ clips }: { clips: readonly TourClip[] }) {
   return (
     <section className="mkt-watch" id="watchnow">
       <span id="watch" className="mkt-watch-anchor" />
+      {clips.map((item) => (
+        <span key={`watch-${item.id}`} id={`watch-${item.id}`} className="mkt-watch-anchor" />
+      ))}
       <div className="mkt-tabs" role="tablist" aria-label="Live product tours">
         {clips.map((item, i) => (
           <button

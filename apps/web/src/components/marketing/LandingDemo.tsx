@@ -93,8 +93,8 @@ export function LandingDemo() {
             Tell us the company and what you want to walk through. Same form for demos, questions, and contact.
           </p>
           <ul className="mkt-demo-points">
-            <li>Live portfolio, projects, and plans</li>
-            <li>Capacity, risk, and the weekly brief</li>
+            <li>Companies, projects, and the schedule</li>
+            <li>Timesheets, billing, and field work</li>
             <li>Prepared around the boards you name</li>
           </ul>
         </div>
@@ -148,7 +148,7 @@ export function LandingDemo() {
             <textarea
               name="message"
               rows={4}
-              placeholder="Cycle, portfolio, or a specific board you want to see"
+              placeholder="A company, a project, or the boards you want to see"
             />
           </label>
           {error ? <p className="mkt-demo-error">{error}</p> : null}

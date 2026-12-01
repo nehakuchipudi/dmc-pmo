@@ -10,56 +10,56 @@ const PILLARS = [
     title: "Company visibility",
     body: "The client sits on every job.",
     detail: "Open one company and see projects, invoices, contacts, and activity on the same record.",
-    image: "/tours/companies.jpg",
-    watch: "watchnow",
+    image: "/tours/companies.jpg?v=9",
+    watch: "watch-companies",
   },
   {
     id: "projects",
     title: "Project management",
     body: "The live book, not a status slide.",
-    detail: "Filter the live book by health, owner, and budget without leaving the list.",
-    image: "/marketing/shot-projects.jpg",
+    detail: "Open jobs by company, owner, status, budget, and due date. Filters cover what is open, recent, yours, or overdue.",
+    image: "/marketing/shot-projects.jpg?v=9",
     watch: "watch-projects",
   },
   {
     id: "plan",
     title: "Project planning",
     body: "Milestones the team can run.",
-    detail: "Phases, dates, and owners sit on the same plan the delivery team runs each week.",
-    image: "/marketing/shot-plan.jpg?v=7",
-    watch: "watch-projects",
+    detail: "Phases, milestones, and tasks sit on the schedule the team runs, with dates and budget on each row.",
+    image: "/marketing/shot-plan.jpg?v=9",
+    watch: "watch-schedule",
   },
   {
     id: "ideas",
     title: "Ideas and initiatives",
     body: "Intake before it is a project.",
     detail: "Score an idea, keep the objective attached, then convert it when the book has room.",
-    image: "/tours/portfolio.jpg",
-    watch: "watch-portfolio",
+    image: "/marketing/shot-ideas.jpg?v=9",
+    watch: "watch-ideas",
   },
   {
     id: "team",
     title: "Team visibility",
     body: "Who is loaded, and by how much.",
     detail: "Load, assignments, and open work stay on the people already in flight.",
-    image: "/marketing/shot-resources.jpg",
+    image: "/marketing/shot-resources.jpg?v=9",
     watch: "watch-resources",
   },
   {
     id: "insights",
-    title: "PMO insights",
-    body: "The call you need this week.",
-    detail: "A weekly brief of capacity, risk, gates, and cash that needs a call.",
-    image: "/marketing/shot-insights.jpg?v=7",
-    watch: "watch-ai",
+    title: "Project insights",
+    body: "Budget and hours on the job.",
+    detail: "Budget and hours on the project, with spend and time across the months.",
+    image: "/marketing/shot-insights.jpg?v=9",
+    watch: "watch-schedule",
   },
   {
     id: "service",
     title: "Service operations",
     body: "Field work in the same workspace.",
     detail: "Work Journey, schedule, approvals, and the employee clock live next to the project book.",
-    image: "/marketing/shot-overview.jpg?v=7",
-    watch: "watchnow",
+    image: "/marketing/shot-service.jpg?v=9",
+    watch: "watch-service",
   },
 ] as const;
 
@@ -91,7 +91,7 @@ export function LandingConnected() {
       <div className="mkt-band-inner mkt-band-inner-wide">
         <div className="mkt-pmo-head">
           <p className="mkt-kicker">Built around the way PMOs work</p>
-          <h2>The book, the plan, and the call you need this week.</h2>
+          <h2>Companies, the schedule, and the work in flight.</h2>
         </div>
         <div className="mkt-pmo-console">
           <ol className="mkt-pmo-rail" role="tablist" aria-label="How the workspace stays connected">
