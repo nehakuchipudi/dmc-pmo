@@ -11,6 +11,7 @@ export function CommandSearch({
   open,
   query,
   hits,
+  sections = [],
   recent,
   onQuery,
   onClose,
@@ -19,12 +20,13 @@ export function CommandSearch({
   open: boolean;
   query: string;
   hits: SearchHit[];
+  sections?: SearchHit[];
   recent: SearchHit[];
   onQuery: (value: string) => void;
   onClose: () => void;
   onOpen: (href: string) => void;
 }) {
-  const rows = query.trim() ? hits : recent;
+  const rows = query.trim() ? hits : [...sections, ...recent];
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function CommandSearch({
           <input
             className="command-search-input"
             autoFocus
-            placeholder="Search companies, projects, tickets, people..."
+            placeholder="Search sections, companies, projects, people, invoices..."
             value={query}
             onChange={(e) => onQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -62,7 +64,7 @@ export function CommandSearch({
           <kbd>esc</kbd>
         </label>
         <div className="command-search-hint">
-          {query.trim() ? `${hits.length} matches` : "Recent records"}
+          {query.trim() ? `${hits.length} matches` : "Sections"}
         </div>
         <div className="command-search-list">
           {rows.map((hit, i) => (
