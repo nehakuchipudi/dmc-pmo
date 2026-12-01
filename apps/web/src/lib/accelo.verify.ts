@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { acceloImportEnabled, applyAcceloBatch, type AcceloCompanyRow, type AcceloJobRow, type AcceloWorkspace } from "./accelo";
+import { acceloImportEnabled, applyAcceloBatch, type AcceloCompanyRow, type AcceloFileRow, type AcceloInvoiceLineRow, type AcceloInvoiceRow, type AcceloJobRow, type AcceloMilestoneRow, type AcceloTaskRow, type AcceloWorkspace } from "./accelo";
 
 const require = createRequire(import.meta.url);
 const lib = require("../../../../api/accelo/_lib.js") as {
@@ -11,7 +11,11 @@ const lib = require("../../../../api/accelo/_lib.js") as {
   hoursFromActivity: (row: { billable?: number; nonbillable?: number }) => number;
   mapCompany: (row: unknown) => { id: string; status: string; name: string };
   mapJob: (row: unknown) => { id: string; status: string; companyId: string; name: string };
-  mapInvoice: (row: unknown) => { status: string; amount: number; outstanding: number; number: string };
+  mapInvoice: (row: unknown) => AcceloInvoiceRow;
+  mapInvoiceLine: (row: unknown) => AcceloInvoiceLineRow;
+  mapMilestone: (row: unknown) => AcceloMilestoneRow;
+  mapTask: (row: unknown) => AcceloTaskRow;
+  mapResource: (row: unknown) => AcceloFileRow;
   mapActivity: (row: unknown) => { hours: number; billable: boolean; projectId: string } | null;
   RESOURCES: { has: (value: string) => boolean };
   activityScanDone: (rows: Array<{ billable?: number; nonbillable?: number }>, field: string) => boolean;
@@ -55,7 +59,46 @@ const invoice = lib.mapInvoice({ id: "15", invoice_number: "1042", amount: 1200,
 assert.equal(invoice.number, "1042");
 assert.equal(invoice.status, "Paid");
 assert.equal(invoice.amount, 1200);
+const flowerInvoice = lib.mapInvoice({
+  id: "146",
+  subject: "Invoice for Business Transformation Cohort Program",
+  amount: "5000.00",
+  tax: "0.00",
+  outstanding: "5000.00",
+  against_type: "job",
+  against_id: "69",
+  date_raised: "2026-11-18",
+  date_due: "2026-11-18",
+  owner: { firstname: "Mzee", surname: "Dillon" },
+  affiliation: { contact: { id: "9", firstname: "James", surname: "Childers" }, company: { name: "Town of Flower Mound" } },
+});
+assert.equal(flowerInvoice.number, "146");
+assert.equal(flowerInvoice.projectId, "accelo-job-69");
+assert.equal(flowerInvoice.billToName, "Town of Flower Mound - James Childers");
+assert.equal(flowerInvoice.owner, "Mzee Dillon");
+assert.equal(flowerInvoice.amount, 5000);
+const line = lib.mapInvoiceLine({ id: "1", invoice_id: "146", description: "Business Transformation Cohort Program - Phase 1 of 2", quantity: "1", rate: "5000", total: "5000", tax: "0", type: "service" });
+assert.equal(line.invoiceId, "accelo-inv-146");
+assert.equal(line.description, "Business Transformation Cohort Program - Phase 1 of 2");
+assert.equal(line.amount, 5000);
+const phase = lib.mapMilestone({ id: "8", title: "Phase 1 of 2", job: "69", parent: "0", standing: "active", date_started: "2026-11-06", date_due: "2026-12-18", milestone_object_budget: { service_price_subtotal: "5000" } });
+assert.equal(phase.projectId, "accelo-job-69");
+assert.equal(phase.kind, "phase");
+assert.equal(phase.awardAmount, 5000);
+const child = lib.mapMilestone({ id: "9", title: "Kickoff", job: "69", parent: "8", standing: "pending" });
+assert.equal(child.kind, "group");
+assert.equal(child.parentId, "accelo-ms-8");
+const task = lib.mapTask({ id: "3", title: "Council workshop", against_type: "milestone", against_id: "8", milestone: { id: "8", job: "69" }, assignee: { firstname: "Mzee", surname: "Dillon" }, standing: "started" });
+assert.equal(task.projectId, "accelo-job-69");
+assert.equal(task.milestoneId, "accelo-ms-8");
+assert.equal(task.assignee, "Mzee Dillon");
+assert.equal(task.status, "In Progress");
+const file = lib.mapResource({ id: "4", title: "invoice_146.pdf", mimetype: "application/pdf", filesize: "2048", collection: { against_type: "job", against_id: "69", title: "Invoices" } });
+assert.equal(file.projectId, "accelo-job-69");
+assert.equal(file.kind, "pdf");
 assert.ok(lib.RESOURCES.has("companies"));
+assert.ok(lib.RESOURCES.has("milestones"));
+assert.ok(lib.RESOURCES.has("invoice_lines"));
 assert.equal(lib.RESOURCES.has("secrets"), false);
 
 const empty: AcceloWorkspace = { companies: [], contacts: [], projects: [], invoices: [], tickets: [], timeEntries: [], team: [] };
@@ -75,6 +118,53 @@ const importedCompany = next.companies[0];
 assert.ok(importedCompany);
 assert.equal(importedCompany.industry, "");
 assert.equal(importedCompany.tags?.length ?? 0, 0);
+const flower = applyAcceloBatch(
+  {
+    ...empty,
+    team: [{ id: "accelo-staff-4", name: "Mzee Dillon", email: "mzee@dillonmorgan.com", title: "", initials: "MD", role: "pm", active: true }],
+    contacts: [{ id: "accelo-ct-9", name: "James Childers", initials: "JC", companyId: "accelo-co-65", companyName: "Town of Flower Mound", title: "", email: "", portal: "Not Invited", lastInteraction: "" }],
+  },
+  {
+    companies: [{ id: "accelo-co-65", name: "Town of Flower Mound", status: "Active" }],
+    jobs: [{
+      id: "accelo-job-69",
+      number: 69,
+      name: "Business Transformation Cohort Program - Flower Mound",
+      companyId: "accelo-co-65",
+      companyName: "Town of Flower Mound",
+      manager: "Mzee Dillon",
+      managerId: "accelo-staff-4",
+      contactId: "accelo-ct-9",
+      contactName: "James Childers",
+      projectType: "Client Work - Standard",
+      status: "Active",
+      start: "2026-11-06",
+      due: "2026-11-06",
+      description: "Cohort delivery",
+      budgetAmount: 0,
+      earnedAmount: 0,
+    }],
+    milestones: [phase, child],
+    tasks: [task],
+    invoices: [flowerInvoice],
+    invoiceLines: [line],
+    resources: [file],
+  },
+);
+assert.equal(flower.projects[0]?.budgetAmount, 5000);
+assert.equal(flower.projects[0]?.contactId, "accelo-ct-9");
+assert.equal(flower.projects[0]?.notes?.[0]?.body, "Cohort delivery");
+assert.equal(flower.projects[0]?.files?.[0]?.name, "invoice_146.pdf");
+assert.equal(flower.milestones?.length, 2);
+assert.equal(flower.tasks?.[0]?.projectId, "accelo-job-69");
+assert.equal(flower.tasks?.[0]?.milestoneId, "accelo-ms-8");
+assert.equal(flower.invoices[0]?.projectId, "accelo-job-69");
+assert.equal(flower.invoices[0]?.number, "146");
+assert.equal(flower.invoices[0]?.lineItems[0]?.description, "Business Transformation Cohort Program - Phase 1 of 2");
+assert.equal(flower.invoices[0]?.billToName, "Town of Flower Mound - James Childers");
+assert.equal(flower.allocations?.[0]?.memberName, "Mzee Dillon");
+assert.equal(flower.allocations?.[0]?.projectRole, "Project Manager");
+assert.equal(flower.companies.find((item) => item.id === "accelo-co-65")?.primaryContactId, "accelo-ct-9");
 const again = applyAcceloBatch(next, { companies: [{ ...company, name: "North Supply LLC" }] });
 assert.equal(again.companies.length, 1);
 assert.equal(again.companies[0].name, "North Supply LLC");

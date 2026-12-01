@@ -170,7 +170,8 @@ export function buildPlanRows(input: {
     const descendant = tasks.flatMap((task) => [task, ...childrenOf(task.id)]);
     const estimateHours = descendant.reduce((sum, task) => sum + task.estimateHours, 0);
     const actualHours = descendant.reduce((sum, task) => sum + (input.hoursByTaskId[task.id] ?? 0), 0);
-    const budget = descendant.reduce((sum, task) => sum + taskBudget(task, input.rateFor(task.assignee)), 0);
+    const taskBudgetTotal = descendant.reduce((sum, task) => sum + taskBudget(task, input.rateFor(task.assignee)), 0);
+    const budget = taskBudgetTotal || phase.awardAmount || 0;
     const roll = rollupRange(
       descendant.length ? descendant : [{ start: phase.start, due: phase.due, progress: phase.status === "Approved" ? 100 : 0 }],
     );
@@ -179,7 +180,7 @@ export function buildPlanRows(input: {
       kind: "milestone",
       id: phase.id,
       name: phase.name,
-      assignee: "",
+      assignee: phase.assignee || "",
       status: phase.status,
       start: roll.start,
       due: roll.due,
@@ -194,7 +195,9 @@ export function buildPlanRows(input: {
       canExpand: true,
     });
     if (input.collapsed[phase.id]) return;
-    tasks.forEach((task) => {
+    const groups = sortPlanItems(groupMilestones(input.milestones).filter((row) => row.parentId === phase.id));
+    const groupIds = new Set(groups.map((row) => row.id));
+    const pushTask = (task: Task, depth: number, milestoneId: string) => {
       const subs = childrenOf(task.id).filter((child) => match(child.name, child.assignee) || match(task.name, task.assignee));
       const family = [task, ...childrenOf(task.id)];
       const taskEstimate = family.reduce((sum, row) => sum + row.estimateHours, 0);
@@ -214,10 +217,10 @@ export function buildPlanRows(input: {
         budget: taskBudgetTotal,
         dependsOn: task.dependsOn,
         progress: task.progress,
-        depth: 2,
+        depth,
         task,
         parentTaskId: task.parentTaskId,
-        milestoneId: phase.id,
+        milestoneId,
         canExpand: childrenOf(task.id).length > 0,
       });
       if (input.collapsed[task.id]) return;
@@ -236,12 +239,37 @@ export function buildPlanRows(input: {
           budget: taskBudget(child, input.rateFor(child.assignee)),
           dependsOn: child.dependsOn,
           progress: child.progress,
-          depth: 3,
+          depth: depth + 1,
           task: child,
           parentTaskId: child.parentTaskId,
-          milestoneId: phase.id,
+          milestoneId,
         });
       });
+    };
+    tasks.filter((task) => task.milestoneId === phase.id || !groupIds.has(task.milestoneId || "")).forEach((task) => pushTask(task, 2, phase.id));
+    groups.forEach((group) => {
+      const groupTasks = tasks.filter((task) => task.milestoneId === group.id);
+      if (!match(group.name, group.assignee) && !groupTasks.length) return;
+      rows.push({
+        kind: "milestone",
+        id: group.id,
+        name: group.name,
+        assignee: group.assignee || "",
+        status: group.status,
+        start: group.start,
+        due: group.due,
+        duration: durationDays(group.start, group.due),
+        estimateHours: groupTasks.reduce((sum, task) => sum + task.estimateHours, 0),
+        actualHours: groupTasks.reduce((sum, task) => sum + (input.hoursByTaskId[task.id] ?? 0), 0),
+        budget: groupTasks.reduce((sum, task) => sum + taskBudget(task, input.rateFor(task.assignee)), 0),
+        progress: group.status === "Approved" ? 100 : 0,
+        depth: 2,
+        milestone: group,
+        milestoneId: group.id,
+        canExpand: groupTasks.length > 0,
+      });
+      if (input.collapsed[group.id]) return;
+      groupTasks.forEach((task) => pushTask(task, 3, group.id));
     });
   });
 
