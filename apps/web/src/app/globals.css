@@ -3068,11 +3068,6 @@ button, input, select, textarea { font: inherit; }
   color: var(--color-navy);
 }
 .invoice-send-compose { display: grid; gap: 12px; }
-.invoice-send-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
 .invoice-send-files {
   border: 1px solid var(--color-border);
   border-radius: 12px;
@@ -3975,7 +3970,6 @@ button, input, select, textarea { font: inherit; }
   .invoice-detail-meta,
   .invoice-view { grid-template-columns: 1fr; }
   .invoice-line { grid-template-columns: 1fr 1fr; }
-  .invoice-send-grid { grid-template-columns: 1fr; }
 }
 .modal-head, .drawer-head {
   display: flex;
