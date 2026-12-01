@@ -61,8 +61,8 @@ import { NAV_GROUP_ORDER, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, isModuleEnabl
 import { canUsePack } from "@/lib/service-ops";
 import { useAppStore } from "@/lib/store";
 import { formatDisplayDate } from "@/lib/seed";
-import { buildAppBreadcrumbs } from "@/components/shell/breadcrumbs";
 import { CommandSearch } from "@/components/shell/CommandSearch";
+import { invoiceViewHref, projectTabHref } from "@/lib/project-tabs";
 import { HelpSupport, HelpTrigger } from "@/components/help/HelpSupport";
 import { timerClock } from "@/lib/timesheet-work";
 
@@ -98,6 +98,24 @@ const NAV_ICONS: Record<string, typeof Building2> = {
   "/app/settings": Settings,
 };
 
+const SECTION_WORDS: Record<string, string> = {
+  "/app/projects": "project jobs schedule plan milestones tasks",
+  "/app/work": "tasks work",
+  "/app/tickets": "tickets issues support",
+  "/app/timesheets": "time timesheet hours",
+  "/app/resources": "resources people staff",
+  "/app/team": "team staff people members",
+  "/app/companies": "companies clients accounts assets",
+  "/app/contacts": "contacts people",
+  "/app/retainers": "retainers contracts",
+  "/app/billing": "billing invoices invoice payments",
+  "/app/quotes": "quotes sales",
+  "/app/work-orders": "work orders",
+  "/app/work-schedule": "schedule calendar",
+  "/app/scheduling": "schedule calendar",
+  "/app/settings": "settings users roles",
+};
+
 const GROUP_ICONS: Record<string, typeof Building2> = {
   project_management: Briefcase,
   resource_management: Users,
@@ -117,7 +135,7 @@ function deniedModuleName(pathname: string) {
   return match?.label ?? (pack ? PACKS.find((item) => item.id === pack)?.label : undefined);
 }
 
-type MenuId = "create" | "profile" | "company" | "time" | "tasks" | "help" | null;
+type MenuId = "create" | "profile" | "time" | "tasks" | "help" | null;
 
 function hoverMenuProps(
   id: Exclude<MenuId, null>,
@@ -170,7 +188,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [companyQuery, setCompanyQuery] = useState("");
   const [now, setNow] = useState(Date.now());
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
@@ -187,6 +204,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const objectives = useAppStore((s) => s.objectives);
   const invoices = useAppStore((s) => s.invoices);
   const retainers = useAppStore((s) => s.retainers);
+  const milestones = useAppStore((s) => s.milestones);
+  const expenses = useAppStore((s) => s.expenses);
+  const team = useAppStore((s) => s.team);
+  const companyAssets = useAppStore((s) => s.companyAssets);
   const notifications = useAppStore((s) => s.notifications);
   const recentlyViewed = useAppStore((s) => s.recentlyViewed);
   const focusCompanyId = useAppStore((s) => s.focusCompanyId);
@@ -202,8 +223,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const enabledPacks = useAppStore((s) => s.enabledPacks);
   const disabledModules = useAppStore((s) => s.disabledModules);
   const rolePacks = useAppStore((s) => s.rolePacks);
-  const roleGrants = useAppStore((s) => s.roleGrants);
-  const userGrants = useAppStore((s) => s.userGrants);
 
   const recordId = searchParams.get("id");
   const focusCompany = companies.find((c) => c.id === focusCompanyId) ?? null;
@@ -277,20 +296,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [tasks, user],
   );
 
+  const sections = useMemo(() => {
+    const home = canAccessHref(user?.role, "/app/home", user?.id)
+      ? [{ href: "/app/home", label: "Home", type: "Section", words: "home dashboard" }]
+      : [];
+    const modules = NAV_MODULES.filter(
+      (item) =>
+        canAccessHref(user?.role, item.href, user?.id) &&
+        canUsePack(item.pack ?? null, enabledPacks, user?.role, rolePacks) &&
+        isModuleEnabled(item.href, enabledPacks, disabledModules),
+    ).map((item) => ({ href: item.href, label: item.label, type: "Section", words: SECTION_WORDS[item.href] ?? "" }));
+    return [...home, ...modules];
+  }, [disabledModules, enabledPacks, rolePacks, user]);
+
   const searchHits = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
-    return [
-      ...portfolios.filter((p) => p.name.toLowerCase().includes(q)).map((p) => ({ href: `/app/portfolios/view/?id=${p.id}`, label: p.name, type: "Portfolio" })),
-      ...projects.filter((p) => p.name.toLowerCase().includes(q)).map((p) => ({ href: `/app/projects/view/?id=${p.id}`, label: p.name, type: "Project" })),
-      ...companies.filter((c) => c.name.toLowerCase().includes(q)).map((c) => ({ href: `/app/companies/view/?id=${c.id}`, label: c.name, type: "Company" })),
-      ...ideas.filter((i) => i.name.toLowerCase().includes(q)).map((i) => ({ href: `/app/ideas/view/?id=${i.id}`, label: i.name, type: "Idea" })),
-      ...objectives.filter((o) => o.name.toLowerCase().includes(q) || o.code.toLowerCase().includes(q)).map((o) => ({ href: `/app/strategy/view/?id=${o.id}`, label: `${o.code} ${o.name}`, type: "Objective" })),
-      ...tickets.filter((t) => t.subject.toLowerCase().includes(q) || String(t.number).includes(q)).map((t) => ({ href: `/app/tickets/view/?id=${t.id}`, label: `#${t.number} ${t.subject}`, type: "Ticket" })),
-      ...contacts.filter((c) => c.name.toLowerCase().includes(q)).map((c) => ({ href: `/app/contacts/view/?id=${c.id}`, label: c.name, type: "Contact" })),
-      ...workOrders.filter((row) => row.title.toLowerCase().includes(q)).map((row) => ({ href: "/app/work-orders", label: row.title, type: "Work order" })),
-    ].filter((hit) => canAccessHref(user?.role, hit.href, user?.id) && canUsePack(packForHref(hit.href), enabledPacks, user?.role, rolePacks) && isModuleEnabled(hit.href, enabledPacks, disabledModules)).slice(0, 8);
-  }, [search, companies, projects, tickets, contacts, portfolios, ideas, objectives, workOrders, enabledPacks, disabledModules, rolePacks, roleGrants, userGrants, user]);
+    const visible = (href: string) =>
+      canAccessHref(user?.role, href, user?.id) &&
+      canUsePack(packForHref(href), enabledPacks, user?.role, rolePacks) &&
+      isModuleEnabled(href, enabledPacks, disabledModules);
+    const text = (...parts: Array<string | number | undefined | null>) => parts.some((part) => String(part ?? "").toLowerCase().includes(q));
+    const records = [
+      ...sections.filter((item) => text(item.label, item.words)).map(({ href, label, type }) => ({ href, label, type })),
+      ...projects.filter((row) => text(row.name, row.number, row.companyName, row.manager)).map((row) => ({ href: `/app/projects/view/?id=${row.id}`, label: row.name, type: "Project" })),
+      ...companies.filter((row) => text(row.name, row.accountManager, row.phone)).map((row) => ({ href: `/app/companies/view/?id=${row.id}`, label: row.name, type: "Company" })),
+      ...contacts.filter((row) => text(row.name, row.email, row.companyName, row.title)).map((row) => ({ href: `/app/contacts/view/?id=${row.id}`, label: row.name, type: "Contact" })),
+      ...invoices.filter((row) => text(row.number, row.title, row.companyName, row.billToName)).map((row) => ({ href: invoiceViewHref(row.id), label: `${row.number} ${row.title || row.companyName}`, type: "Invoice" })),
+      ...retainers.filter((row) => text(row.name, row.companyName)).map((row) => ({ href: `/app/retainers/view/?id=${row.id}`, label: row.name, type: "Retainer" })),
+      ...tickets.filter((row) => text(row.subject, row.number, row.companyName)).map((row) => ({ href: `/app/tickets/view/?id=${row.id}`, label: `#${row.number} ${row.subject}`, type: "Ticket" })),
+      ...tasks.filter((row) => text(row.name, row.projectName, row.assignee)).map((row) => ({ href: projectTabHref(row.projectId, "Schedule"), label: row.name, type: "Task" })),
+      ...milestones.filter((row) => text(row.name, row.assignee)).map((row) => ({ href: projectTabHref(row.projectId, "Schedule"), label: row.name, type: "Milestone" })),
+      ...expenses.filter((row) => text(row.title, row.vendor, row.projectName, row.companyName)).map((row) => ({ href: projectTabHref(row.projectId, "Expenses"), label: row.title || row.vendor, type: "Expense" })),
+      ...companyAssets.filter((row) => text(row.name, row.note, row.owner)).map((row) => ({ href: `/app/companies/view/?id=${row.companyId}`, label: row.name, type: "Asset" })),
+      ...team.filter((row) => text(row.name, row.email, row.title)).map((row) => ({ href: "/app/team", label: row.name, type: "Team" })),
+      ...ideas.filter((row) => text(row.name)).map((row) => ({ href: `/app/ideas/view/?id=${row.id}`, label: row.name, type: "Idea" })),
+      ...workOrders.filter((row) => text(row.title)).map((row) => ({ href: "/app/work-orders", label: row.title, type: "Work order" })),
+    ].filter((hit) => visible(hit.href));
+    const seen = new Set<string>();
+    return records.filter((hit) => {
+      const key = `${hit.type}:${hit.href}:${hit.label}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 40);
+  }, [search, sections, companies, projects, invoices, retainers, tickets, tasks, milestones, expenses, companyAssets, team, contacts, ideas, workOrders, enabledPacks, disabledModules, rolePacks, user]);
 
   const recentHits = useMemo(
     () =>
@@ -316,29 +366,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       })),
     [recentlyViewed],
   );
-
-  const crumbs = useMemo(
-    () =>
-      buildAppBreadcrumbs({
-        pathname,
-        recordId,
-        companies,
-        contacts,
-        projects,
-        tickets,
-        invoices,
-        retainers,
-        portfolios,
-        ideas,
-        objectives,
-      }),
-    [pathname, recordId, companies, contacts, projects, tickets, invoices, retainers, portfolios, ideas, objectives],
-  );
-
-  const companyChoices = useMemo(() => {
-    const q = companyQuery.trim().toLowerCase();
-    return companies.filter((c) => !q || c.name.toLowerCase().includes(q) || c.industry.toLowerCase().includes(q));
-  }, [companies, companyQuery]);
 
   if (!user || !isInternal) return null;
 
@@ -602,94 +629,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button type="button" className="icon-btn topbar-menu" aria-label="Open navigation" onClick={() => setNavOpen(true)}>
               <Menu size={18} />
             </button>
-            <nav className="crumb-bar" aria-label="Breadcrumb">
-              {crumbs.map((crumb, i) => (
-                <span key={`${crumb.label}-${i}`} className="crumb-item">
-                  {i > 0 ? <span className="crumb-sep">/</span> : null}
-                  {crumb.href && i < crumbs.length - 1 ? (
-                    <Link href={crumb.href} className="crumb-link">
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="crumb-current">{crumb.label}</span>
-                  )}
-                </span>
-              ))}
-            </nav>
+            <button type="button" className="search text-left text-[var(--color-muted)]" onClick={() => setSearchOpen(true)}>
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <Search size={15} />
+                <span className="truncate">Search</span>
+              </span>
+              <kbd className="search-kbd">⌘K</kbd>
+            </button>
           </div>
-          <button type="button" className="search text-left text-[var(--color-muted)]" onClick={() => setSearchOpen(true)}>
-            <span className="inline-flex items-center gap-2 min-w-0">
-              <Search size={15} />
-              <span className="truncate">Search projects, work orders, companies...</span>
-            </span>
-            <kbd className="search-kbd">⌘K</kbd>
-          </button>
           <div className="topbar-actions">
-            <div className="relative" data-shell-menu {...hoverMenuProps("company", setMenu, hoverTimer)}>
-              <button
-                type="button"
-                className="context-btn"
-                title="Companies"
-                aria-label="Companies"
-                aria-expanded={menu === "company"}
-                onClick={() => setMenu((v) => (v === "company" ? null : "company"))}
-              >
-                <Building2 size={15} />
-                <span className="context-label truncate">{focusCompany?.name ?? "All companies"}</span>
-                <ChevronDown size={14} />
-              </button>
-              {menu === "company" ? (
-                <div className="menu-popover context-popover fade-in">
-                  <input
-                    className="field-input"
-                    placeholder="Find a company"
-                    value={companyQuery}
-                    onChange={(e) => setCompanyQuery(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className={clsx("menu-row", !focusCompanyId && "is-active")}
-                    onClick={() => {
-                      setFocusCompanyId(null);
-                      setMenu(null);
-                      setCompanyQuery("");
-                    }}
-                  >
-                    All companies
-                  </button>
-                  {companyChoices.map((company) => (
-                    <div key={company.id} className={clsx("context-row", focusCompanyId === company.id && "is-active")}>
-                      <button
-                        type="button"
-                        className="menu-row"
-                        onClick={() => {
-                          setFocusCompanyId(company.id);
-                          setMenu(null);
-                          setCompanyQuery("");
-                        }}
-                      >
-                        <span>
-                          <span className="block font-medium">{company.name}</span>
-                          <span className="text-xs text-[var(--color-muted)]">
-                            {company.status} · {company.openProjects} projects
-                          </span>
-                        </span>
-                      </button>
-                      <Link
-                        href={`/app/companies/view/?id=${company.id}`}
-                        className="context-open"
-                        onClick={() => {
-                          setFocusCompanyId(company.id);
-                          setMenu(null);
-                        }}
-                      >
-                        Open
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
             {showTimeTimers
               ? timeTimers.map((timer) => (
                   <button
@@ -938,6 +886,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         open={searchOpen}
         query={search}
         hits={searchHits}
+        sections={sections.map(({ href, label, type }) => ({ href, label, type }))}
         recent={recentHits}
         onQuery={setSearch}
         onClose={() => {

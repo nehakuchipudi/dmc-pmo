@@ -9,7 +9,7 @@ const shell = readFileSync(join(root, "../components/shell/AppShell.tsx"), "utf8
 const portal = readFileSync(join(root, "../components/shell/PortalShell.tsx"), "utf8");
 
 assert.match(css, /--topbar-control:\s*40px/);
-assert.match(css, /\.topbar \{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(200px, 260px\) auto/);
+assert.match(css, /\.topbar \{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto/);
 assert.match(css, /\.search \{[\s\S]*?height:\s*var\(--topbar-control\)/);
 assert.match(css, /\.icon-btn \{[\s\S]*?width:\s*var\(--topbar-control\)/);
 assert.match(css, /\.icon-btn \{[\s\S]*?height:\s*var\(--topbar-control\)/);
@@ -27,6 +27,9 @@ assert.match(shell, /className="profile-name"/);
 assert.match(shell, /className="profile-role"/);
 assert.match(shell, /size=\{28\}/);
 assert.doesNotMatch(shell, /hidden sm:grid/);
+assert.doesNotMatch(shell, /Find a company/);
+assert.doesNotMatch(shell, /crumb-bar/);
+assert.match(shell, /sections=\{sections/);
 
 assert.match(portal, /className="profile-meta"/);
 assert.match(portal, /size=\{28\}/);

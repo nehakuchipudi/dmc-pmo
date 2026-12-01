@@ -346,7 +346,7 @@ button, input, select, textarea { font: inherit; }
   top: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(200px, 260px) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   min-height: 56px;
@@ -408,6 +408,7 @@ button, input, select, textarea { font: inherit; }
   white-space: nowrap;
 }
 
+.topbar-lead .search { flex: 1; min-width: 0; }
 .search {
   width: 100%;
   height: var(--topbar-control);
@@ -5196,7 +5197,8 @@ button, input, select, textarea { font: inherit; }
     background: rgba(36, 52, 71, 0.4);
     z-index: 35;
   }
-  .topbar, .topbar-portal { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .topbar-portal { grid-template-columns: auto minmax(0, 1fr) auto; }
   .topbar-actions { min-width: 0; }
   .icon-btn.topbar-menu { display: inline-grid; }
   .search-kbd, .context-label { display: none; }
@@ -5235,7 +5237,7 @@ button, input, select, textarea { font: inherit; }
   .topbar {
     padding: 8px 12px;
     gap: 8px;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .crumb-bar { display: none; }
   .topbar-secondary,
