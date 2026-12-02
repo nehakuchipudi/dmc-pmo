@@ -27,7 +27,6 @@ export function InvoiceSendCompose({
   const companies = useAppStore((s) => s.companies);
   const contacts = useAppStore((s) => s.contacts);
   const projects = useAppStore((s) => s.projects);
-  const emailDomains = useAppStore((s) => s.emailDomains);
   const queueEmail = useAppStore((s) => s.queueEmail);
   const sendInvoice = useAppStore((s) => s.sendInvoice);
   const pushToast = useAppStore((s) => s.pushToast);
@@ -48,7 +47,9 @@ export function InvoiceSendCompose({
     () => contacts.filter((row) => row.companyId === record?.companyId && row.email),
     [contacts, record?.companyId],
   );
-  const sender = emailDomains.find((row) => row.primary);
+  const senderName = user?.name?.trim() || "";
+  const senderEmail = user?.email?.trim() || "";
+  const senderLabel = senderName && senderEmail ? `${senderName} <${senderEmail}>` : senderEmail || senderName || "Your Outlook mailbox";
   const recipient = useMemo(() => {
     const address = parseMailAddresses(to)[0]?.toLowerCase();
     if (!address) return undefined;
@@ -122,6 +123,8 @@ export function InvoiceSendCompose({
       queueEmail(recipients.join(", "), subject.trim() || generated.subject, body.trim() || generated.body, undefined, {
         cc: cc.trim() || undefined,
         attachments,
+        fromName: senderName || undefined,
+        fromEmail: senderEmail || undefined,
       });
       sendInvoice(record.id, { skipMail: true, to: recipients.join(", ") });
       onSent?.(record.id);
@@ -163,7 +166,7 @@ export function InvoiceSendCompose({
           </p>
           <Field label="From">
             <TextInput
-              value={sender ? `${sender.fromName} <${sender.fromEmail}>` : "Your Outlook mailbox"}
+              value={senderLabel}
               readOnly
             />
           </Field>

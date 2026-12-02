@@ -185,6 +185,8 @@ assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.t
 assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /invoice-send-backdrop/);
 assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /MailAttachmentCopies/);
 assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /Click a file name to download/);
+assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /senderEmail/);
+assert.doesNotMatch(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /emailDomains/);
 assert.match(readFileSync(join(root, "../components/billing/MailAttachmentCopies.tsx"), "utf8"), /downloadMailAttachment/);
 assert.doesNotMatch(readFileSync(join(root, "../components/billing/MailAttachmentCopies.tsx"), "utf8"), /View/);
 assert.doesNotMatch(readFileSync(join(root, "../components/billing/MailAttachmentCopies.tsx"), "utf8"), /invoice-send-file-actions/);
