@@ -38,11 +38,12 @@ function StartWorkspace() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = Boolean(preset?.email);
-  const price = plan === "trial" ? 0 : monthlyPrice(seats);
+  const seatCount = normalizeSeats(seats);
+  const price = monthlyPrice(seatCount);
 
   function offer(): InstanceOffer | null {
     if (!firm.trim() || !email.trim()) {
-      setError("Firm name and work email are required.");
+      setError("Organization and work email are required.");
       return null;
     }
     setError("");
@@ -85,15 +86,12 @@ function StartWorkspace() {
   }
 
   return (
-    <AuthCard
-      title="Start a workspace"
-      subtitle="A new firm gets an empty workspace. Dillon Morgan records stay in the Dillon Morgan instance."
-    >
+    <AuthCard title="Start a workspace" subtitle="Choose a plan for your organization.">
       <div className="space-y-3">
-        <Field label="Firm name" required>
+        <Field label="Organization" required>
           <TextInput value={firm} onChange={(e) => setFirm(e.target.value)} placeholder="Acme Public Works" readOnly={Boolean(preset?.firm)} />
         </Field>
-        <Field label="Admin email" required>
+        <Field label="Work email" required>
           <TextInput
             type="email"
             value={email}
@@ -115,25 +113,26 @@ function StartWorkspace() {
           <PlanChoice
             selected={plan === "trial"}
             title={`${TRIAL_DAYS}-day trial`}
-            detail={`Empty workspace, ${normalizeSeats(seats)} seats, $0 today. Then $${monthlyPrice(seats)} per month.`}
+            detail={`Full access for ${TRIAL_DAYS} days at no charge, with ${seatCount} seats. Continues at $${price} per month.`}
             onSelect={() => setPlan("trial")}
           />
           <PlanChoice
             selected={plan === "workspace"}
             title="Workspace plan"
-            detail={`$${WORKSPACE_PRICE} per month includes ${INCLUDED_SEATS} seats. Each extra seat is $${SEAT_PRICE}. ${normalizeSeats(seats)} seats are $${monthlyPrice(seats)} per month.`}
+            detail={
+              seatCount === INCLUDED_SEATS
+                ? `$${WORKSPACE_PRICE} per month, with ${INCLUDED_SEATS} seats included. Additional seats are $${SEAT_PRICE} per month.`
+                : `$${price} per month for ${seatCount} seats. Includes ${INCLUDED_SEATS} seats, then $${SEAT_PRICE} per month for each additional seat.`
+            }
             onSelect={() => setPlan("workspace")}
           />
         </div>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="button" className="btn btn-primary w-full justify-center" disabled={busy} onClick={() => void continueWithMicrosoft()}>
-          {plan === "trial" ? "Start empty trial" : `Confirm $${price} per month`}
+          {plan === "trial" ? "Start free trial" : `Start workspace plan`}
         </button>
         <p className="text-sm text-[var(--color-muted)]">
-          The person who confirms this order becomes the admin of this workspace only.
-        </p>
-        <p className="text-sm text-[var(--color-muted)]">
-          Already invited to Dillon Morgan? <Link href="/login/" className="font-semibold text-[var(--color-navy)]">Sign in</Link>
+          Already have an Uhuru account? <Link href="/login/" className="font-semibold text-[var(--color-navy)]">Sign in</Link>
         </p>
       </div>
     </AuthCard>
