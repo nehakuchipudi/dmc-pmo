@@ -1,5 +1,6 @@
 import { calendarDaysBetween } from "./invoice";
 import { allocationByMember, openHighRisks } from "./ppm";
+import type { WorkOrder } from "./service-ops";
 import type {
   Expense,
   Invoice,
@@ -12,7 +13,6 @@ import type {
   TeamMember,
   Ticket,
   TimeEntry,
-  WorkOrder,
 } from "./types";
 
 export type HomePeriod = "month" | "quarter" | "all";
