@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { roleLabel, useAuth } from "@/lib/auth";
 import { allAccounts } from "@/lib/directory";
-import { applyTeamRole, PERMISSION_AREAS, roleHasGrant, type EditableRole } from "@/lib/rbac";
+import { filterPermissionPeople, permissionRoster, PERMISSION_AREAS, roleHasGrant, type EditableRole } from "@/lib/rbac";
 import { useAppStore } from "@/lib/store";
-import type { User } from "@/lib/types";
 
 const ROLES: EditableRole[] = ["leadership", "pm", "finance", "staff"];
 
@@ -22,19 +21,44 @@ export function SettingsPermissions() {
   const [role, setRole] = useState<EditableRole>("pm");
   const [userId, setUserId] = useState("");
   const [areaId, setAreaId] = useState(PERMISSION_AREAS[0]?.id ?? "home");
-  const [accounts, setAccounts] = useState<User[]>([]);
+  const [userQuery, setUserQuery] = useState("");
+  const [userOpen, setUserOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const userBox = useRef<HTMLDivElement>(null);
+  const userInput = useRef<HTMLInputElement>(null);
   const area = PERMISSION_AREAS.find((item) => item.id === areaId) ?? PERMISSION_AREAS[0];
 
-  useEffect(() => {
-    setAccounts(allAccounts());
-  }, [team]);
+  const people = useMemo(() => permissionRoster(team, allAccounts()), [team]);
+  const matches = useMemo(() => filterPermissionPeople(people, userQuery), [people, userQuery]);
+  const showEveryone = !userQuery.trim() || "everyone in the role".includes(userQuery.trim().toLowerCase());
+  const options = useMemo(
+    () => [
+      ...(showEveryone ? [{ id: "", name: "Everyone in the role", meta: "Role switches" }] : []),
+      ...matches.map((item) => ({
+        id: item.id,
+        name: item.name,
+        meta: [roleLabel(item.role), item.email, item.active ? "" : "Inactive"].filter(Boolean).join(" · "),
+      })),
+    ],
+    [matches, showEveryone],
+  );
 
-  const people = useMemo(() => {
-    return accounts
-      .map((account) => applyTeamRole(account, team) ?? account)
-      .filter((person) => person.role !== "client")
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [accounts, team]);
+  useEffect(() => {
+    setHighlight(0);
+  }, [userQuery, showEveryone]);
+
+  useEffect(() => {
+    function onPointer(event: MouseEvent) {
+      if (!userBox.current?.contains(event.target as Node)) setUserOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, []);
+
+  useEffect(() => {
+    if (!userOpen) return;
+    document.getElementById(`perm-user-opt-${highlight}`)?.scrollIntoView({ block: "nearest" });
+  }, [highlight, userOpen]);
 
   const person = people.find((item) => item.id === userId) ?? null;
   const personRole = person && person.role !== "admin" && person.role !== "client" ? person.role : null;
@@ -56,13 +80,53 @@ export function SettingsPermissions() {
         : `Showing ${roleLabel(person.role)} permissions. A change here applies only to ${person.name}.`
       : `Switches for ${roleLabel(activeRole)}.`;
 
+  function beginSearch() {
+    if (!userOpen) {
+      setUserQuery("");
+      if (userInput.current) userInput.current.value = "";
+    }
+    setUserOpen(true);
+  }
+
+  function chooseUser(id: string) {
+    setUserId(id);
+    setUserQuery("");
+    setUserOpen(false);
+    userInput.current?.blur();
+  }
+
+  function onUserKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setUserOpen(true);
+      setHighlight((index) => Math.min(index + 1, Math.max(options.length - 1, 0)));
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setUserOpen(true);
+      setHighlight((index) => Math.max(index - 1, 0));
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const option = options[highlight] ?? options[0];
+      if (option) chooseUser(option.id);
+      return;
+    }
+    if (event.key === "Escape") {
+      setUserOpen(false);
+      setUserQuery("");
+    }
+  }
+
   return (
     <div>
       <header className="page-header">
         <div>
           <h1 className="page-title">Permissions</h1>
           <p className="page-sub">
-            Access follows a role, so one change applies to everyone in that role. Pick a person in the User menu to set permissions for that person only. Admin always keeps every permission, which keeps the workspace from being locked. Client contacts stay on the portal.
+            Access follows a role, so one change applies to everyone in that role. Type a name to find anyone in Users & roles, then pick that person to set permissions for them only. Admin always keeps every permission, which keeps the workspace from being locked. Client contacts stay on the portal.
           </p>
         </div>
         <button
@@ -77,17 +141,50 @@ export function SettingsPermissions() {
           {person && personRole ? "Use role defaults" : lockedAdmin ? "Admin keeps every permission" : `Restore ${roleLabel(activeRole)}`}
         </button>
       </header>
-      <label className="perm-user">
-        <span>User</span>
-        <select aria-label="User" value={person?.id ?? ""} onChange={(event) => setUserId(event.target.value)}>
-          <option value="">Everyone in the role</option>
-          {people.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}, {roleLabel(item.role)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="perm-user" ref={userBox}>
+        <span id="perm-user-label">User</span>
+        <div className="perm-user-field">
+          <input
+            role="combobox"
+            aria-labelledby="perm-user-label"
+            aria-expanded={userOpen}
+            aria-controls="perm-user-list"
+            aria-autocomplete="list"
+            aria-activedescendant={userOpen ? `perm-user-opt-${highlight}` : undefined}
+            ref={userInput}
+            placeholder={userOpen ? "Search by name" : "Everyone in the role"}
+            value={userOpen ? userQuery : person ? `${person.name}, ${roleLabel(person.role)}` : ""}
+            onFocus={beginSearch}
+            onClick={beginSearch}
+            onChange={(event) => {
+              setUserQuery(event.target.value);
+              setUserOpen(true);
+            }}
+            onKeyDown={onUserKeyDown}
+          />
+          {userOpen ? (
+            <div id="perm-user-list" role="listbox" className="perm-user-menu" aria-label="Users and roles">
+              {options.map((option, index) => (
+                <button
+                  key={option.id || "everyone"}
+                  id={`perm-user-opt-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={option.id === (person?.id ?? "")}
+                  className={index === highlight ? "is-active" : undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setHighlight(index)}
+                  onClick={() => chooseUser(option.id)}
+                >
+                  <span>{option.name}</span>
+                  <span className="perm-user-meta">{option.meta}</span>
+                </button>
+              ))}
+              {!options.length ? <p className="perm-user-empty">No users match that search.</p> : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
       {person ? null : (
         <div className="perm-roles">
           {ROLES.map((item) => (

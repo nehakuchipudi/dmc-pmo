@@ -461,6 +461,57 @@ export function roleCapabilities(role: Role): Capability[] {
   return ALL_CAPS.filter((cap) => can(role, cap));
 }
 
+export type PermissionPerson = {
+  id: string;
+  name: string;
+  email: string;
+  title: string;
+  role: Role;
+  active: boolean;
+};
+
+const PERMISSION_ROLE_LABEL: Record<Role, string> = {
+  admin: "Admin",
+  pm: "Project Manager",
+  staff: "Staff",
+  finance: "Finance",
+  leadership: "Leadership",
+  client: "Client Contact",
+};
+
+export function permissionRoster(team: TeamMember[], accounts: User[]): PermissionPerson[] {
+  const byEmail = new Map(accounts.map((account) => [account.email.trim().toLowerCase(), account]));
+  const seen = new Set<string>();
+  const rows: PermissionPerson[] = [];
+  for (const member of team) {
+    if (member.role === "client") continue;
+    const email = member.email.trim().toLowerCase();
+    const account = email ? byEmail.get(email) : undefined;
+    const id = account?.id || member.id;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const role = isSuperAdminEmail(member.email) ? "admin" : member.role;
+    rows.push({
+      id,
+      name: member.name || account?.name || member.email,
+      email: member.email,
+      title: member.title ?? "",
+      role,
+      active: member.active !== false,
+    });
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
+}
+
+export function filterPermissionPeople(people: PermissionPerson[], query: string): PermissionPerson[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return people;
+  return people.filter((person) => {
+    const blob = `${person.name} ${person.email} ${person.title} ${PERMISSION_ROLE_LABEL[person.role]}`.toLowerCase();
+    return blob.includes(q);
+  });
+}
+
 export function applyTeamRole(user: User | null, team: TeamMember[]): User | null {
   if (!user) return null;
   const member = team.find((m) => m.email.toLowerCase() === user.email.toLowerCase());
