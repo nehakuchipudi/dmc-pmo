@@ -75,6 +75,44 @@ assert.equal(formatRecordStamp("2023-09-28 14:05"), "Sep 28, 2023");
 assert.equal(formatRecordStamp("Aug 2, 2026"), "Aug 2, 2026");
 assert.match(formatRecordStamp(`${today} 11:05`), /^Today,/);
 
+const host = repaired.projects[0];
+const ranked = composeActivityFeed({
+  activities: [
+    {
+      id: "a-2023",
+      type: "comment",
+      actor: "Brita Van Horne",
+      action: "Updates from 9/29: Kickoff meeting held on 9/28/2023",
+      text: "Updates from 9/29: Kickoff meeting held on 9/28/2023",
+      projectId: host.id,
+      companyId: host.companyId,
+      when: "",
+    },
+  ],
+  projects: [
+    {
+      ...host,
+      notes: [
+        ...(host.notes ?? []),
+        {
+          id: "n-old",
+          author: "Will Guerin",
+          body: "Team met on 9/29/2023 to discuss intake.",
+          createdAt: "",
+          visibility: "internal",
+        },
+      ],
+    },
+  ],
+  tasks: [],
+  timeEntries: [{ ...repaired.timeEntries[0], id: "te-today", projectId: host.id, date: today, hours: 2 }],
+  milestones: [],
+});
+assert.ok(ranked[0]?.id === "derived-time-te-today" || ranked[0]?.id === "derived-time-approval-te-today");
+assert.ok(ranked.findIndex((item) => item.id === "a-2023") > 0);
+assert.ok(ranked.findIndex((item) => item.id === "derived-note-n-old") > 0);
+assert.ok((ranked.find((item) => item.id === "a-2023")?.at || "").startsWith("2023-09-28"));
+
 const revived = withDemoWorkspace({
   ...empty,
   companies: [

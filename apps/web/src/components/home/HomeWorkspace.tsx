@@ -5,7 +5,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { ActivityList } from "@/components/records/ActivityStream";
 import { MetricCard, MetricGrid, ProgressLine } from "@/components/ppm/PpmWidgets";
 import { PageHeader, TextSelect } from "@/components/ui";
-import { composeActivityFeed } from "@/lib/activity";
+import { activityTime, composeActivityFeed } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { buildHomeSnapshot, type HomePeriod } from "@/lib/home-snapshot";
 import { homeSectionOn, isModuleEnabled } from "@/lib/modules";
@@ -75,13 +75,16 @@ function WorkspaceHome() {
 
   const today = todayIso();
   const snapshot = useMemo(() => {
-    const activity = composeActivityFeed({
+    const activityFeed = composeActivityFeed({
       activities,
       projects,
       tasks,
       timeEntries,
       milestones,
-    }).slice(0, 4);
+      invoices,
+    });
+    const dated = activityFeed.filter((item) => activityTime(item) > 0);
+    const activity = (dated.length ? dated : activityFeed).slice(0, 4);
     return {
       ...buildHomeSnapshot({
         today,
