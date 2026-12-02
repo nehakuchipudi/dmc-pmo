@@ -958,7 +958,9 @@ export function withDemoWorkspace(input: DemoWorkspaceState): DemoWorkspaceState
   }
 
   if (next.demoWorkspaceGeneration !== DEMO_WORKSPACE_GENERATION) {
-    next = pruneToDmcInternal(dmcPlayRecords(next));
+    // Add the Dillon Morgan examples, then drop only the old sample catalog.
+    // Imported Accelo companies, projects, and invoices stay in the workspace.
+    next = stripRemovedDemo(dmcPlayRecords(next));
     next.demoWorkspaceGeneration = DEMO_WORKSPACE_GENERATION;
     changed = true;
   }
