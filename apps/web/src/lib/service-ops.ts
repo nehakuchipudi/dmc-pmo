@@ -54,6 +54,14 @@ export interface WorkspaceInstance {
   status: InstanceStatus;
   packs: PackId[];
   owner: string;
+  adminEmail?: string;
+  plan?: "trial" | "workspace";
+  seats?: number;
+  priceMonthly?: number;
+  billing?: "invited" | "trial" | "paid";
+  trialEnds?: string;
+  inviteToken?: string;
+  createdOn?: string;
 }
 
 export interface PromotionalTrial {

@@ -2,31 +2,100 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { Field, Modal, PageHeader, StatusPill, statusTone, TextInput, TextSelect } from "@/components/ui";
+import { Field, Modal, PageHeader, StatusPill, TextInput, TextSelect, statusTone } from "@/components/ui";
+import { isSuperAdminEmail } from "@/lib/access";
 import { useAuth } from "@/lib/auth";
-import { PACKS, type PackId } from "@/lib/modules";
-import { INSTANCE_STATUSES, type InstanceStatus } from "@/lib/service-ops";
+import {
+  INCLUDED_SEATS,
+  SEAT_PRICE,
+  WORKSPACE_PRICE,
+  inviteToken,
+  monthlyPrice,
+  normalizeSeats,
+  offerSearch,
+  rememberActiveInstance,
+  type InstancePlan,
+} from "@/lib/instances";
 import { useAppStore } from "@/lib/store";
+import type { WorkspaceInstance } from "@/lib/service-ops";
 
 export default function InstancesPage() {
-  const { can } = useAuth();
-  const canEdit = can("manage_users") || can("manage_service_ops");
+  const { user } = useAuth();
+  const superAdmin = isSuperAdminEmail(user?.email);
   const workspaceInstances = useAppStore((s) => s.workspaceInstances);
   const createInstance = useAppStore((s) => s.createInstance);
   const updateInstance = useAppStore((s) => s.updateInstance);
+  const queueEmail = useAppStore((s) => s.queueEmail);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [owner, setOwner] = useState("");
-  const [status, setStatus] = useState<InstanceStatus>("Trial");
-  const [packs, setPacks] = useState<PackId[]>(["project_management", "project_delivery"]);
+  const [email, setEmail] = useState("");
+  const [seats, setSeats] = useState(INCLUDED_SEATS);
+  const [plan, setPlan] = useState<InstancePlan>("trial");
+
+  function sendOffer(instance: WorkspaceInstance, adminEmail: string, nextPlan: InstancePlan, nextSeats: number) {
+    const origin = window.location.origin;
+    const href = `${origin}${offerSearch({
+      token: instance.inviteToken || inviteToken(),
+      firm: instance.name,
+      email: adminEmail,
+      seats: nextSeats,
+      plan: nextPlan,
+      instanceId: instance.id,
+    })}`;
+    queueEmail(
+      adminEmail,
+      `Your ${instance.name} workspace on Uhuru`,
+      `Hello,\n\nA separate Uhuru workspace is ready for ${instance.name}. It starts empty, and Dillon Morgan records stay in the Dillon Morgan instance.\n\nOpen this link to choose a ${nextPlan === "trial" ? "14-day trial" : "paid workspace"} and create the admin account:\n${href}\n\nThe workspace plan is $${WORKSPACE_PRICE} per month for ${INCLUDED_SEATS} seats, plus $${SEAT_PRICE} for each extra seat.\n`,
+    );
+  }
+
+  function createOffer() {
+    if (!name.trim() || !email.trim()) return;
+    const count = normalizeSeats(seats);
+    const token = inviteToken();
+    const id = createInstance({
+      name: name.trim(),
+      owner: email.trim(),
+      packs: ["project_management", "project_delivery"],
+      status: "Trial",
+    });
+    if (!id) return;
+    const patch: Partial<WorkspaceInstance> = {
+      adminEmail: email.trim().toLowerCase(),
+      plan,
+      seats: count,
+      priceMonthly: plan === "workspace" ? monthlyPrice(count) : 0,
+      billing: "invited",
+      inviteToken: token,
+      createdOn: new Date().toISOString().slice(0, 10),
+      status: "Trial",
+    };
+    updateInstance(id, patch);
+    sendOffer(
+      {
+        id,
+        name: name.trim(),
+        owner: email.trim(),
+        packs: ["project_management", "project_delivery"],
+        status: "Trial",
+        inviteToken: token,
+      },
+      email.trim().toLowerCase(),
+      plan,
+      count,
+    );
+    setName("");
+    setEmail("");
+    setOpen(false);
+  }
 
   return (
     <div className="fade-in">
       <PageHeader
         title="Instances"
-        subtitle="Each customer workspace can run a different mix of capability packs."
+        subtitle="Each firm gets an empty workspace. Dillon Morgan data stays in the Dillon Morgan instance."
         actions={
-          canEdit ? (
+          superAdmin ? (
             <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
               <Plus size={16} /> New instance
             </button>
@@ -38,38 +107,44 @@ export default function InstancesPage() {
           <thead>
             <tr>
               <th>Instance</th>
-              <th>Owner</th>
-              <th>Packs</th>
+              <th>Admin</th>
+              <th>Plan</th>
+              <th>Seats</th>
+              <th>Price</th>
               <th>Status</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {workspaceInstances.map((row) => (
               <tr key={row.id}>
                 <td className="font-medium">{row.name}</td>
-                <td>{row.owner}</td>
-                <td>{row.packs.map((id) => PACKS.find((pack) => pack.id === id)?.label ?? id).join(", ")}</td>
+                <td>{row.adminEmail || row.owner}</td>
+                <td>{row.plan === "workspace" ? "Workspace" : row.id === "inst-dmc" ? "Included" : "Trial"}</td>
+                <td>{row.seats ?? (row.id === "inst-dmc" ? "Unlimited" : INCLUDED_SEATS)}</td>
+                <td>{row.id === "inst-dmc" ? "Internal" : row.priceMonthly ? `$${row.priceMonthly}/mo` : "Trial"}</td>
                 <td>
-                  {canEdit ? (
-                    <TextSelect
-                      value={row.status}
-                      onChange={(e) => updateInstance(row.id, { status: e.target.value as InstanceStatus })}
+                  <StatusPill tone={statusTone(row.status)}>{row.billing === "invited" ? "Invited" : row.status}</StatusPill>
+                </td>
+                <td className="text-right">
+                  {superAdmin && row.id !== "inst-dmc" ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => {
+                        rememberActiveInstance(row);
+                        window.location.assign("/app/home/");
+                      }}
                     >
-                      {INSTANCE_STATUSES.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </TextSelect>
-                  ) : (
-                    <StatusPill tone={statusTone(row.status)}>{row.status}</StatusPill>
-                  )}
+                      Open
+                    </button>
+                  ) : null}
                 </td>
               </tr>
             ))}
             {!workspaceInstances.length ? (
               <tr>
-                <td colSpan={4} className="empty-row">
+                <td colSpan={7} className="empty-row">
                   No instances yet.
                 </td>
               </tr>
@@ -78,48 +153,26 @@ export default function InstancesPage() {
         </table>
       </div>
       <Modal open={open} title="New instance" onClose={() => setOpen(false)}>
-        <Field label="Name" required>
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer workspace" />
+        <Field label="Firm name" required>
+          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Public Works" />
         </Field>
-        <Field label="Owner">
-          <TextInput value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Account owner" />
+        <Field label="Admin email" required>
+          <TextInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@acme.example" />
         </Field>
-        <Field label="Status">
-          <TextSelect value={status} onChange={(e) => setStatus(e.target.value as InstanceStatus)}>
-            {INSTANCE_STATUSES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
+        <Field label="Seats">
+          <TextInput type="number" min={INCLUDED_SEATS} value={String(seats)} onChange={(e) => setSeats(normalizeSeats(Number(e.target.value)))} />
+        </Field>
+        <Field label="Invitation">
+          <TextSelect value={plan} onChange={(e) => setPlan(e.target.value as InstancePlan)}>
+            <option value="trial">14-day empty trial</option>
+            <option value="workspace">Paid workspace, ${monthlyPrice(seats)} per month</option>
           </TextSelect>
         </Field>
-        <div className="mb-3 text-sm">
-          <div className="mb-1 text-[var(--color-muted)]">Packs</div>
-          {PACKS.map((pack) => (
-            <label key={pack.id} className="mb-1 flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={packs.includes(pack.id)}
-                onChange={(e) =>
-                  setPacks((current) => (e.target.checked ? [...current, pack.id] : current.filter((id) => id !== pack.id)))
-                }
-              />
-              {pack.label}
-            </label>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            if (!name.trim()) return;
-            createInstance({ name, owner, packs, status });
-            setName("");
-            setOwner("");
-            setOpen(false);
-          }}
-        >
-          Create instance
+        <p className="mb-3 text-sm text-[var(--color-muted)]">
+          The invited person confirms the plan and becomes the only admin of this workspace. ${WORKSPACE_PRICE} includes {INCLUDED_SEATS} seats. Extra seats are ${SEAT_PRICE} each.
+        </p>
+        <button type="button" className="btn btn-primary" onClick={createOffer}>
+          Send invitation
         </button>
       </Modal>
     </div>

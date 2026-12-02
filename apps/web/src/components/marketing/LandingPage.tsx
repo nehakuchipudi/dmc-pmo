@@ -224,7 +224,7 @@ export function LandingPage() {
               <Link href="/login" className="mkt-text-link">
                 Sign in
               </Link>
-              <Link href="/signup" className="mkt-cta mkt-cta-sm">
+              <Link href="/start/" className="mkt-cta mkt-cta-sm">
                 Get Started
               </Link>
             </>
@@ -267,7 +267,7 @@ export function LandingPage() {
                   <Link href="/login" onClick={() => setMenuOpen(false)}>
                     Sign in
                   </Link>
-                  <Link href="/signup" onClick={() => setMenuOpen(false)}>
+                  <Link href="/start/" onClick={() => setMenuOpen(false)}>
                     Get Started
                   </Link>
                 </>
@@ -422,7 +422,7 @@ export function LandingPage() {
           <a href="#faq">FAQ</a>
           <a href="#demo">Request a demo</a>
           <Link href="/login">Sign in</Link>
-          <Link href="/signup">Create account</Link>
+          <Link href="/start/">Start a workspace</Link>
         </div>
         <span>© 2026 Uhuru</span>
       </footer>

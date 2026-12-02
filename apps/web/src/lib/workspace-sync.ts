@@ -1,4 +1,7 @@
 import { ACCESS_LOCK_GENERATION, lockWorkspaceRoster } from "./access";
+import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-project";
+import { bindWorkspaceOwner, customerWorkspaceSnapshot, isDmcInstance, readActiveInstance, remoteWorkspaceId } from "./instances";
+import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
 import { repairPlaceholderCompanies } from "./accelo";
 import { azureApiUrl, azureDatabaseEnabled, azureRuntimeConfig } from "./azure-config";
 import { withDemoWorkspace } from "./demo-workspace";
@@ -24,7 +27,7 @@ export {
 } from "./workspace-snapshot";
 
 function workspaceEndpoint() {
-  return `${azureApiUrl()}/api/workspace`;
+  return `${azureApiUrl()}/api/workspace?id=${encodeURIComponent(remoteWorkspaceId())}`;
 }
 
 async function authHeaders() {
@@ -153,7 +156,7 @@ export function applyWorkspaceSnapshot(snapshot: WorkspaceSnapshot) {
   applyingRemote = true;
   useAppStore.setState(patch);
   applyingRemote = false;
-  ensureDmcInternalExample();
+  if (isDmcInstance(remoteWorkspaceId())) ensureDmcInternalExample();
   if (patch.focusCompanyId === null && typeof window !== "undefined") {
     window.localStorage.removeItem("dmc-pmo-focus-company");
   }
@@ -165,12 +168,30 @@ function currentSnapshot() {
 
 function restoreLocalCache() {
   const cached = readLocalWorkspace();
-  if (!cached?.data) return;
-  if (workspaceRecordCount(cached.data) === 0) return;
-  applyWorkspaceSnapshot(cached);
+  if (cached?.data && (workspaceRecordCount(cached.data) > 0 || !isDmcInstance(remoteWorkspaceId()))) {
+    applyWorkspaceSnapshot(cached);
+    return;
+  }
+  if (isDmcInstance(remoteWorkspaceId())) return;
+  const record = readActiveInstance();
+  if (record) applyWorkspaceSnapshot(customerWorkspaceSnapshot(record));
+}
+
+function customerSnapshotLeaks(snapshot: WorkspaceSnapshot) {
+  if (isDmcInstance(remoteWorkspaceId())) return false;
+  const marker = JSON.stringify({
+    companies: snapshot.data.companies,
+    projects: snapshot.data.projects,
+    contacts: snapshot.data.contacts,
+  });
+  return marker.includes(DMC_INTERNAL_PROJECT_ID) || marker.includes(DMC_CONSULTING_NAME) || marker.includes(SAN_ANGELO_PROJECT_NAME);
 }
 
 function persistSnapshot(snapshot: WorkspaceSnapshot, onStatus?: (message: string) => void) {
+  if (customerSnapshotLeaks(snapshot)) {
+    onStatus?.("This workspace stays separate from Dillon Morgan.");
+    return;
+  }
   writeLocalWorkspace(snapshot);
   void pushAzureWorkspace(snapshot).catch((error) => {
     console.warn("Azure workspace save failed", error);
@@ -179,6 +200,7 @@ function persistSnapshot(snapshot: WorkspaceSnapshot, onStatus?: (message: strin
 }
 
 export function refreshWorkspaceFromAzure(onStatus?: (message: string) => void) {
+  if (!isDmcInstance(remoteWorkspaceId())) restoreLocalCache();
   void (async () => {
     try {
       const result = await pullAzureWorkspaceStatus();
@@ -195,11 +217,17 @@ export function refreshWorkspaceFromAzure(onStatus?: (message: string) => void) 
 
 export function startWorkspaceSync(onStatus?: (message: string) => void) {
   if (typeof window === "undefined") return () => {};
+  const path = window.location.pathname;
+  const signedIn = Boolean(window.localStorage.getItem("dmc-pmo-user"));
+  if (!signedIn || path.startsWith("/auth/callback") || path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/start")) {
+    return () => {};
+  }
 
   let timer: number | undefined;
   let stopped = false;
   let ready = false;
 
+  bindWorkspaceOwner();
   restoreLocalCache();
 
   const persist = (immediate = false) => {
@@ -229,11 +257,10 @@ export function startWorkspaceSync(onStatus?: (message: string) => void) {
         applyWorkspaceSnapshot(merged);
         writeLocalWorkspace(currentSnapshot());
         onStatus?.("Workspace loaded from Azure Database.");
-      } else if (result.status === "empty") {
+      } else if (isDmcInstance(remoteWorkspaceId())) {
         ensureDmcInternalExample();
         writeLocalWorkspace(currentSnapshot());
       } else {
-        ensureDmcInternalExample();
         writeLocalWorkspace(currentSnapshot());
       }
     } catch (error) {

@@ -52,6 +52,7 @@ export interface User {
   entraOid?: string;
   notifyEmail?: boolean;
   signInAllowed?: boolean;
+  instanceId?: string;
 }
 
 export type CompanyAssetKind = "License" | "Hardware" | "Subscription" | "Environment";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BadgeCheck,
   BarChart3,
@@ -52,7 +52,9 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { isSuperAdminEmail } from "@/lib/access";
 import { roleLabel, useAuth } from "@/lib/auth";
+import { activeInstanceId, isDmcInstance, monthlyPrice, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
 import { Avatar, ConfirmModal, Drawer, Field, Modal, TextSelect, TextTextarea } from "@/components/ui";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { AccessDenied } from "@/components/shell/AccessDenied";
@@ -307,6 +309,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : [];
     const modules = NAV_MODULES.filter(
       (item) =>
+        (item.href !== "/app/instances" || isSuperAdminEmail(user?.email)) &&
         canAccessHref(user?.role, item.href, user?.id) &&
         canUsePack(item.pack ?? null, enabledPacks, user?.role, rolePacks) &&
         isModuleEnabled(item.href, enabledPacks, disabledModules),
@@ -383,6 +386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       shortLabel: meta?.shortLabel ?? meta?.label ?? group,
       items: NAV_MODULES.filter(
         (item) =>
+          (item.href !== "/app/instances" || isSuperAdminEmail(user.email)) &&
           item.group === group &&
           canAccessHref(user.role, item.href, user.id) &&
           canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks) &&
@@ -878,7 +882,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="content">
-          {routeAllowed ? children : <AccessDenied moduleName={deniedModuleName(pathname)} reason={deniedReason} />}
+          <WorkspaceBody routeAllowed={routeAllowed} pathname={pathname} deniedReason={deniedReason}>
+            {children}
+          </WorkspaceBody>
         </main>
       </div>
 
@@ -1031,6 +1037,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Drawer>
 
       <HelpSupport open={helpOpen} onClose={() => setHelpOpen(false)} audience="internal" startTab={helpTab} />
+    </div>
+  );
+}
+
+function WorkspaceBody({
+  children,
+  routeAllowed,
+  pathname,
+  deniedReason,
+}: {
+  children: ReactNode;
+  routeAllowed: boolean;
+  pathname: string;
+  deniedReason?: "role" | "pack";
+}) {
+  const [activeId] = useState(() => activeInstanceId());
+  const ready = useAppStore((s) => isDmcInstance(activeId) || s.workspaceInstances.some((row) => row.id === activeId));
+  if (!ready) {
+    return <p className="text-sm text-[var(--color-muted)]">Opening your workspace.</p>;
+  }
+  return (
+    <>
+      <InstanceBanner />
+      {routeAllowed ? children : <AccessDenied moduleName={deniedModuleName(pathname)} reason={deniedReason} />}
+    </>
+  );
+}
+
+function InstanceBanner() {
+  const { user } = useAuth();
+  const instance = useAppStore((s) => s.workspaceInstances.find((row) => row.id === (readActiveInstance()?.id ?? "")) ?? readActiveInstance());
+  const updateInstance = useAppStore((s) => s.updateInstance);
+  if (!instance || isDmcInstance(instance.id)) return null;
+  const seats = instance.seats ?? 5;
+  const admin = user?.role === "admin" || isSuperAdminEmail(user?.email);
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-white px-4 py-3">
+      <div>
+        <p className="font-semibold text-[var(--color-navy)]">{instance.name}</p>
+        <p className="text-sm text-[var(--color-muted)]">
+          {instance.billing === "paid" ? "Paid workspace" : instance.billing === "trial" ? `Trial through ${instance.trialEnds || "the trial end"}` : "Invitation pending"}
+          {` · ${seats} seats`}
+          {instance.priceMonthly ? ` · $${instance.priceMonthly}/mo` : ""}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {admin ? (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() =>
+              updateInstance(instance.id, {
+                seats: seats + 1,
+                priceMonthly: monthlyPrice(seats + 1),
+                billing: instance.billing === "invited" ? "trial" : instance.billing,
+              })
+            }
+          >
+            Add a seat
+          </button>
+        ) : null}
+        {isSuperAdminEmail(user?.email) ? (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              rememberActiveInstance(null);
+              window.sessionStorage.removeItem("dmc-pmo-workspace-owner");
+              window.location.assign("/app/home/");
+            }}
+          >
+            Return to Dillon Morgan
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

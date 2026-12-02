@@ -29,7 +29,8 @@ export function canEnterWorkspace(user: User | null | undefined, team: TeamMembe
   if (isSuperAdminEmail(user.email)) return true;
   const member = team.find((row) => row.email.toLowerCase() === user.email.toLowerCase());
   if (member?.active === false) return false;
-  if (user.signInAllowed) return true;
+  if (user.instanceId && user.instanceId !== "inst-dmc") return user.signInAllowed !== false;
+  if (user.signInAllowed && member) return true;
   return Boolean(member?.invitedAt);
 }
 
