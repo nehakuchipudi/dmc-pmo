@@ -132,9 +132,13 @@ assert.match(billing, /Owner/);
 assert.match(billing, /Raised/);
 assert.match(billing, /Total owing/);
 assert.match(billing, /billing-invoice-table/);
+assert.match(billing, /aria-label="Search invoices"/);
+assert.match(billing, /Search invoice number, subject, or company/);
+assert.match(billing, /No invoices match that search/);
 assert.match(billing, /OwingCell/);
 
 const css = readFileSync(join(root, "../app/globals.css"), "utf8");
+assert.match(css, /\.billing-search/);
 assert.match(css, /\.billing-invoice-table/);
 assert.match(css, /\.billing-against/);
 assert.match(css, /\.billing-owing-days\.is-overdue/);

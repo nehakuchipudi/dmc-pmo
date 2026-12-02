@@ -35,6 +35,7 @@ export default function BillingPage() {
   const createPurchase = useAppStore((s) => s.createPurchase);
   const createBillMaterial = useAppStore((s) => s.createBillMaterial);
   const [filter, setFilter] = useState(FILTERS[0]);
+  const [query, setQuery] = useState("");
   const [tab, setTab] = useState("Invoices");
   const [newOpen, setNewOpen] = useState(false);
   const [editing, setEditing] = useState<Invoice | null>(null);
@@ -43,12 +44,23 @@ export default function BillingPage() {
   const [materialOpen, setMaterialOpen] = useState(false);
 
   const rows = useMemo(() => {
-    if (filter === "Overdue") return invoices.filter((i) => i.status === "Overdue");
-    if (filter === "In Terms") return invoices.filter((i) => i.status === "Sent");
-    if (filter === "Draft") return invoices.filter((i) => i.status === "Draft");
-    if (filter === "Paid") return invoices.filter((i) => i.status === "Paid");
-    return invoices;
-  }, [filter, invoices]);
+    const needle = query.trim().toLowerCase();
+    return invoices.filter((invoice) => {
+      if (filter === "Overdue" && invoice.status !== "Overdue") return false;
+      if (filter === "In Terms" && invoice.status !== "Sent") return false;
+      if (filter === "Draft" && invoice.status !== "Draft") return false;
+      if (filter === "Paid" && invoice.status !== "Paid") return false;
+      if (!needle) return true;
+      const against =
+        projects.find((project) => project.id === invoice.projectId)?.name ||
+        retainers.find((retainer) => retainer.id === invoice.retainerId)?.name ||
+        "";
+      return [invoice.number, invoiceSubject(invoice), invoice.companyName, against, invoice.owner, invoice.manager]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [filter, invoices, projects, query, retainers]);
 
   const totals = useMemo(() => {
     const outstanding = invoices.filter((i) => i.status !== "Paid" && i.status !== "Draft").reduce((s, i) => s + i.amount, 0);
@@ -135,7 +147,17 @@ export default function BillingPage() {
             <Total label="In Terms" value={money(totals.inTerms)} info />
             <Total label="Paid (MTD)" value={money(totals.paidMtd)} success />
           </div>
-          <FilterChips items={FILTERS} active={filter} onChange={setFilter} />
+          <div className="billing-toolbar">
+            <input
+              className="field-input billing-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search invoice number, subject, or company"
+              aria-label="Search invoices"
+            />
+            <FilterChips items={FILTERS} active={filter} onChange={setFilter} />
+          </div>
           <div className="panel overflow-hidden">
             <div className="table-wrap">
               <table className="table billing-invoice-table">
@@ -198,6 +220,11 @@ export default function BillingPage() {
                 </tbody>
               </table>
             </div>
+            {!rows.length ? (
+              <p className="p-4 text-sm text-[var(--color-muted)]">
+                {query.trim() ? "No invoices match that search." : "No invoices in this view."}
+              </p>
+            ) : null}
           </div>
           <p className="mt-3 text-sm text-[var(--color-muted)]">
             <Link href="/app/reports/profitability" className="hover:underline">

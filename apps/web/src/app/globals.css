@@ -1860,6 +1860,19 @@ button, input, select, textarea { font: inherit; }
 .table tbody tr { transition: background 140ms ease; }
 .table tbody tr:hover { background: #f4f7fb; }
 
+.billing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.billing-toolbar .mb-4 { margin-bottom: 0; }
+.billing-search {
+  flex: 1 1 260px;
+  max-width: 360px;
+  min-height: 36px;
+}
 .billing-invoice-table {
   min-width: 1080px;
 }
@@ -5257,7 +5270,7 @@ button, input, select, textarea { font: inherit; }
   .files-row > span:nth-child(5) { display: none; }
   .activity-composer { flex-direction: column; align-items: stretch; }
   .activity-date { max-width: none; }
-  .contacts-search, .contacts-company { max-width: none; }
+  .contacts-search, .contacts-company, .billing-search { max-width: none; }
   .modal-backdrop { padding: 12px; align-items: start; }
   .modal-panel,
   .modal-wide,
