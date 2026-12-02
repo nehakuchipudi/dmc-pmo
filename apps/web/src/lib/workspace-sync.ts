@@ -12,6 +12,7 @@ import {
   extractWorkspace,
   mergeWorkspace,
   readLocalWorkspace,
+  restoreImportedRows,
   workspacePatch,
   workspaceRecordCount,
   writeLocalWorkspace,
@@ -191,6 +192,13 @@ function persistSnapshot(snapshot: WorkspaceSnapshot, onStatus?: (message: strin
   if (customerSnapshotLeaks(snapshot)) {
     onStatus?.("This workspace stays separate from Dillon Morgan.");
     return;
+  }
+  const restored = restoreImportedRows(snapshot, readLocalWorkspace());
+  if (restored !== snapshot) {
+    applyingRemote = true;
+    useAppStore.setState(workspacePatch(restored));
+    applyingRemote = false;
+    snapshot = currentSnapshot();
   }
   writeLocalWorkspace(snapshot);
   void pushAzureWorkspace(snapshot).catch((error) => {

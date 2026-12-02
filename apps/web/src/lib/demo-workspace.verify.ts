@@ -190,4 +190,73 @@ assert.ok(existing.tickets.some((row) => row.companyId === "c-yoa5boy"));
 assert.ok(existing.retainers.some((row) => row.companyId === "c-yoa5boy"));
 assert.ok(existing.workOrders.some((row) => row.companyId === "c-yoa5boy"));
 
+const imported = withDemoWorkspace({
+  ...empty,
+  demoWorkspaceGeneration: "play-v2",
+  companies: [
+    ...empty.companies,
+    {
+      id: "accelo-co-12",
+      name: "City of Garland",
+      initials: "CG",
+      status: "Active",
+      accountManager: "Mzee Dillon",
+      openProjects: 1,
+      openTickets: 0,
+      lastActivity: "Nov 27, 2023",
+      industry: "Government",
+      billingTerms: "Net 30",
+      portalContacts: 0,
+    },
+  ],
+  projects: [
+    ...empty.projects,
+    {
+      id: "accelo-job-70",
+      number: 70,
+      name: "City of Garland Council Agenda Process Improvement",
+      companyId: "accelo-co-12",
+      companyName: "City of Garland",
+      manager: "Mzee Dillon",
+      progress: 100,
+      status: "Completed",
+      start: "2023-10-01",
+      due: "2023-12-31",
+      budgetHours: 40,
+      loggedHours: 12,
+      marginPct: 0,
+      portalShared: false,
+      portalContacts: 0,
+      projectType: "Client Work",
+      description: "Imported from Accelo",
+      budgetAmount: 40000,
+      materials: [],
+      files: [],
+      notes: [],
+      scope: { objectives: "", inScope: [], outOfScope: [], deliverables: [], assumptions: [] },
+    },
+  ],
+  invoices: [
+    ...empty.invoices,
+    {
+      id: "accelo-inv-3",
+      number: "3",
+      companyId: "accelo-co-12",
+      companyName: "City of Garland",
+      amount: 40000,
+      terms: "Net 30",
+      due: "2023-11-24",
+      status: "Paid",
+      projectId: "accelo-job-70",
+      title: "Agenda Wk 1 & 2",
+      lineItems: [],
+    },
+  ],
+});
+assert.ok(imported);
+assert.ok(imported.companies.some((row) => row.id === "accelo-co-12" && row.name === "City of Garland"));
+assert.ok(imported.projects.some((row) => row.id === "accelo-job-70"));
+assert.ok(imported.invoices.some((row) => row.id === "accelo-inv-3" && row.amount === 40000));
+assert.equal(imported.demoWorkspaceGeneration, DEMO_WORKSPACE_GENERATION);
+
 console.log("demo-workspace.verify ok");

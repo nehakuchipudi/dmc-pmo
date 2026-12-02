@@ -7,22 +7,35 @@ import { MetricCard, MetricGrid, ProgressLine } from "@/components/ppm/PpmWidget
 import { PageHeader, TextSelect } from "@/components/ui";
 import { composeActivityFeed } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
+import { buildHomeSnapshot, type HomePeriod } from "@/lib/home-snapshot";
 import { homeSectionOn, isModuleEnabled } from "@/lib/modules";
-import { allocationByMember, openHighRisks } from "@/lib/ppm";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
+import { todayIso } from "@/lib/timesheet";
 
 function firstName(name?: string) {
   return name?.trim().split(/\s+/)[0] || "there";
 }
 
-function dueIn(date: string) {
-  const days = Math.round((new Date(`${date}T00:00:00`).getTime() - Date.now()) / 86400000);
-  if (Number.isNaN(days) || days <= 0) return "Due now";
+function dueIn(date: string, today: string) {
+  const days = Math.round((new Date(`${date}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
+  if (Number.isNaN(days) || days < 0) return "Overdue";
+  if (days === 0) return "Due today";
   if (days === 1) return "In 1 day";
   if (days < 7) return `In ${days} days`;
   if (days < 14) return "In 1 week";
   return `In ${Math.round(days / 7)} weeks`;
+}
+
+function periodPhrase(period: HomePeriod) {
+  if (period === "month") return "this month";
+  if (period === "all") return "all time";
+  return "this quarter";
+}
+
+function hoursLabel(hours: number) {
+  const rounded = Math.round(hours * 10) / 10;
+  return `${rounded}h logged`;
 }
 
 function homeSubtitle(packs: string[]) {
@@ -34,22 +47,13 @@ function homeSubtitle(packs: string[]) {
   return `Here is what is happening across your ${bits.join(", ")}.`;
 }
 
-function inPeriod(date: string | undefined, period: "quarter" | "month" | "all") {
-  if (period === "all" || !date) return true;
-  const d = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return true;
-  const now = new Date();
-  if (period === "month") return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  return d.getFullYear() === now.getFullYear() && Math.floor(d.getMonth() / 3) === Math.floor(now.getMonth() / 3);
-}
-
 export function HomeWorkspace() {
   return <WorkspaceHome />;
 }
 
 function WorkspaceHome() {
   const { user, canSeeFinancials } = useAuth();
-  const [period, setPeriod] = useState<"quarter" | "month" | "all">("quarter");
+  const [period, setPeriod] = useState<HomePeriod>("quarter");
   const enabledPacks = useAppStore((s) => s.enabledPacks);
   const disabledModules = useAppStore((s) => s.disabledModules);
   const projects = useAppStore((s) => s.projects);
@@ -57,6 +61,7 @@ function WorkspaceHome() {
   const issues = useAppStore((s) => s.issues);
   const allocations = useAppStore((s) => s.allocations);
   const invoices = useAppStore((s) => s.invoices);
+  const expenses = useAppStore((s) => s.expenses);
   const workOrders = useAppStore((s) => s.workOrders);
   const opportunities = useAppStore((s) => s.opportunities);
   const milestones = useAppStore((s) => s.milestones);
@@ -68,28 +73,8 @@ function WorkspaceHome() {
   const team = useAppStore((s) => s.team);
   const show = (section: Parameters<typeof homeSectionOn>[0]) => homeSectionOn(section, enabledPacks, disabledModules);
 
+  const today = todayIso();
   const snapshot = useMemo(() => {
-    const periodInvoices = invoices.filter((row) => inPeriod(row.due, period));
-    const activeProjects = projects.filter((p) => p.status !== "Completed" && p.status !== "Cancelled");
-    const onTrack = activeProjects.filter((p) => p.status === "Active" || p.status === "Planning" || p.status === "Draft").length;
-    const atRisk = activeProjects.filter((p) => p.status === "At Risk").length;
-    const behind = activeProjects.filter((p) => p.status === "On Hold").length;
-    const capacity = allocationByMember(allocations);
-    const overloaded = capacity.filter((c) => c.pct > 100);
-    const available = capacity.filter((c) => c.pct <= 80);
-    const util = capacity.length ? Math.round(capacity.reduce((sum, row) => sum + row.pct, 0) / capacity.length) : 0;
-    const outstanding = periodInvoices.filter((i) => i.status === "Sent" || i.status === "Overdue").reduce((sum, i) => sum + i.amount, 0);
-    const overdue = periodInvoices.filter((i) => i.status === "Overdue");
-    const budgeted = activeProjects.reduce((sum, p) => sum + p.budgetAmount, 0);
-    const actual = periodInvoices.filter((i) => i.status !== "Draft").reduce((sum, i) => sum + i.amount, 0);
-    const variance = budgeted - actual;
-    const progress = activeProjects.length
-      ? Math.round(activeProjects.reduce((sum, p) => sum + p.progress, 0) / activeProjects.length)
-      : 0;
-    const upcoming = [...milestones]
-      .filter((row) => row.status !== "Approved")
-      .sort((a, b) => a.due.localeCompare(b.due))
-      .slice(0, 4);
     const activity = composeActivityFeed({
       activities,
       projects,
@@ -98,40 +83,32 @@ function WorkspaceHome() {
       milestones,
     }).slice(0, 4);
     return {
-      activeProjects: activeProjects.length,
-      fieldOpen: workOrders.filter((row) => row.status !== "Completed").length,
-      util,
-      overloaded,
-      available: available.length,
-      allocated: Math.max(0, capacity.length - available.length),
-      outstanding,
-      overdueCount: overdue.length,
-      overdueAmount: overdue.reduce((sum, row) => sum + row.amount, 0),
-      onTrack,
-      atRisk,
-      behind,
-      quotes: opportunities.filter((row) => row.stage !== "Won" && row.stage !== "Lost").length,
-      scheduled: workOrders.filter((row) => row.status === "Scheduled").length,
-      inProgress: workOrders.filter((row) => row.status === "In progress").length,
-      approval: workOrders.filter((row) => row.status === "Pending approval").length,
-      invoicing: invoices.filter((row) => row.status === "Draft" || row.status === "Sent").length,
-      budgeted,
-      actual,
-      variance,
-      progress,
-      risks: openHighRisks(risks).length,
-      issues: issues.filter((row) => row.status !== "Resolved").length,
-      tickets: tickets.filter((row) => row.status !== "Resolved").length,
-      ideas: ideas.filter((row) => row.stage !== "Converted" && row.stage !== "Rejected" && row.stage !== "On Hold").length,
-      crew: team.filter((row) => row.active).length,
-      upcoming,
+      ...buildHomeSnapshot({
+        today,
+        period,
+        projects,
+        milestones,
+        allocations,
+        invoices,
+        expenses,
+        timeEntries,
+        team,
+        workOrders,
+        opportunities,
+        risks,
+        issues,
+        tickets,
+        ideas,
+      }),
       activity,
     };
   }, [
+    today,
     period,
     projects,
     allocations,
     invoices,
+    expenses,
     workOrders,
     opportunities,
     milestones,
@@ -168,8 +145,16 @@ function WorkspaceHome() {
       <MetricCard
         key="util"
         label="Team utilization"
-        value={snapshot.util ? `${snapshot.util}%` : "-"}
-        hint={snapshot.overloaded.length ? `${snapshot.overloaded.length} over capacity` : `${snapshot.crew} people on the roster`}
+        value={`${snapshot.util}%`}
+        hint={
+          snapshot.utilBasis === "logged"
+            ? hoursLabel(snapshot.loggedHours)
+            : snapshot.overloaded.length
+              ? `${snapshot.overloaded.length} over capacity`
+              : snapshot.utilBasis === "allocated"
+                ? `${snapshot.crew} people on the roster`
+                : "No time logged yet"
+        }
         tone={snapshot.overloaded.length ? "bad" : snapshot.util >= 70 ? "good" : "warn"}
       />
     ) : null,
@@ -178,7 +163,7 @@ function WorkspaceHome() {
         key="bill"
         label="Outstanding billing"
         value={money(snapshot.outstanding)}
-        hint={snapshot.overdueCount ? `${money(snapshot.overdueAmount)} overdue` : "Sent and overdue invoices"}
+        hint={snapshot.overdueCount ? `${money(snapshot.overdueAmount)} overdue` : "Open balance"}
         tone={snapshot.overdueCount ? "bad" : snapshot.outstanding ? "warn" : "good"}
       />
     ) : null,
@@ -281,8 +266,10 @@ function WorkspaceHome() {
           {show("capacity") || show("work_orders") ? (
             <div className="panel p-5">
               <h2 className="section-title">Resource capacity</h2>
-              <p className="mb-3 text-sm text-[var(--color-muted)]">{snapshot.util || 0}% overall utilization</p>
-              <ProgressLine value={snapshot.util} />
+              <p className="mb-3 text-sm text-[var(--color-muted)]">
+                {snapshot.util}% {snapshot.utilBasis === "logged" ? `from hours logged ${periodPhrase(period)}` : snapshot.utilBasis === "allocated" ? "from project allocations" : "until time is logged"}
+              </p>
+              <ProgressLine value={snapshot.util} label={`${snapshot.util}%`} />
               <div className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>Allocated</span>
@@ -307,15 +294,24 @@ function WorkspaceHome() {
           {show("financials") && canSeeFinancials ? (
             <div className="panel p-5">
               <h2 className="section-title">Financial overview</h2>
+              <p className="mb-3 text-sm text-[var(--color-muted)]">Open project budgets. Invoices and delivery cost follow {periodPhrase(period)}.</p>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span>Budgeted</span>
                   <span className="font-semibold">{money(snapshot.budgeted)}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span>Invoiced</span>
+                  <span className="font-semibold">{money(snapshot.invoiced)}</span>
+                </div>
+                <div className="flex justify-between">
                   <span>Actual</span>
                   <span className="font-semibold">{money(snapshot.actual)}</span>
                 </div>
+                <ProgressLine
+                  value={snapshot.budgeted ? (snapshot.actual / snapshot.budgeted) * 100 : 0}
+                  label={snapshot.budgeted ? `${Math.round((snapshot.actual / snapshot.budgeted) * 100)}% of budget` : "No budget"}
+                />
                 <div className="flex justify-between">
                   <span>Variance</span>
                   <span className="font-semibold">
@@ -343,7 +339,7 @@ function WorkspaceHome() {
             <div className="panel p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="section-title" style={{ margin: 0 }}>
-                  Upcoming milestones
+                  {snapshot.milestoneMode === "overdue" ? "Overdue milestones" : "Upcoming milestones"}
                 </h2>
                 <Link href="/app/projects" className="text-sm text-[var(--color-navy)]">
                   View all
@@ -357,7 +353,7 @@ function WorkspaceHome() {
                       <Link key={row.id} href={project ? `/app/projects/view/?id=${project.id}` : "/app/projects"} className="insight-card block">
                         <div className="flex items-center justify-between gap-3">
                           <div className="font-semibold">{row.name}</div>
-                          <span className="text-sm text-[var(--color-muted)]">{dueIn(row.due)}</span>
+                          <span className="text-sm text-[var(--color-muted)]">{dueIn(row.due, today)}</span>
                         </div>
                         <div className="mt-1 text-sm text-[var(--color-muted)]">
                           {project?.name ?? "Project"} · {formatDisplayDate(row.due)}
@@ -367,7 +363,7 @@ function WorkspaceHome() {
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-[var(--color-muted)]">No upcoming milestones yet.</p>
+                <p className="text-sm text-[var(--color-muted)]">No open milestones yet.</p>
               )}
             </div>
           ) : null}

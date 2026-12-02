@@ -5,13 +5,7 @@ import {
   DMC_MANAGER_NAME,
   withDmcInternalExample,
 } from "./dmc-internal-project";
-import {
-  SAN_ANGELO_COMPANY_ID,
-  SAN_ANGELO_COMPANY_NAME,
-  SAN_ANGELO_PROJECT_ID,
-  SAN_ANGELO_PROJECT_NAME,
-  withSanAngeloExample,
-} from "./san-angelo";
+import { withSanAngeloExample } from "./san-angelo";
 import { initialsFromName } from "./seed";
 import {
   addDaysIso,
@@ -838,33 +832,6 @@ function retainLinkedRecords(
   };
 }
 
-function pruneToDmcInternal(state: DemoWorkspaceState): DemoWorkspaceState {
-  const company =
-    state.companies.find((row) => sameName(row.name, DMC_CONSULTING_NAME)) ??
-    state.companies.find((row) => row.id === "c-dmc");
-  const project = state.projects.find(
-    (row) => row.id === DMC_INTERNAL_PROJECT_ID || sameName(row.name, DMC_INTERNAL_PROJECT_NAME),
-  );
-  if (!company || !project) return state;
-  const sanCompany =
-    state.companies.find((row) => sameName(row.name, SAN_ANGELO_COMPANY_NAME)) ??
-    state.companies.find((row) => row.id === SAN_ANGELO_COMPANY_ID);
-  const sanProject = state.projects.find(
-    (row) => row.id === SAN_ANGELO_PROJECT_ID || sameName(row.name, SAN_ANGELO_PROJECT_NAME),
-  );
-  const companies = [
-    { ...company, openProjects: Math.max(company.openProjects, 1) },
-    ...(sanCompany ? [{ ...sanCompany, openProjects: Math.max(sanCompany.openProjects, sanProject ? 1 : 0) }] : []),
-  ];
-  const projects = [
-    { ...project, companyId: company.id, companyName: company.name },
-    ...(sanCompany && sanProject
-      ? [{ ...sanProject, companyId: sanCompany.id, companyName: sanCompany.name }]
-      : []),
-  ];
-  return retainLinkedRecords(state, companies, projects, "dmc-only");
-}
-
 function stripRemovedDemo(state: DemoWorkspaceState): DemoWorkspaceState {
   const companies = state.companies.filter((row) => !REMOVED_COMPANY_IDS.has(row.id));
   const projects = state.projects.filter(
@@ -958,7 +925,9 @@ export function withDemoWorkspace(input: DemoWorkspaceState): DemoWorkspaceState
   }
 
   if (next.demoWorkspaceGeneration !== DEMO_WORKSPACE_GENERATION) {
-    next = pruneToDmcInternal(dmcPlayRecords(next));
+    // Add the Dillon Morgan examples, then drop only the old sample catalog.
+    // Imported Accelo companies, projects, and invoices stay in the workspace.
+    next = stripRemovedDemo(dmcPlayRecords(next));
     next.demoWorkspaceGeneration = DEMO_WORKSPACE_GENERATION;
     changed = true;
   }

@@ -12,7 +12,7 @@ import {
   staticRecordIds,
 } from "./seed";
 import { seedAllocations, seedObjectives, seedPortfolios } from "./ppm-seed";
-import { EMPTY_WORKSPACE_GENERATION, emptyWorkspaceData, workspacePatch } from "./workspace-snapshot";
+import { EMPTY_WORKSPACE_GENERATION, emptyWorkspaceData, restoreImportedRows, workspacePatch } from "./workspace-snapshot";
 
 assert.equal(seedCompanies.length, 0);
 assert.equal(seedContacts.length, 0);
@@ -52,5 +52,21 @@ assert.equal(emptyWorkspaceData().seedGeneration, EMPTY_WORKSPACE_GENERATION);
 assert.ok(Array.isArray(emptyWorkspaceData().billingRates) && (emptyWorkspaceData().billingRates as unknown[]).length > 0);
 assert.ok(Array.isArray(stale.billingRates) && (stale.billingRates as unknown[]).length > 0);
 assert.ok(Array.isArray(stale.taxCodes) && (stale.taxCodes as unknown[]).length > 0);
+
+const kept = restoreImportedRows(
+  { version: 1, data: { companies: [{ id: "c-dmc", name: "Dillon Morgan Consulting" }], invoices: [] } },
+  {
+    version: 1,
+    data: {
+      companies: [
+        { id: "c-dmc", name: "Dillon Morgan Consulting" },
+        { id: "accelo-co-12", name: "City of Garland" },
+      ],
+      invoices: [{ id: "accelo-inv-3", number: "3", amount: 40000 }],
+    },
+  },
+);
+assert.ok((kept.data.companies as { id: string }[]).some((row) => row.id === "accelo-co-12"));
+assert.equal((kept.data.invoices as { id: string }[])[0]?.id, "accelo-inv-3");
 
 console.log("empty-workspace.verify ok");

@@ -249,6 +249,29 @@ export function mergeWorkspace(local: WorkspaceSnapshot, remote: WorkspaceSnapsh
   return { version: 1, data };
 }
 
+export function restoreImportedRows(snapshot: WorkspaceSnapshot, cached: WorkspaceSnapshot | null | undefined): WorkspaceSnapshot {
+  if (!cached?.data) return snapshot;
+  const data: Record<string, unknown> = { ...snapshot.data };
+  let restored = false;
+  for (const key of RECORD_KEYS) {
+    const previous = cached.data[key];
+    if (!Array.isArray(previous)) continue;
+    const nextRows = Array.isArray(data[key]) ? (data[key] as unknown[]) : [];
+    const nextIds = new Set(
+      nextRows.flatMap((row) => (row && typeof row === "object" && "id" in row ? [String((row as { id: unknown }).id)] : [])),
+    );
+    const missing = previous.filter((row) => {
+      if (!row || typeof row !== "object" || !("id" in row)) return false;
+      const id = String((row as { id: unknown }).id);
+      return id.startsWith("accelo-") && !nextIds.has(id);
+    });
+    if (!missing.length) continue;
+    data[key] = [...nextRows, ...missing];
+    restored = true;
+  }
+  return restored ? { version: 1, data } : snapshot;
+}
+
 export function readLocalWorkspace(): WorkspaceSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
