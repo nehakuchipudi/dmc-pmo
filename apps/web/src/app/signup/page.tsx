@@ -7,6 +7,8 @@ import { AuthCard, EntraSetupNote } from "@/components/auth/AuthCard";
 import { Field, TextInput } from "@/components/ui";
 import { savePendingSignup } from "@/lib/directory";
 import { entraConfigured, startEntraSignIn } from "@/lib/entra";
+import { isGmailAddress } from "@/lib/gmail-account";
+import { bindWorkspaceOwner, isDmcInstance, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 
@@ -14,6 +16,8 @@ export default function SignupPage() {
   const router = useRouter();
   const params = useSearchParams();
   const invited = params.get("invite") === "1";
+  const invitedInstance = params.get("instance") ?? "";
+  const invitedFirm = params.get("firm") ?? "";
   const { setSessionUser } = useAuth();
   const registerAccount = useAppStore((s) => s.registerAccount);
   const [firstName, setFirstName] = useState(() => params.get("first") ?? "");
@@ -39,7 +43,45 @@ export default function SignupPage() {
       role: "staff" as const,
       notifyEmail,
     };
+    if (isGmailAddress(trimmed) && !invited) {
+      setError("Use Choose a plan to start a workspace with Gmail.");
+      return;
+    }
     savePendingSignup(pending);
+    if (isGmailAddress(trimmed) || !configured) {
+      const customerInvite = Boolean(invitedInstance) && !isDmcInstance(invitedInstance);
+      if (customerInvite) {
+        const saved = readActiveInstance();
+        rememberActiveInstance(
+          saved?.id === invitedInstance
+            ? saved
+            : {
+                id: invitedInstance,
+                name: invitedFirm || "Workspace",
+                owner: invitedFirm || "Workspace",
+                adminEmail: trimmed,
+                packs: ["project_management", "project_delivery"],
+                status: "Active",
+              },
+        );
+        bindWorkspaceOwner(invitedInstance);
+      }
+      const user = registerAccount({
+        name: `${pending.firstName} ${pending.lastName}`.trim(),
+        email: trimmed,
+        role: "staff",
+        notifyEmail,
+        acceptInvite: invited || undefined,
+        instanceId: customerInvite ? invitedInstance : undefined,
+      });
+      if (user.signInAllowed === false) {
+        setError("This invitation is not open for that email.");
+        return;
+      }
+      setSessionUser(user);
+      router.push(user.role === "client" ? "/portal/" : "/app/home/");
+      return;
+    }
     if (configured) {
       setBusy(true);
       try {
@@ -50,14 +92,6 @@ export default function SignupPage() {
       }
       return;
     }
-    const user = registerAccount({
-      name: `${pending.firstName} ${pending.lastName}`.trim(),
-      email: trimmed,
-      role: "staff",
-      notifyEmail,
-    });
-    setSessionUser(user);
-    router.push(user.role === "client" ? "/portal" : "/app/home");
   }
 
   return (
@@ -65,8 +99,8 @@ export default function SignupPage() {
       title={invited ? "Accept your Uhuru invite" : "Create your account"}
       subtitle={
         invited
-          ? "Use the invited email address. Microsoft Entra ID verifies it, then we open your Dillon Morgan account."
-          : "This page is for people invited into Dillon Morgan. Other firms start a separate empty workspace."
+          ? "Use the invited email to create your Uhuru account."
+          : "This page is for invited teammates. Other organizations choose a plan and start a workspace."
       }
     >
       <form className="space-y-3" onSubmit={onSubmit}>
@@ -98,7 +132,7 @@ export default function SignupPage() {
         </label>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy}>
-          {configured ? "Create account with Microsoft" : "Create account"}
+          {configured && !isGmailAddress(email) ? "Create account with Microsoft" : "Create account"}
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">

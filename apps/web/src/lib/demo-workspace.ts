@@ -756,7 +756,7 @@ function retainLinkedRecords(
       ...timeEntries.map((row) => row.userName),
     ].filter((name): name is string => Boolean(name)),
   );
-  const team = state.team.filter((row) => keepNames.has(row.name) || row.id === "tm-ah");
+  const team = state.team.filter((row) => keepNames.has(row.name) || row.id === "tm-ah" || Boolean(row.invitedAt));
   const teamIds = new Set(team.map((row) => row.id));
   const sourceInstances = state.workspaceInstances.length ? state.workspaceInstances : DEFAULT_INSTANCES;
   const workspaceInstances = sourceInstances.filter((row) => {

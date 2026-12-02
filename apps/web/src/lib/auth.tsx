@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
-    if (canEnterWorkspace(user, team)) return;
+    if (canEnterWorkspace(user, useAppStore.getState().team)) return;
     setUser(null);
     window.localStorage.removeItem(STORAGE_KEY);
   }, [user, team]);

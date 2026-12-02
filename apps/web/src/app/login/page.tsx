@@ -8,7 +8,8 @@ import { Field, TextInput } from "@/components/ui";
 import { isSuperAdminEmail } from "@/lib/access";
 import { findAccountByEmail } from "@/lib/directory";
 import { entraConfigured, startEntraSignIn } from "@/lib/entra";
-import { clearInstanceOffer } from "@/lib/instances";
+import { isGmailAddress } from "@/lib/gmail-account";
+import { bindWorkspaceOwner, clearInstanceOffer, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -24,9 +25,44 @@ export default function LoginPage() {
     clearInstanceOffer();
   }, []);
 
+  function signInWithGmail(address: string) {
+    clearInstanceOffer();
+    const found = findAccountByEmail(address);
+    if (!found || found.signInAllowed === false) {
+      setError("No workspace is saved on this browser for that Gmail address.");
+      return;
+    }
+    if (found.instanceId && found.instanceId !== "inst-dmc") {
+      const saved = readActiveInstance();
+      rememberActiveInstance(
+        saved?.id === found.instanceId
+          ? saved
+          : {
+              id: found.instanceId,
+              name: found.name,
+              owner: found.name,
+              adminEmail: found.email,
+              packs: ["project_management", "project_delivery"],
+              status: "Active",
+            },
+      );
+      bindWorkspaceOwner(found.instanceId);
+    } else {
+      rememberActiveInstance(null);
+      window.sessionStorage.removeItem("dmc-pmo-workspace-owner");
+    }
+    setSessionUser(found);
+    router.push(found.role === "client" ? "/portal/" : "/app/home/");
+  }
+
   async function signInWithMicrosoft() {
     setError("");
     clearInstanceOffer();
+    const address = email.trim().toLowerCase();
+    if (isGmailAddress(address)) {
+      signInWithGmail(address);
+      return;
+    }
     setBusy(true);
     try {
       await startEntraSignIn({ email: email.trim() || undefined });
@@ -60,7 +96,7 @@ export default function LoginPage() {
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (configured) void signInWithMicrosoft();
+          if (isGmailAddress(email) || configured) void signInWithMicrosoft();
           else continueAsSuperAdmin();
         }}
       >
@@ -76,7 +112,7 @@ export default function LoginPage() {
         </Field>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy}>
-          {configured ? "Sign in with Microsoft" : "Sign in"}
+          {configured && !isGmailAddress(email) ? "Sign in with Microsoft" : "Sign in"}
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
