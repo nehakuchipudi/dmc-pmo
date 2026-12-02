@@ -17,7 +17,7 @@ import {
   type InstancePlan,
 } from "@/lib/instances";
 import { useAppStore } from "@/lib/store";
-import type { WorkspaceInstance } from "@/lib/service-ops";
+import { DMC_INSTANCE_NAME, instanceAdminLabel, type WorkspaceInstance } from "@/lib/service-ops";
 
 export default function InstancesPage() {
   const { user } = useAuth();
@@ -45,7 +45,7 @@ export default function InstancesPage() {
     queueEmail(
       adminEmail,
       `Your ${instance.name} workspace on Uhuru`,
-      `Hello,\n\nA separate Uhuru workspace is ready for ${instance.name}. It starts empty, and Dillon Morgan records stay in the Dillon Morgan instance.\n\nOpen this link to choose a ${nextPlan === "trial" ? "14-day trial" : "paid workspace"} and create the admin account:\n${href}\n\nThe workspace plan is $${WORKSPACE_PRICE} per month for ${INCLUDED_SEATS} seats, plus $${SEAT_PRICE} for each extra seat. A trial asks for a card at signup. The paid plan starts on that card when the 14 days end. Cancel before then and the plan does not start.\n`,
+      `Hello,\n\nA separate Uhuru workspace is ready for ${instance.name}. It starts empty. Records from ${DMC_INSTANCE_NAME} stay in that firm's instance.\n\nOpen this link to choose a ${nextPlan === "trial" ? "14-day trial" : "paid workspace"} and create the admin account:\n${href}\n\nThe workspace plan is $${WORKSPACE_PRICE} per month for ${INCLUDED_SEATS} seats, plus $${SEAT_PRICE} for each extra seat. A trial asks for a card at signup. The paid plan starts on that card when the 14 days end. Cancel before then and the plan does not start.\n`,
     );
   }
 
@@ -93,7 +93,7 @@ export default function InstancesPage() {
     <div className="fade-in">
       <PageHeader
         title="Instances"
-        subtitle="Each firm gets an empty workspace. Dillon Morgan data stays in the Dillon Morgan instance."
+        subtitle={`Each firm gets an empty workspace. Records from ${DMC_INSTANCE_NAME} stay in that firm's instance.`}
         actions={
           superAdmin ? (
             <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
@@ -119,7 +119,7 @@ export default function InstancesPage() {
             {workspaceInstances.map((row) => (
               <tr key={row.id}>
                 <td className="font-medium">{row.name}</td>
-                <td>{row.adminEmail || row.owner}</td>
+                <td>{instanceAdminLabel(row)}</td>
                 <td>{row.plan === "workspace" ? "Workspace" : row.id === "inst-dmc" ? "Included" : "Trial"}</td>
                 <td>{row.seats ?? (row.id === "inst-dmc" ? "Unlimited" : INCLUDED_SEATS)}</td>
                 <td>{row.id === "inst-dmc" ? "Internal" : row.priceMonthly ? `$${row.priceMonthly}/mo` : "Trial"}</td>

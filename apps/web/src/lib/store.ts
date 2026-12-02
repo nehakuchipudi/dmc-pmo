@@ -196,6 +196,7 @@ import {
   DEFAULT_INSTANCES,
   DEFAULT_ROLE_PACKS,
   DEFAULT_TRIAL,
+  withDmcInstanceIdentity,
   clockHours,
   nextFromFrequency,
   type FieldClock,
@@ -721,7 +722,7 @@ function loadServiceRecords() {
       recurringServices: [] as RecurringService[],
       serviceDocuments: [] as ServiceDocument[],
       fieldClocks: [] as FieldClock[],
-      workspaceInstances: DEFAULT_INSTANCES,
+      workspaceInstances: withDmcInstanceIdentity(DEFAULT_INSTANCES),
       promotionalTrial: DEFAULT_TRIAL,
     };
   }
@@ -733,7 +734,7 @@ function loadServiceRecords() {
         recurringServices: [] as RecurringService[],
         serviceDocuments: [] as ServiceDocument[],
         fieldClocks: [] as FieldClock[],
-        workspaceInstances: DEFAULT_INSTANCES,
+        workspaceInstances: withDmcInstanceIdentity(DEFAULT_INSTANCES),
         promotionalTrial: DEFAULT_TRIAL,
       };
     }
@@ -745,12 +746,17 @@ function loadServiceRecords() {
       workspaceInstances: WorkspaceInstance[];
       promotionalTrial: PromotionalTrial;
     }>;
+    const storedInstances = parsed.workspaceInstances ?? DEFAULT_INSTANCES;
+    const workspaceInstances = withDmcInstanceIdentity(storedInstances);
+    if (workspaceInstances !== storedInstances) {
+      window.localStorage.setItem(SERVICE_KEY, JSON.stringify({ ...parsed, workspaceInstances }));
+    }
     return {
       workOrders: parsed.workOrders ?? [],
       recurringServices: parsed.recurringServices ?? [],
       serviceDocuments: parsed.serviceDocuments ?? [],
       fieldClocks: parsed.fieldClocks ?? [],
-      workspaceInstances: parsed.workspaceInstances ?? DEFAULT_INSTANCES,
+      workspaceInstances,
       promotionalTrial: parsed.promotionalTrial ?? DEFAULT_TRIAL,
     };
   } catch {
@@ -759,7 +765,7 @@ function loadServiceRecords() {
       recurringServices: [] as RecurringService[],
       serviceDocuments: [] as ServiceDocument[],
       fieldClocks: [] as FieldClock[],
-      workspaceInstances: DEFAULT_INSTANCES,
+      workspaceInstances: withDmcInstanceIdentity(DEFAULT_INSTANCES),
       promotionalTrial: DEFAULT_TRIAL,
     };
   }

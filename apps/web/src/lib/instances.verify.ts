@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-project";
 import { customerWorkspaceSnapshot, instanceFromOffer, isDmcInstance, monthlyPrice, offerFromSearch, offerSearch, workspaceOfferAction } from "./instances";
 import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
-import { mergeWorkspace } from "./workspace-snapshot";
+import { DEFAULT_INSTANCES, instanceAdminLabel, withDmcInstanceIdentity } from "./service-ops";
+import { mergeWorkspace, workspacePatch } from "./workspace-snapshot";
 
 const sampleOffer = { token: "abc", firm: "Acme", email: "owner@acme.example", seats: 5, plan: "trial" as const };
 assert.equal(workspaceOfferAction("aishwarya.phalak@dillonmorgan.com", sampleOffer, false), "ignore");
@@ -65,5 +66,32 @@ const projects = merged.data.projects as { name: string }[];
 assert.equal(instances[0]?.billing, "trial");
 assert.equal(instances[0]?.seats, 8);
 assert.equal(projects[0]?.name, "Civic Center");
+
+assert.equal(DEFAULT_INSTANCES[0]?.name, "Dillon Morgan Consulting Inc.");
+assert.equal(DEFAULT_INSTANCES[0]?.owner, "Aishwarya Phalak");
+assert.equal(DEFAULT_INSTANCES[0]?.adminEmail, "aishwarya.phalak@dillonmorgan.com");
+assert.equal(
+  instanceAdminLabel(DEFAULT_INSTANCES[0]),
+  "Aishwarya Phalak (aishwarya.phalak@dillonmorgan.com)",
+);
+const repaired = withDmcInstanceIdentity([
+  { id: "inst-dmc", name: "Dillon Morgan", status: "Active", packs: [], owner: "Dillon Morgan" },
+  { id: "inst-acme", name: "Acme", status: "Trial", packs: [], owner: "owner@acme.example", adminEmail: "owner@acme.example" },
+]);
+assert.equal(repaired[0]?.name, "Dillon Morgan Consulting Inc.");
+assert.equal(repaired[0]?.adminEmail, "aishwarya.phalak@dillonmorgan.com");
+assert.equal(repaired[1]?.name, "Acme");
+assert.equal(instanceAdminLabel(repaired[1]), "owner@acme.example");
+assert.equal(withDmcInstanceIdentity(repaired), repaired);
+const patched = workspacePatch({
+  version: 1,
+  data: {
+    workspaceInstances: [{ id: "inst-dmc", name: "Dillon Morgan", status: "Active", packs: [], owner: "Dillon Morgan" }],
+  },
+});
+const patchedRows = patched.workspaceInstances as { name: string; owner: string; adminEmail: string }[];
+assert.equal(patchedRows[0]?.name, "Dillon Morgan Consulting Inc.");
+assert.equal(patchedRows[0]?.owner, "Aishwarya Phalak");
+assert.equal(patchedRows[0]?.adminEmail, "aishwarya.phalak@dillonmorgan.com");
 
 console.log("workspace instances ok");

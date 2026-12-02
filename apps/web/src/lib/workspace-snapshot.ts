@@ -1,4 +1,5 @@
 import { blankInvoiceTemplate } from "./invoice";
+import { withDmcInstanceIdentity, type WorkspaceInstance } from "./service-ops";
 import {
   PRICING_SEED_GENERATION,
   seedBillingRates,
@@ -176,6 +177,9 @@ export function workspacePatch(snapshot: WorkspaceSnapshot | null | undefined) {
   if (Array.isArray(patch.invoiceTemplates) || resetSeedTemplates) {
     const rows = Array.isArray(patch.invoiceTemplates) ? patch.invoiceTemplates : [];
     patch.invoiceTemplates = sanitizeInvoiceTemplates(rows, resetSeedTemplates);
+  }
+  if (Array.isArray(patch.workspaceInstances)) {
+    patch.workspaceInstances = withDmcInstanceIdentity(patch.workspaceInstances as WorkspaceInstance[]);
   }
   patch.templatesBlankGeneration = TEMPLATES_BLANK_GENERATION;
   if (source.pricingSeedGeneration !== PRICING_SEED_GENERATION) {

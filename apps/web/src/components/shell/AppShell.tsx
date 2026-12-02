@@ -62,7 +62,7 @@ import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { AccessDenied } from "@/components/shell/AccessDenied";
 import { canAccessHref, canCreateKind } from "@/lib/rbac";
 import { NAV_GROUP_ORDER, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, isModuleEnabled, packForHref } from "@/lib/modules";
-import { canUsePack } from "@/lib/service-ops";
+import { canUsePack, DMC_INSTANCE_NAME } from "@/lib/service-ops";
 import { useAppStore } from "@/lib/store";
 import { formatDisplayDate } from "@/lib/seed";
 import { CommandSearch } from "@/components/shell/CommandSearch";
@@ -1139,7 +1139,7 @@ function InstanceBanner() {
               window.location.assign("/app/home/");
             }}
           >
-            Return to Dillon Morgan
+            Return to {DMC_INSTANCE_NAME}
           </button>
         ) : null}
       </div>
