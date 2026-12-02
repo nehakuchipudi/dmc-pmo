@@ -56,7 +56,51 @@ type MsalInstance = {
 };
 
 let instance: MsalInstance | null = null;
-let initialized = false;
+let redirectReady: Promise<void> | null = null;
+let redirectAccount: AccountInfo | null = null;
+let redirectError: unknown = null;
+
+const REDIRECT_TIMEOUT_MS = 15000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        window.clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(message));
+      },
+    );
+  });
+}
+
+function clearStuckInteraction() {
+  try {
+    const keys: string[] = [];
+    for (let index = 0; index < window.sessionStorage.length; index += 1) {
+      const key = window.sessionStorage.key(index);
+      if (key?.includes("interaction.status")) keys.push(key);
+    }
+    for (const key of keys) window.sessionStorage.removeItem(key);
+  } catch {
+    // A blocked storage API still leaves the sign-in error visible.
+  }
+}
+
+export function pathAfterSignIn(role?: string, returnTo?: string) {
+  const next = (returnTo ?? "").trim();
+  const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/auth/callback");
+  if (!safe) return role === "client" ? "/portal/" : "/app/home/";
+  const queryIndex = next.indexOf("?");
+  const path = queryIndex === -1 ? next : next.slice(0, queryIndex);
+  const query = queryIndex === -1 ? "" : next.slice(queryIndex);
+  const withSlash = path.endsWith("/") ? path : `${path}/`;
+  return `${withSlash}${query}`;
+}
 
 export async function getMsal(): Promise<MsalInstance | null> {
   if (!entraConfigured() || typeof window === "undefined") return null;
@@ -68,16 +112,32 @@ export async function getMsal(): Promise<MsalInstance | null> {
         authority: entraAuthority(),
         redirectUri: entraRedirectUri(),
         postLogoutRedirectUri: `${window.location.origin}/login/`,
+        navigateToLoginRequestUrl: false,
       },
       cache: {
         cacheLocation: "localStorage",
       },
     });
   }
-  if (!initialized) {
-    await instance.initialize();
-    initialized = true;
+  if (!redirectReady) {
+    const app = instance;
+    redirectReady = (async () => {
+      try {
+        await app.initialize();
+        const result = await withTimeout(
+          app.handleRedirectPromise(),
+          REDIRECT_TIMEOUT_MS,
+          "Microsoft sign-in did not finish. Try again.",
+        );
+        redirectAccount = result?.account ?? app.getActiveAccount() ?? app.getAllAccounts()[0] ?? null;
+        if (redirectAccount) app.setActiveAccount(redirectAccount);
+      } catch (error) {
+        clearStuckInteraction();
+        redirectError = error;
+      }
+    })();
   }
+  await redirectReady;
   return instance;
 }
 
@@ -140,15 +200,18 @@ export async function startEntraSignIn(opts?: { email?: string; create?: boolean
     scopes: SIGNIN_SCOPES,
     loginHint: opts?.email,
     prompt: opts?.create ? "create" : "select_account",
-    redirectStartPage: entraRedirectUri(),
   });
 }
 
 export async function completeEntraRedirect() {
   const msal = await getMsal();
   if (!msal) return null;
-  const result = await msal.handleRedirectPromise();
-  const account = result?.account ?? msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
+  if (redirectError) {
+    const error = redirectError;
+    redirectError = null;
+    throw error;
+  }
+  const account = redirectAccount ?? msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
   if (account) msal.setActiveAccount(account);
   return account;
 }
@@ -169,12 +232,7 @@ export async function acquireWorkspaceToken() {
     const silent = await msal.acquireTokenSilent({ account, scopes: ENTRA_SCOPES });
     return silent.accessToken;
   } catch {
-    try {
-      const popup = await msal.acquireTokenPopup({ account, scopes: ENTRA_SCOPES });
-      return popup.accessToken;
-    } catch {
-      return undefined;
-    }
+    return undefined;
   }
 }
 
