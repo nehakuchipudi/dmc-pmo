@@ -1,6 +1,7 @@
 import { isSuperAdminEmail } from "./access";
 import { emptyWorkspaceData, type WorkspaceSnapshot } from "./workspace-snapshot";
 import type { WorkspaceInstance } from "./service-ops";
+import { cardOnFile, type CardOnFile } from "./workspace-billing";
 
 export const DMC_INSTANCE_ID = "inst-dmc";
 export const ACTIVE_INSTANCE_KEY = "dmc-pmo-active-instance";
@@ -22,6 +23,7 @@ export type InstanceOffer = {
   seats: number;
   plan: InstancePlan;
   instanceId?: string;
+  card?: CardOnFile;
 };
 
 export function isDmcInstance(id?: string | null) {
@@ -130,6 +132,7 @@ export function readInstanceOffer(): InstanceOffer | null {
       seats: normalizeSeats(parsed.seats),
       plan: parsed.plan === "workspace" ? "workspace" : "trial",
       email: (parsed.email || "").trim().toLowerCase(),
+      card: cardOnFile(parsed.card),
     };
   } catch {
     return null;
@@ -181,6 +184,7 @@ export function offerFromSearch(params: URLSearchParams): InstanceOffer | null {
 export function instanceFromOffer(offer: InstanceOffer, adminName: string): WorkspaceInstance {
   const seats = normalizeSeats(offer.seats);
   const paid = offer.plan === "workspace";
+  const card = cardOnFile(offer.card);
   return {
     id: offer.instanceId || `inst-${offer.token}`,
     name: offer.firm,
@@ -190,10 +194,14 @@ export function instanceFromOffer(offer: InstanceOffer, adminName: string): Work
     status: paid ? "Active" : "Trial",
     plan: offer.plan,
     seats,
-    priceMonthly: paid ? monthlyPrice(seats) : 0,
+    priceMonthly: monthlyPrice(seats),
     billing: paid ? "paid" : "trial",
     trialEnds: paid ? undefined : trialEndDate(),
     inviteToken: offer.token,
     createdOn: new Date().toISOString().slice(0, 10),
+    cardBrand: card?.brand,
+    cardLast4: card?.last4,
+    cardExp: card?.exp,
+    cardName: card?.name,
   };
 }

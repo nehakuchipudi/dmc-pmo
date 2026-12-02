@@ -40,8 +40,9 @@ assert.equal(blob.includes(DMC_INTERNAL_PROJECT_ID), false);
 assert.equal(blob.includes(DMC_CONSULTING_NAME), false);
 assert.equal(blob.includes(SAN_ANGELO_PROJECT_NAME), false);
 assert.equal(instance.billing, "trial");
-assert.equal(instance.priceMonthly, 0);
+assert.equal(instance.priceMonthly, 174);
 assert.equal(instanceFromOffer({ ...offer!, plan: "workspace" }, "Ada Admin").priceMonthly, 174);
+assert.equal(offerSearch({ ...offer!, card: { brand: "Visa", last4: "4242", exp: "12/28", name: "Ada Admin" } }).includes("4242"), false);
 
 const merged = mergeWorkspace(
   {

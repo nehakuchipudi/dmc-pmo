@@ -56,6 +56,7 @@ import { formatRecordStamp } from "@/lib/activity";
 import { isSuperAdminEmail } from "@/lib/access";
 import { roleLabel, useAuth } from "@/lib/auth";
 import { activeInstanceId, isDmcInstance, monthlyPrice, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
+import { billingDateLabel, cardSummary, settleWorkspacePlan, workspacePrice } from "@/lib/workspace-billing";
 import { Avatar, ConfirmModal, Drawer, Field, Modal, TextSelect, TextTextarea } from "@/components/ui";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { AccessDenied } from "@/components/shell/AccessDenied";
@@ -412,7 +413,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const routeModule = NAV_MODULES.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   const moduleOn = !routeModule || isModuleEnabled(routeModule.href, enabledPacks, disabledModules);
   const workspaceHasPack = (!routePack || hasPack(enabledPacks, routePack)) && moduleOn;
-  const routeAllowed = canAccessHref(user.role, pathname, user.id) && canUsePack(routePack, enabledPacks, user.role, rolePacks) && moduleOn;
+  const customerPlan = pathname.startsWith("/app/promotional-trial") && !isDmcInstance(activeInstanceId());
+  const routeAllowed =
+    customerPlan ||
+    (canAccessHref(user.role, pathname, user.id) && canUsePack(routePack, enabledPacks, user.role, rolePacks) && moduleOn);
   const deniedReason = routeAllowed ? undefined : workspaceHasPack ? "role" : "pack";
   const createItems = (
     [
@@ -1068,33 +1072,59 @@ function WorkspaceBody({
 
 function InstanceBanner() {
   const { user } = useAuth();
-  const instance = useAppStore((s) => s.workspaceInstances.find((row) => row.id === (readActiveInstance()?.id ?? "")) ?? readActiveInstance());
+  const stored = useAppStore((s) => s.workspaceInstances.find((row) => row.id === (readActiveInstance()?.id ?? "")) ?? readActiveInstance());
   const updateInstance = useAppStore((s) => s.updateInstance);
+  const instance = stored ? settleWorkspacePlan(stored) : null;
+  useEffect(() => {
+    if (!instance || !stored || instance === stored || isDmcInstance(instance.id)) return;
+    updateInstance(instance.id, instance, true);
+    rememberActiveInstance(instance);
+  }, [instance, stored, updateInstance]);
   if (!instance || isDmcInstance(instance.id)) return null;
   const seats = instance.seats ?? 5;
+  const amount = workspacePrice(instance);
+  const ends = billingDateLabel(instance.trialEnds);
+  const card = cardSummary(instance);
   const admin = user?.role === "admin" || isSuperAdminEmail(user?.email);
+  const trialLine =
+    instance.status === "Cancelled"
+      ? `Trial ended ${ends}. This workspace was not billed`
+      : instance.billing === "paid"
+        ? `Paid workspace · $${amount}/mo · ${seats} seats${card ? ` · ${card}` : ""}`
+        : instance.cancelAtPeriodEnd
+          ? `Trial through ${ends} · cancels before billing`
+          : instance.billing === "trial"
+            ? `Trial through ${ends} · $${amount}/mo starts ${ends}${card ? ` · ${card}` : " · no card on file"}`
+            : "Invitation pending";
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-white px-4 py-3">
-      <div>
-        <p className="font-semibold text-[var(--color-navy)]">{instance.name}</p>
+      <div className="min-w-0">
+        <p className="truncate font-semibold text-[var(--color-navy)]">{instance.name}</p>
         <p className="text-sm text-[var(--color-muted)]">
-          {instance.billing === "paid" ? "Paid workspace" : instance.billing === "trial" ? `Trial through ${instance.trialEnds || "the trial end"}` : "Invitation pending"}
-          {` · ${seats} seats`}
-          {instance.priceMonthly ? ` · $${instance.priceMonthly}/mo` : ""}
+          {trialLine}
+          {instance.billing === "paid" ? "" : ` · ${seats} seats`}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <Link href="/app/promotional-trial/" className="btn btn-ghost">
+          View plan
+        </Link>
         {admin ? (
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() =>
+            onClick={() => {
               updateInstance(instance.id, {
                 seats: seats + 1,
                 priceMonthly: monthlyPrice(seats + 1),
                 billing: instance.billing === "invited" ? "trial" : instance.billing,
-              })
-            }
+              });
+              rememberActiveInstance({
+                ...instance,
+                seats: seats + 1,
+                priceMonthly: monthlyPrice(seats + 1),
+              });
+            }}
           >
             Add a seat
           </button>

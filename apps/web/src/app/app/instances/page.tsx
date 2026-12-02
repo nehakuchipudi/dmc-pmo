@@ -45,7 +45,7 @@ export default function InstancesPage() {
     queueEmail(
       adminEmail,
       `Your ${instance.name} workspace on Uhuru`,
-      `Hello,\n\nA separate Uhuru workspace is ready for ${instance.name}. It starts empty, and Dillon Morgan records stay in the Dillon Morgan instance.\n\nOpen this link to choose a ${nextPlan === "trial" ? "14-day trial" : "paid workspace"} and create the admin account:\n${href}\n\nThe workspace plan is $${WORKSPACE_PRICE} per month for ${INCLUDED_SEATS} seats, plus $${SEAT_PRICE} for each extra seat.\n`,
+      `Hello,\n\nA separate Uhuru workspace is ready for ${instance.name}. It starts empty, and Dillon Morgan records stay in the Dillon Morgan instance.\n\nOpen this link to choose a ${nextPlan === "trial" ? "14-day trial" : "paid workspace"} and create the admin account:\n${href}\n\nThe workspace plan is $${WORKSPACE_PRICE} per month for ${INCLUDED_SEATS} seats, plus $${SEAT_PRICE} for each extra seat. A trial asks for a card at signup. The paid plan starts on that card when the 14 days end. Cancel before then and the plan does not start.\n`,
     );
   }
 
