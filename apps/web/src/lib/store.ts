@@ -29,6 +29,7 @@ import {
   users,
 } from "./seed";
 import { isSuperAdminEmail, roleForNewSession } from "./access";
+import { activeInstanceId, isDmcInstance, readActiveInstance } from "./instances";
 import { allAccounts, findAccount, findAccountByEmail, readAccountExtras, upsertDirectoryUser, writeAccountExtras } from "./directory";
 import { applyTeamRole, bindRoleGrants, bindUserGrants, can, defaultRoleGrants, isAssignedName, roleGrantList, withRoleGrant, withUserGrant, withoutUserGrants, type Capability, type EditableRole, type RoleGrants, type UserGrants } from "./rbac";
 import { makeActivity } from "./activity";
@@ -451,6 +452,7 @@ type AppState = {
     entraOid?: string;
     notifyEmail?: boolean;
     instanceId?: string;
+    acceptInvite?: boolean;
   }) => User;
   updateTeamMember: (id: string, patch: Partial<TeamMember>) => void;
   setTeamMemberActive: (id: string, active: boolean) => void;
@@ -836,6 +838,8 @@ function sendUserInviteMail(
   const email = member.email.trim();
   const firstName = member.firstName ?? member.name.split(" ")[0];
   const lastName = member.lastName ?? member.name.split(" ").slice(1).join(" ");
+  const instanceId = activeInstanceId();
+  const firm = isDmcInstance(instanceId) ? undefined : readActiveInstance()?.name;
   const sender = get().emailDomains.find((row) => row.primary);
   recordAssignmentMail(set, get, {
     to: email,
@@ -845,8 +849,8 @@ function sendUserInviteMail(
       email,
       role: member.role,
       inviterName: currentUser()?.name ?? "Your Uhuru admin",
-      inviteHref: inviteLandingHref({ email, firstName, lastName, role: member.role, origin }),
-      signupHref: inviteSignupHref({ email, firstName, lastName, origin }),
+      inviteHref: inviteLandingHref({ email, firstName, lastName, role: member.role, origin, instanceId, firm }),
+      signupHref: inviteSignupHref({ email, firstName, lastName, origin, instanceId, firm }),
       loginHref: inviteLoginHref(email, origin),
       toolHref: `${origin}/`,
     }),
@@ -2329,10 +2333,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim() || email;
     if (input.instanceId && input.instanceId !== "inst-dmc") {
+      const joining = Boolean(input.acceptInvite);
       return upsertDirectoryUser({
         name,
         email,
-        role: "admin",
+        role: joining ? roleForNewSession(email, [], input.role) : "admin",
         entraOid: input.entraOid,
         notifyEmail: input.notifyEmail ?? true,
         signInAllowed: true,
@@ -2359,6 +2364,42 @@ export const useAppStore = create<AppState>((set, get) => ({
         signInAllowed: true,
         instanceId: existingAccount.instanceId,
       });
+    }
+    if (input.acceptInvite && !isSuperAdminEmail(email)) {
+      const user = upsertDirectoryUser({
+        name,
+        email,
+        role,
+        companyId: input.companyId,
+        entraOid: input.entraOid,
+        notifyEmail,
+        signInAllowed: true,
+      });
+      if (!alreadyOnTeam) {
+        const [firstName, ...rest] = name.split(" ");
+        set((s) => ({
+          team: [
+            ...s.team,
+            {
+              id: uid("tm"),
+              name,
+              firstName,
+              lastName: rest.join(" "),
+              title: "Team member",
+              email,
+              role,
+              initials: user.initials,
+              active: true,
+              billRate: 0,
+              costRate: 0,
+              username: email.split("@")[0],
+              invitedAt: displayNow(),
+            },
+          ],
+        }));
+        persistTeam(get().team);
+      }
+      return user;
     }
     if (!isSuperAdminEmail(email) && !alreadyOnTeam) {
       return upsertDirectoryUser({

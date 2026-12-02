@@ -19,14 +19,16 @@ export default function InvitePage() {
   const firstName = params.get("first") ?? "";
   const lastName = params.get("last") ?? "";
   const role = asRole(params.get("role"));
+  const instanceId = params.get("instance") ?? "";
+  const firm = params.get("firm") ?? "";
   const name = [firstName, lastName].filter(Boolean).join(" ");
-  const signupHref = inviteSignupHref({ email, firstName, lastName, origin: "" }) || "/signup/?invite=1";
+  const signupHref = inviteSignupHref({ email, firstName, lastName, instanceId, firm, origin: "" }) || "/signup/?invite=1";
   const loginHref = email ? inviteLoginHref(email, "") : "/login/";
 
   return (
     <AuthCard
       title={name ? `${name}, you are invited` : "You are invited to Uhuru"}
-      subtitle="Open the workspace with the email from your invitation. Create an account first if you have not signed in before, then return with Microsoft Entra ID."
+      subtitle="Use the invited email to create your account or sign in. Gmail addresses continue here."
     >
       <ol className="invite-steps">
         <li>
@@ -35,7 +37,7 @@ export default function InvitePage() {
         </li>
         <li>
           <strong>Sign in</strong>
-          <span>Microsoft Entra ID verifies that same address. Only an invited email can enter.</span>
+          <span>Gmail addresses sign in here. Other work accounts sign in with Microsoft.</span>
         </li>
         <li>
           <strong>Open the tool</strong>

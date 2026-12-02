@@ -6,6 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { Field, TextInput } from "@/components/ui";
 import { entraConfigured, startEntraSignIn } from "@/lib/entra";
+import { isGmailAddress } from "@/lib/gmail-account";
 import {
   INCLUDED_SEATS,
   SEAT_PRICE,
@@ -61,7 +62,7 @@ function StartWorkspace() {
     const next = offer();
     if (!next) return;
     saveInstanceOffer(next);
-    if (!entraConfigured()) {
+    if (!entraConfigured() || isGmailAddress(next.email)) {
       const instance = instanceFromOffer(next, next.email);
       storeCustomerWorkspace(instance);
       bindWorkspaceOwner(instance.id);

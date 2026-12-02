@@ -19,6 +19,16 @@ assert.ok(signup.includes("/signup/?"));
 assert.ok(signup.includes("email=jordan.lee%40dillonmorgan.com"));
 assert.ok(signup.includes("invite=1"));
 assert.ok(signup.includes("first=Jordan"));
+assert.equal(signup.includes("instance="), false);
+
+const customerSignup = inviteSignupHref({
+  email: "ada@gmail.com",
+  instanceId: "inst-acme",
+  firm: "Acme",
+  origin: "https://uhuruppm.com",
+});
+assert.ok(customerSignup.includes("instance=inst-acme"));
+assert.ok(customerSignup.includes("firm=Acme"));
 
 const login = inviteLoginHref("jordan.lee@dillonmorgan.com", "https://dmc-pmo.vercel.app");
 assert.equal(login, "https://dmc-pmo.vercel.app/login/?email=jordan.lee%40dillonmorgan.com");
@@ -47,6 +57,7 @@ assert.match(body, /A\. Chen invited you to Uhuru as Staff/);
 assert.match(body, /Accept the invite and create your account/);
 assert.match(body, /Sign in: https:\/\/dmc-pmo\.vercel\.app\/login\//);
 assert.match(body, /Open Uhuru: https:\/\/dmc-pmo\.vercel\.app\//);
+assert.match(body, /Gmail addresses can accept this invite/);
 assert.doesNotMatch(body, /[\u2013\u2014]/);
 
 console.log("user-invite.verify ok");
