@@ -609,7 +609,7 @@ type AppState = {
     subject: string,
     body: string,
     status?: EmailOutboxItem["status"],
-    extras?: { cc?: string; attachments?: import("./deliver-mail").MailAttachment[] },
+    extras?: { cc?: string; attachments?: import("./deliver-mail").MailAttachment[]; fromName?: string; fromEmail?: string },
   ) => string;
   addEmailDomain: (input: { domain: string; fromName: string; fromEmail: string }) => string | undefined;
   removeEmailDomain: (id: string) => void;
@@ -4105,6 +4105,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   queueEmail: (to, subject, body, status, extras) => {
     const id = uid("e");
     const sender = get().emailDomains.find((row) => row.primary);
+    const fromName = extras?.fromName?.trim() || sender?.fromName;
+    const fromEmail = extras?.fromEmail?.trim() || sender?.fromEmail;
     const draft = status === "Queued";
     set((s) => ({
       emailOutbox: [
@@ -4131,8 +4133,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       to,
       subject,
       body,
-      fromName: sender?.fromName,
-      fromEmail: sender?.fromEmail,
+      fromName,
+      fromEmail,
       cc: extras?.cc,
       attachments: extras?.attachments,
     }).then((result) => {
