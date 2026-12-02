@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { canEnterWorkspace, isSuperAdminEmail } from "@/lib/access";
 import { claimsFromAccount, completeEntraRedirect, entraConfigured, pathAfterSignIn, takeAfterAuthPath } from "@/lib/entra";
-import { bindWorkspaceOwner, clearInstanceOffer, instanceFromOffer, readInstanceOffer, storeCustomerWorkspace } from "@/lib/instances";
-import { takePendingSignup } from "@/lib/directory";
+import { bindWorkspaceOwner, clearInstanceOffer, instanceFromOffer, readInstanceOffer, rememberActiveInstance, storeCustomerWorkspace, workspaceOfferAction, WORKSPACE_OWNER_KEY } from "@/lib/instances";
+import { findAccountByEmail, takePendingSignup } from "@/lib/directory";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 import { extractWorkspace } from "@/lib/workspace-snapshot";
@@ -70,10 +70,44 @@ export default function AuthCallbackPage() {
           return;
         }
         const offer = readInstanceOffer();
-        const offerName = pending && pending.email.toLowerCase() === email
-          ? `${pending.firstName} ${pending.lastName}`.trim()
-          : claims.name;
-        if (offer && (!offer.email || offer.email === email)) {
+        const existing = findAccountByEmail(email);
+        const alreadyInInstance = Boolean(
+          existing?.instanceId && existing.instanceId !== "inst-dmc" && existing.signInAllowed !== false,
+        );
+        const offerAction = workspaceOfferAction(email, offer, alreadyInInstance);
+        if (offerAction === "ignore") {
+          clearInstanceOffer();
+          if (isSuperAdminEmail(email)) {
+            rememberActiveInstance(null);
+            window.sessionStorage.removeItem(WORKSPACE_OWNER_KEY);
+          }
+        }
+        if (offerAction === "ignore" && alreadyInInstance && existing?.instanceId) {
+          rememberActiveInstance({
+            id: existing.instanceId,
+            name: existing.name || email,
+            owner: existing.name || email,
+            adminEmail: email,
+            packs: ["project_management", "project_delivery"],
+            status: "Active",
+          });
+          bindWorkspaceOwner(existing.instanceId);
+          const user = registerRef.current({
+            name: existing.name || claims.name || email,
+            email,
+            role: existing.role || "admin",
+            entraOid: claims.oid,
+            notifyEmail: true,
+            instanceId: existing.instanceId,
+          });
+          window.localStorage.setItem("dmc-pmo-user", user.id);
+          window.location.replace("/app/home/");
+          return;
+        }
+        if (offerAction === "accept" && offer) {
+          const offerName = pending && pending.email.toLowerCase() === email
+            ? `${pending.firstName} ${pending.lastName}`.trim()
+            : claims.name;
           const instance = instanceFromOffer(offer, offerName || email);
           storeCustomerWorkspace(instance);
           bindWorkspaceOwner(instance.id);
@@ -88,13 +122,6 @@ export default function AuthCallbackPage() {
           window.localStorage.setItem("dmc-pmo-user", user.id);
           clearInstanceOffer();
           window.location.replace("/app/home/");
-          return;
-        }
-        if (offer && offer.email && offer.email !== email) {
-          if (active) {
-            setFailed(true);
-            setMessage("Sign in with the invited email address for this workspace.");
-          }
           return;
         }
         if (pending?.email && pending.email.toLowerCase() !== email && !isSuperAdminEmail(email)) {
@@ -133,10 +160,15 @@ export default function AuthCallbackPage() {
         if (!canEnterWorkspace(user, useAppStore.getState().team)) {
           if (active) {
             setFailed(true);
-            setMessage("This workspace is for invited people. Start your own empty workspace, or ask a Super Admin to invite you.");
+            setMessage(
+              offerAction === "mismatch"
+                ? "Sign in with the invited email address for this workspace."
+                : "This workspace is for invited people. Start your own workspace, or ask a Super Admin to invite you.",
+            );
           }
           return;
         }
+        clearInstanceOffer();
         sessionRef.current(user);
         window.location.replace(pathAfterSignIn(user.role, takeAfterAuthPath()));
       } catch (err) {

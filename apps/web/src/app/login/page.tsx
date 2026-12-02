@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthCard, EntraSetupNote } from "@/components/auth/AuthCard";
 import { Field, TextInput } from "@/components/ui";
 import { isSuperAdminEmail } from "@/lib/access";
 import { findAccountByEmail } from "@/lib/directory";
 import { entraConfigured, startEntraSignIn } from "@/lib/entra";
+import { clearInstanceOffer } from "@/lib/instances";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -19,8 +20,13 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const configured = entraConfigured();
 
+  useEffect(() => {
+    clearInstanceOffer();
+  }, []);
+
   async function signInWithMicrosoft() {
     setError("");
+    clearInstanceOffer();
     setBusy(true);
     try {
       await startEntraSignIn({ email: email.trim() || undefined });

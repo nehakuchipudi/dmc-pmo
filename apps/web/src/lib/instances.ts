@@ -1,3 +1,4 @@
+import { isSuperAdminEmail } from "./access";
 import { emptyWorkspaceData, type WorkspaceSnapshot } from "./workspace-snapshot";
 import type { WorkspaceInstance } from "./service-ops";
 
@@ -138,6 +139,17 @@ export function readInstanceOffer(): InstanceOffer | null {
 export function clearInstanceOffer() {
   if (typeof window === "undefined") return;
   window.sessionStorage.removeItem(INSTANCE_OFFER_KEY);
+}
+
+export function workspaceOfferAction(
+  email: string,
+  offer: InstanceOffer | null,
+  alreadyInInstance: boolean,
+): "ignore" | "accept" | "mismatch" {
+  if (!offer || isSuperAdminEmail(email) || alreadyInInstance) return "ignore";
+  const invited = offer.email.trim().toLowerCase();
+  if (!invited || invited === email.trim().toLowerCase()) return "accept";
+  return "mismatch";
 }
 
 export function offerSearch(offer: InstanceOffer) {

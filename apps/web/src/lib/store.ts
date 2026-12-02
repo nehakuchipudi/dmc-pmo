@@ -2341,8 +2341,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     const role = roleForNewSession(email, get().team, input.role);
     const notifyEmail = input.notifyEmail ?? true;
-    const isNew = !findAccountByEmail(email);
+    const existingAccount = findAccountByEmail(email);
+    const isNew = !existingAccount;
     const alreadyOnTeam = get().team.some((m) => m.email.toLowerCase() === email && m.active !== false);
+    if (
+      existingAccount?.instanceId &&
+      existingAccount.instanceId !== "inst-dmc" &&
+      existingAccount.signInAllowed !== false &&
+      !input.instanceId
+    ) {
+      return upsertDirectoryUser({
+        name,
+        email,
+        role: existingAccount.role || "admin",
+        entraOid: input.entraOid,
+        notifyEmail,
+        signInAllowed: true,
+        instanceId: existingAccount.instanceId,
+      });
+    }
     if (!isSuperAdminEmail(email) && !alreadyOnTeam) {
       return upsertDirectoryUser({
         name,

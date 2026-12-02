@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-project";
-import { customerWorkspaceSnapshot, instanceFromOffer, isDmcInstance, monthlyPrice, offerFromSearch, offerSearch } from "./instances";
+import { customerWorkspaceSnapshot, instanceFromOffer, isDmcInstance, monthlyPrice, offerFromSearch, offerSearch, workspaceOfferAction } from "./instances";
 import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
 import { mergeWorkspace } from "./workspace-snapshot";
 
+const sampleOffer = { token: "abc", firm: "Acme", email: "owner@acme.example", seats: 5, plan: "trial" as const };
+assert.equal(workspaceOfferAction("aishwarya.phalak@dillonmorgan.com", sampleOffer, false), "ignore");
+assert.equal(workspaceOfferAction("owner@acme.example", sampleOffer, true), "ignore");
+assert.equal(workspaceOfferAction("owner@acme.example", sampleOffer, false), "accept");
+assert.equal(workspaceOfferAction("other@acme.example", sampleOffer, false), "mismatch");
+assert.equal(workspaceOfferAction("owner@acme.example", null, false), "ignore");
 assert.equal(isDmcInstance("default"), true);
 assert.equal(isDmcInstance("inst-dmc"), true);
 assert.equal(isDmcInstance("inst-acme"), false);
