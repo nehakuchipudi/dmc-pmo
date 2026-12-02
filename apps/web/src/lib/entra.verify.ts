@@ -37,7 +37,7 @@ assert.equal(pathAfterSignIn("pm", "/app/settings/?section=email"), "/app/settin
 const root = dirname(fileURLToPath(import.meta.url));
 const entraSource = readFileSync(join(root, "entra.ts"), "utf8");
 const callbackSource = readFileSync(join(root, "../app/auth/callback/page.tsx"), "utf8");
-assert.match(entraSource, /navigateToLoginRequestUrl: false/);
+assert.match(entraSource, /handleRedirectPromise\(\{ navigateToLoginRequestUrl: false \}\)/);
 assert.doesNotMatch(entraSource, /redirectStartPage/);
 assert.match(callbackSource, /window\.location\.replace/);
 assert.doesNotMatch(callbackSource, /router\.replace/);

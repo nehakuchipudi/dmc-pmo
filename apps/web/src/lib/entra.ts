@@ -45,7 +45,7 @@ export function entraRedirectUri() {
 type TokenRequest = { scopes: string[]; account?: AccountInfo; prompt?: string };
 type MsalInstance = {
   initialize: () => Promise<void>;
-  handleRedirectPromise: () => Promise<AuthenticationResult | null>;
+  handleRedirectPromise: (options?: { navigateToLoginRequestUrl?: boolean }) => Promise<AuthenticationResult | null>;
   loginRedirect: (request: RedirectRequest) => Promise<void>;
   logoutRedirect: (request?: { postLogoutRedirectUri?: string }) => Promise<void>;
   getAllAccounts: () => AccountInfo[];
@@ -112,7 +112,6 @@ export async function getMsal(): Promise<MsalInstance | null> {
         authority: entraAuthority(),
         redirectUri: entraRedirectUri(),
         postLogoutRedirectUri: `${window.location.origin}/login/`,
-        navigateToLoginRequestUrl: false,
       },
       cache: {
         cacheLocation: "localStorage",
@@ -125,7 +124,7 @@ export async function getMsal(): Promise<MsalInstance | null> {
       try {
         await app.initialize();
         const result = await withTimeout(
-          app.handleRedirectPromise(),
+          app.handleRedirectPromise({ navigateToLoginRequestUrl: false }),
           REDIRECT_TIMEOUT_MS,
           "Microsoft sign-in did not finish. Try again.",
         );
