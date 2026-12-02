@@ -48,7 +48,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Sign in to Uhuru"
-      subtitle="Sign in with Microsoft Entra ID. Leave the email blank to choose your Microsoft account."
+      subtitle="Use your work email to open your workspace."
     >
       <form
         className="space-y-3"
@@ -63,7 +63,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@dillonmorgan.com"
+            placeholder="you@company.com"
             autoComplete="email"
             required={!configured}
           />
@@ -74,11 +74,11 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        New firm?{" "}
+        Need a workspace?{" "}
         <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
-          Start a workspace
+          Choose a plan
         </Link>
-        . Choose a plan, then open an empty workspace for your firm.
+        .
       </p>
       {!configured ? <EntraSetupNote /> : null}
     </AuthCard>
