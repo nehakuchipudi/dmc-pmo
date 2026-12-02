@@ -62,6 +62,7 @@ export function upsertDirectoryUser(input: {
   entraOid?: string;
   notifyEmail?: boolean;
   signInAllowed?: boolean;
+  instanceId?: string;
 }): User {
   const existing = input.entraOid
     ? findAccountByOid(input.entraOid) ?? findAccountByEmail(input.email)
@@ -76,6 +77,7 @@ export function upsertDirectoryUser(input: {
     companyId: input.companyId ?? existing?.companyId,
     entraOid: input.entraOid ?? existing?.entraOid,
     notifyEmail: input.notifyEmail ?? existing?.notifyEmail ?? true,
+    instanceId: input.instanceId ?? existing?.instanceId,
     avatarUrl: undefined,
   };
   const others = readDirectory().filter((u) => u.id !== next.id);

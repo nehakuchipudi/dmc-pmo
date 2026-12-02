@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { loadAzureRuntimeConfig } from "@/lib/azure-config";
 import { startWorkspaceSync } from "@/lib/workspace-sync";
@@ -36,10 +37,13 @@ export function AzureRuntime({ children }: { children: ReactNode }) {
 
 function AzureWorkspaceBridge() {
   const pushToast = useAppStore((s) => s.pushToast);
+  const pathname = usePathname();
+  const workspacePath = pathname.startsWith("/app") || pathname.startsWith("/portal");
 
   useEffect(() => {
+    if (!workspacePath) return;
     return startWorkspaceSync((message) => pushToast(message, "info"));
-  }, [pushToast]);
+  }, [pushToast, workspacePath]);
 
   return null;
 }

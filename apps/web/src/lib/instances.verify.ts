@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-project";
+import { customerWorkspaceSnapshot, instanceFromOffer, isDmcInstance, monthlyPrice, offerFromSearch, offerSearch } from "./instances";
+import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
+import { mergeWorkspace } from "./workspace-snapshot";
+
+assert.equal(isDmcInstance("default"), true);
+assert.equal(isDmcInstance("inst-dmc"), true);
+assert.equal(isDmcInstance("inst-acme"), false);
+assert.equal(monthlyPrice(5), 149);
+assert.equal(monthlyPrice(7), 199);
+assert.equal(monthlyPrice(1), 149);
+
+const offer = offerFromSearch(new URLSearchParams(offerSearch({
+  token: "abc123",
+  firm: "Acme Public Works",
+  email: "owner@acme.example",
+  seats: 6,
+  plan: "trial",
+  instanceId: "inst-acme",
+}).split("?")[1]));
+assert.equal(offer?.firm, "Acme Public Works");
+assert.equal(offer?.instanceId, "inst-acme");
+assert.equal(offer?.seats, 6);
+
+const instance = instanceFromOffer(offer!, "Ada Admin");
+const snapshot = customerWorkspaceSnapshot(instance);
+assert.equal((snapshot.data.companies as unknown[]).length, 0);
+assert.equal((snapshot.data.projects as unknown[]).length, 0);
+assert.equal((snapshot.data.contacts as unknown[]).length, 0);
+assert.equal((snapshot.data.team as unknown[]).length, 0);
+const blob = JSON.stringify(snapshot.data);
+assert.equal(blob.includes(DMC_INTERNAL_PROJECT_ID), false);
+assert.equal(blob.includes(DMC_CONSULTING_NAME), false);
+assert.equal(blob.includes(SAN_ANGELO_PROJECT_NAME), false);
+assert.equal(instance.billing, "trial");
+assert.equal(instance.priceMonthly, 0);
+assert.equal(instanceFromOffer({ ...offer!, plan: "workspace" }, "Ada Admin").priceMonthly, 174);
+
+const merged = mergeWorkspace(
+  {
+    version: 1,
+    data: {
+      workspaceInstances: [{ id: "inst-acme", billing: "invited", name: "Acme Public Works" }],
+      projects: [],
+    },
+  },
+  {
+    version: 1,
+    data: {
+      workspaceInstances: [{ id: "inst-acme", billing: "trial", name: "Acme Public Works", seats: 8 }],
+      projects: [{ id: "p-civic", name: "Civic Center" }],
+    },
+  },
+);
+const instances = merged.data.workspaceInstances as { billing?: string; seats?: number }[];
+const projects = merged.data.projects as { name: string }[];
+assert.equal(instances[0]?.billing, "trial");
+assert.equal(instances[0]?.seats, 8);
+assert.equal(projects[0]?.name, "Civic Center");
+
+console.log("workspace instances ok");

@@ -8,6 +8,12 @@ import pg from "pg";
 const PORT = Number(process.env.PORT || 8080);
 const STATIC_DIR = resolve(process.env.STATIC_DIR || join(process.cwd(), "public"));
 const WORKSPACE_ID = "default";
+
+function snapshotId(reqUrl) {
+  const id = new URL(reqUrl, "http://localhost").searchParams.get("id") || WORKSPACE_ID;
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/i.test(id)) return null;
+  return id;
+}
 const ENTRA_CLIENT_ID = (process.env.ENTRA_CLIENT_ID || "").trim();
 const ENTRA_TENANT_ID = (process.env.ENTRA_TENANT_ID || "common").trim() || "common";
 
@@ -203,8 +209,13 @@ const server = createServer(async (req, res) => {
         json(res, 503, { error: "Azure Database is not connected.", detail: lastPoolError });
         return;
       }
+      const id = snapshotId(req.url || "/api/workspace");
+      if (!id) {
+        json(res, 400, { error: "Workspace id is not valid." });
+        return;
+      }
       const result = await db.query("SELECT payload, updated_at, updated_by FROM workspace_snapshots WHERE id = $1", [
-        WORKSPACE_ID,
+        id,
       ]);
       json(res, 200, {
         snapshot: result.rows[0]?.payload ?? null,
@@ -225,6 +236,11 @@ const server = createServer(async (req, res) => {
         json(res, 503, { error: "Azure Database is not connected.", detail: lastPoolError });
         return;
       }
+      const id = snapshotId(req.url || "/api/workspace");
+      if (!id) {
+        json(res, 400, { error: "Workspace id is not valid." });
+        return;
+      }
       const raw = await readBody(req);
       const body = raw ? JSON.parse(raw) : {};
       const snapshot = body.snapshot ?? body;
@@ -236,7 +252,7 @@ const server = createServer(async (req, res) => {
         `INSERT INTO workspace_snapshots (id, payload, updated_at, updated_by)
          VALUES ($1, $2::jsonb, now(), $3)
          ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now(), updated_by = EXCLUDED.updated_by`,
-        [WORKSPACE_ID, JSON.stringify(snapshot), auth.email || auth.oid || "unknown"],
+        [id, JSON.stringify(snapshot), auth.email || auth.oid || "unknown"],
       );
       json(res, 200, { ok: true });
       return;

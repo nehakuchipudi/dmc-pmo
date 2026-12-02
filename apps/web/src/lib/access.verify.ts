@@ -37,6 +37,21 @@ assert.equal(
     { id: "u-new", name: "New Person", initials: "NP", role: "staff", email: "new.person@dillonmorgan.com", signInAllowed: true },
     roster,
   ),
+  false,
+);
+assert.equal(
+  canEnterWorkspace(
+    {
+      id: "u-acme",
+      name: "Acme Admin",
+      initials: "AA",
+      role: "admin",
+      email: "owner@acme.example",
+      signInAllowed: true,
+      instanceId: "inst-acme",
+    },
+    roster,
+  ),
   true,
 );
 

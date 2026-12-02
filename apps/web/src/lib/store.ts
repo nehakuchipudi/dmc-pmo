@@ -28,7 +28,7 @@ import {
   uid,
   users,
 } from "./seed";
-import { roleForNewSession } from "./access";
+import { isSuperAdminEmail, roleForNewSession } from "./access";
 import { allAccounts, findAccount, findAccountByEmail, readAccountExtras, upsertDirectoryUser, writeAccountExtras } from "./directory";
 import { applyTeamRole, bindRoleGrants, bindUserGrants, can, defaultRoleGrants, isAssignedName, roleGrantList, withRoleGrant, withUserGrant, withoutUserGrants, type Capability, type EditableRole, type RoleGrants, type UserGrants } from "./rbac";
 import { makeActivity } from "./activity";
@@ -450,6 +450,7 @@ type AppState = {
     companyId?: string;
     entraOid?: string;
     notifyEmail?: boolean;
+    instanceId?: string;
   }) => User;
   updateTeamMember: (id: string, patch: Partial<TeamMember>) => void;
   setTeamMemberActive: (id: string, active: boolean) => void;
@@ -2258,6 +2259,18 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   addTeamMember: (input) => {
     if (currentUser() && !requireCap(get, "manage_users")) return "";
+    if (typeof window !== "undefined") {
+      const active = window.localStorage.getItem("dmc-pmo-active-instance");
+      if (active && active !== "inst-dmc") {
+        const inst = get().workspaceInstances.find((row) => row.id === active) ?? get().workspaceInstances[0];
+        const limit = inst?.seats ?? 5;
+        const used = get().team.filter((row) => row.active !== false).length;
+        if (used >= limit) {
+          get().pushToast(`This workspace includes ${limit} seats. Add seats before inviting another person.`, "danger");
+          return "";
+        }
+      }
+    }
     const id = uid("tm");
     const sendInvite = input.sendInvite === true;
     const member: TeamMember = {
@@ -2315,9 +2328,31 @@ export const useAppStore = create<AppState>((set, get) => ({
   registerAccount: (input) => {
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim() || email;
+    if (input.instanceId && input.instanceId !== "inst-dmc") {
+      return upsertDirectoryUser({
+        name,
+        email,
+        role: "admin",
+        entraOid: input.entraOid,
+        notifyEmail: input.notifyEmail ?? true,
+        signInAllowed: true,
+        instanceId: input.instanceId,
+      });
+    }
     const role = roleForNewSession(email, get().team, input.role);
     const notifyEmail = input.notifyEmail ?? true;
     const isNew = !findAccountByEmail(email);
+    const alreadyOnTeam = get().team.some((m) => m.email.toLowerCase() === email && m.active !== false);
+    if (!isSuperAdminEmail(email) && !alreadyOnTeam) {
+      return upsertDirectoryUser({
+        name,
+        email,
+        role: "staff",
+        entraOid: input.entraOid,
+        notifyEmail,
+        signInAllowed: false,
+      });
+    }
     const user = upsertDirectoryUser({
       name,
       email,
@@ -2327,7 +2362,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       notifyEmail,
       signInAllowed: true,
     });
-    const alreadyOnTeam = get().team.some((m) => m.email.toLowerCase() === email);
     if (role !== "client" && !alreadyOnTeam) {
       const [firstName, ...rest] = name.split(" ");
       get().addTeamMember({

@@ -229,7 +229,13 @@ export function mergeWorkspace(local: WorkspaceSnapshot, remote: WorkspaceSnapsh
     const left = local.data[key];
     const right = remote.data[key];
     if (isRecordArray(left) || isRecordArray(right)) {
-      data[key] = mergeById(isRecordArray(right) ? right : [], isRecordArray(left) ? left : []);
+      const remoteRows = isRecordArray(right) ? right : [];
+      const localRows = isRecordArray(left) ? left : [];
+      const localIsInvite = key === "workspaceInstances" && localRows.every((row) => {
+        const billing = "billing" in row ? row.billing : undefined;
+        return billing === "invited" || billing == null;
+      });
+      data[key] = mergeById(localIsInvite ? localRows : remoteRows, localIsInvite ? remoteRows : localRows);
       continue;
     }
     if (Array.isArray(left) && Array.isArray(right)) {
@@ -246,7 +252,9 @@ export function mergeWorkspace(local: WorkspaceSnapshot, remote: WorkspaceSnapsh
 export function readLocalWorkspace(): WorkspaceSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(LOCAL_WORKSPACE_KEY);
+    const owner = window.sessionStorage.getItem("dmc-pmo-workspace-owner") || window.localStorage.getItem("dmc-pmo-active-instance") || "";
+    const key = owner && owner !== "inst-dmc" ? `${LOCAL_WORKSPACE_KEY}:${owner}` : LOCAL_WORKSPACE_KEY;
+    const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WorkspaceSnapshot;
     if (parsed?.version === 1 && parsed.data && typeof parsed.data === "object") return parsed;
@@ -259,7 +267,9 @@ export function readLocalWorkspace(): WorkspaceSnapshot | null {
 export function writeLocalWorkspace(snapshot: WorkspaceSnapshot) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(LOCAL_WORKSPACE_KEY, JSON.stringify(snapshot));
+    const owner = window.sessionStorage.getItem("dmc-pmo-workspace-owner") || window.localStorage.getItem("dmc-pmo-active-instance") || "";
+    const key = owner && owner !== "inst-dmc" ? `${LOCAL_WORKSPACE_KEY}:${owner}` : LOCAL_WORKSPACE_KEY;
+    window.localStorage.setItem(key, JSON.stringify(snapshot));
   } catch {
     // Quota or private mode. Azure remains the remote copy.
   }

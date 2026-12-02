@@ -63,7 +63,11 @@ export default function SignupPage() {
   return (
     <AuthCard
       title={invited ? "Accept your Uhuru invite" : "Create your account"}
-      subtitle="Use the email address you already work from. Microsoft Entra ID verifies it, then we create your workspace account."
+      subtitle={
+        invited
+          ? "Use the invited email address. Microsoft Entra ID verifies it, then we open your Dillon Morgan account."
+          : "This page is for people invited into Dillon Morgan. Other firms start a separate empty workspace."
+      }
     >
       <form className="space-y-3" onSubmit={onSubmit}>
         <div className="auth-name-grid">
@@ -98,6 +102,12 @@ export default function SignupPage() {
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
+        Starting a firm of your own?{" "}
+        <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
+          Choose a plan
+        </Link>
+      </p>
+      <p className="mt-2 text-sm text-[var(--color-muted)]">
         Already have an account?{" "}
         <Link
           href={email.trim() ? `/login/?email=${encodeURIComponent(email.trim())}` : "/login"}

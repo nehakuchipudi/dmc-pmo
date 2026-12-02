@@ -74,14 +74,11 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="mt-4 text-sm text-[var(--color-muted)]">
-        New here?{" "}
-        <Link
-          href={email.trim() ? `/signup/?email=${encodeURIComponent(email.trim())}` : "/signup"}
-          className="font-semibold text-[var(--color-navy)]"
-        >
-          Create an account
+        New firm?{" "}
+        <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
+          Start a workspace
         </Link>
-        . Microsoft verifies the email, then opens the workspace.
+        . Choose a plan, then open an empty workspace for your firm.
       </p>
       {!configured ? <EntraSetupNote /> : null}
     </AuthCard>
