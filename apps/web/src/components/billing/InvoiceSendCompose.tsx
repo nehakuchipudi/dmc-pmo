@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { MailAttachmentCopies } from "@/components/billing/MailAttachmentCopies";
-import { Field, TextInput, TextSelect, TextTextarea } from "@/components/ui";
+import { Field, TextInput, TextTextarea } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { invoiceSendDraft } from "@/lib/invoice";
 import { mailAttachmentsForInvoice } from "@/lib/pdf";
@@ -31,7 +31,6 @@ export function InvoiceSendCompose({
   const queueEmail = useAppStore((s) => s.queueEmail);
   const sendInvoice = useAppStore((s) => s.sendInvoice);
   const pushToast = useAppStore((s) => s.pushToast);
-  const [contactId, setContactId] = useState("");
   const [to, setTo] = useState("");
   const [cc, setCc] = useState("");
   const [subject, setSubject] = useState("");
@@ -50,17 +49,21 @@ export function InvoiceSendCompose({
     [contacts, record?.companyId],
   );
   const sender = emailDomains.find((row) => row.primary);
+  const recipient = useMemo(() => {
+    const address = parseMailAddresses(to)[0]?.toLowerCase();
+    if (!address) return undefined;
+    return companyContacts.find((row) => row.email.toLowerCase() === address);
+  }, [companyContacts, to]);
   const generated = useMemo(() => {
     if (!record) return { subject: "", body: "" };
-    const contact = companyContacts.find((row) => row.id === contactId);
     return invoiceSendDraft({
       invoice: record,
       project,
       company,
-      contact,
+      contact: recipient,
       sender: { name: user?.name || record.owner || "Dillon Morgan Consulting" },
     });
-  }, [record, project, company, companyContacts, contactId, user?.name]);
+  }, [record, project, company, recipient, user?.name]);
   const hasDeliverables = Boolean(record?.attachDeliverables !== false && record?.deliverableDocs?.length);
 
   useEffect(() => {
@@ -69,7 +72,6 @@ export function InvoiceSendCompose({
       companyContacts.find((row) => row.id === record.billToContactId) ??
       companyContacts.find((row) => row.email) ??
       companyContacts[0];
-    setContactId(preferred?.id ?? "");
     setTo(preferred?.email || company?.email || "");
     setCc("");
     setSubjectDirty(false);
@@ -107,17 +109,11 @@ export function InvoiceSendCompose({
     };
   }, [open, record?.id, company?.address, record?.attachDeliverables, record?.deliverableDocs]);
 
-  function applyContact(id: string) {
-    setContactId(id);
-    const contact = companyContacts.find((row) => row.id === id);
-    if (contact?.email) setTo(contact.email);
-  }
-
   async function send() {
     if (!record || busy) return;
     const recipients = parseMailAddresses(to);
     if (!recipients.length) {
-      pushToast("Add an email address for where to send this invoice.", "danger");
+      pushToast("Add the email address for this invoice.", "danger");
       return;
     }
     setBusy(true);
@@ -162,8 +158,8 @@ export function InvoiceSendCompose({
           }}
         >
           <p className="invoice-empty-note">
-            Choose whom to send this invoice to and where it should arrive. The draft updates from the project, and the
-            PDF{hasDeliverables ? " plus deliverable proof" : ""} is attached. Click a file name to download a copy.
+            Add the email address of the person who should receive this invoice. The draft updates from the project, and
+            the PDF{hasDeliverables ? " plus deliverable proof" : ""} is attached. Click a file name to download a copy.
           </p>
           <Field label="From">
             <TextInput
@@ -171,28 +167,17 @@ export function InvoiceSendCompose({
               readOnly
             />
           </Field>
-          <div className="invoice-send-grid">
-            <Field label="Whom to send">
-              <TextSelect value={contactId} onChange={(event) => applyContact(event.target.value)}>
-                <option value="">{company?.name ?? "Company"}</option>
-                {companyContacts.map((contact) => (
-                  <option key={contact.id} value={contact.id}>
-                    {contact.name}
-                    {contact.title ? ` (${contact.title})` : ""}
-                  </option>
-                ))}
-              </TextSelect>
-            </Field>
-            <Field label="Where to send">
-              <TextInput
-                type="email"
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-                placeholder="client@example.com"
-                required
-              />
-            </Field>
-          </div>
+          <Field label="Email address">
+            <TextInput
+              type="text"
+              inputMode="email"
+              autoComplete="email"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+              placeholder="name@company.com"
+              required
+            />
+          </Field>
           <Field label="CC">
             <TextInput
               value={cc}

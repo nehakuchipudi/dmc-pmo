@@ -179,7 +179,8 @@ assert.match(readFileSync(join(root, "../components/billing/InvoiceDeliverablePi
 assert.match(readFileSync(join(root, "../components/billing/InvoiceDeliverablePicker.tsx"), "utf8"), /type="button"/);
 assert.match(readFileSync(join(root, "../components/billing/InvoiceDeliverablePicker.tsx"), "utf8"), /Upload deliverable/);
 assert.doesNotMatch(readFileSync(join(root, "../components/billing/InvoiceDeliverablePicker.tsx"), "utf8"), /<label className="invoice-deliverable-upload">/);
-assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /Where to send/);
+assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /Email address/);
+assert.doesNotMatch(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /Whom to send|Where to send/);
 assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /Refresh from project/);
 assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /invoice-send-backdrop/);
 assert.match(readFileSync(join(root, "../components/billing/InvoiceSendCompose.tsx"), "utf8"), /MailAttachmentCopies/);
