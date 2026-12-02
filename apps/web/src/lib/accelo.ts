@@ -327,10 +327,25 @@ function customField(fields: Company["customFields"], label: string, value?: str
   return next;
 }
 
+const PLACEHOLDER_COMPANY_NAME = /^(accelo( company)?|untitled company)$/i;
+
+export function realCompanyName(name?: string) {
+  const text = (name || "").trim();
+  if (!text || PLACEHOLDER_COMPANY_NAME.test(text)) return "";
+  return text;
+}
+
 function ensureCompany(companies: Company[], id: string, name?: string) {
   if (!id) return companies;
-  if (companies.some((company) => company.id === id)) return companies;
-  return [companyStub(id, name || "Untitled company"), ...companies];
+  const incoming = realCompanyName(name);
+  const existing = companies.find((company) => company.id === id);
+  if (!existing) return [companyStub(id, incoming || "Untitled company"), ...companies];
+  if (!incoming || realCompanyName(existing.name)) return companies;
+  return companies.map((company) => (company.id === id ? { ...company, name: incoming, initials: initialsFromName(incoming) } : company));
+}
+
+function labelFromCompany(companyName: string | undefined, fallback?: string) {
+  return realCompanyName(companyName) || realCompanyName(fallback) || "";
 }
 
 function commentNote(id: string, author: string | undefined, body: string | undefined, notes: ProjectNote[]) {
@@ -401,12 +416,13 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
     companies = upsert(
       companies,
       batch.companies.filter((row) => row.name.trim()).map((row) => {
-        const prior = companies.find((company) => company.id === row.id) || companyStub(row.id, row.name);
+        const prior = companies.find((company) => company.id === row.id) || companyStub(row.id, realCompanyName(row.name) || "Untitled company");
+        const name = realCompanyName(row.name) || realCompanyName(prior.name) || prior.name || "Untitled company";
         return {
         ...prior,
         id: row.id,
-        name: row.name.trim(),
-        initials: initialsFromName(row.name),
+        name,
+        initials: initialsFromName(name),
         status: row.status,
         website: row.website || "",
         phone: row.phone || "",
@@ -463,7 +479,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
           salutation: row.salutation || prior?.salutation,
           initials: initialsFromName(row.name),
           companyId: company?.id || prior?.companyId || "",
-          companyName: company?.name || prior?.companyName || "",
+          companyName: labelFromCompany(company?.name, prior?.companyName),
           title: prior?.title || "",
           email: row.email || prior?.email || "",
           phone: row.phone || prior?.phone,
@@ -487,7 +503,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
       return {
         ...contact,
         companyId: company?.id || contact.companyId,
-        companyName: company?.name || contact.companyName,
+        companyName: labelFromCompany(company?.name, contact.companyName),
         email: preferred.email || contact.email,
         phone: preferred.phone || contact.phone,
         mobile: preferred.mobile || contact.mobile,
@@ -507,13 +523,12 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
       batch.jobs.filter((row) => row.name.trim()).map((row) => {
         const company = companies.find((item) => item.id === row.companyId) || companies.find((item) => item.name.toLowerCase() === (row.companyName || "").toLowerCase());
         const prior = projects.find((item) => item.id === row.id);
-        const storedCompany = company?.name && company.name !== "Accelo" && company.name !== "Untitled company" ? company.name : "";
         const next: Project = {
           id: row.id,
           number: row.number ?? prior?.number,
           name: row.name.trim(),
           companyId: company?.id || prior?.companyId || "",
-          companyName: storedCompany || row.companyName || (prior?.companyName && prior.companyName !== "Accelo" ? prior.companyName : "") || "",
+          companyName: labelFromCompany(company?.name, row.companyName) || realCompanyName(prior?.companyName) || "",
           manager: row.manager ?? prior?.manager ?? "",
           progress: row.progress ?? prior?.progress ?? 0,
           status: row.status,
@@ -572,7 +587,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
           id: row.id,
           number: row.number,
           companyId: company?.id || prior?.companyId || "",
-          companyName: company?.name || row.companyName || project?.companyName || prior?.companyName || "",
+          companyName: labelFromCompany(company?.name, row.companyName) || realCompanyName(project?.companyName) || realCompanyName(prior?.companyName) || "",
           projectId: row.projectId || prior?.projectId || "",
           amount: row.amount,
           terms: "Imported",
@@ -814,7 +829,7 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
           number: row.number,
           subject: row.subject,
           companyId: company?.id || "",
-          companyName: company?.name || row.companyName || "",
+          companyName: labelFromCompany(company?.name, row.companyName),
           projectId: row.projectId,
           priority: row.priority,
           assignee: row.assignee || "Unassigned",
@@ -850,7 +865,61 @@ export function applyAcceloBatch(state: AcceloWorkspace, batch: AcceloBatch): Ac
   }
 
   projects = fillAcceloBudgets(projects, milestones, invoices);
-  return { companies, contacts, projects, invoices, tickets, timeEntries, team, milestones, tasks, allocations, expenses, activities, companyAssets };
+  const healed = healCompanyNames({ companies, contacts, projects, invoices, tickets });
+  return { companies: healed.companies, contacts: healed.contacts, projects: healed.projects, invoices: healed.invoices, tickets: healed.tickets, timeEntries, team, milestones, tasks, allocations, expenses, activities, companyAssets };
+}
+
+export function repairPlaceholderCompanies(state: Pick<AcceloWorkspace, "companies" | "contacts" | "projects" | "invoices" | "tickets">) {
+  const healed = healCompanyNames(state);
+  if (!healed.changed) return null;
+  return {
+    companies: healed.companies,
+    contacts: healed.contacts,
+    projects: healed.projects,
+    invoices: healed.invoices,
+    tickets: healed.tickets,
+  };
+}
+
+function healCompanyNames(state: Pick<AcceloWorkspace, "companies" | "contacts" | "projects" | "invoices" | "tickets">) {
+  const learned = new Map<string, string>();
+  const remember = (id: string | undefined, name: string | undefined) => {
+    const label = realCompanyName(name);
+    if (id && label && !learned.has(id)) learned.set(id, label);
+  };
+  for (const company of state.companies) remember(company.id, company.name);
+  for (const project of state.projects) remember(project.companyId, project.companyName);
+  for (const contact of state.contacts) remember(contact.companyId, contact.companyName);
+  for (const invoice of state.invoices) remember(invoice.companyId, invoice.companyName);
+  for (const ticket of state.tickets) remember(ticket.companyId, ticket.companyName);
+
+  let changed = false;
+  const companies = state.companies.map((company) => {
+    const label = realCompanyName(company.name) || learned.get(company.id) || "";
+    const nextName = label || company.name;
+    const openProjects = company.id.startsWith("accelo-co-")
+      ? state.projects.filter((project) => project.companyId === company.id && project.status !== "Completed" && project.status !== "Cancelled").length
+      : company.openProjects;
+    const openTickets = company.id.startsWith("accelo-co-")
+      ? state.tickets.filter((ticket) => ticket.companyId === company.id && ticket.status !== "Resolved").length
+      : company.openTickets;
+    if (nextName === company.name && company.initials === initialsFromName(nextName) && openProjects === company.openProjects && openTickets === company.openTickets) return company;
+    changed = true;
+    return { ...company, name: nextName, initials: initialsFromName(nextName), openProjects, openTickets };
+  });
+  const names = new Map(companies.map((company) => [company.id, realCompanyName(company.name)]));
+  const relabel = <T extends { companyId?: string; companyName?: string }>(rows: T[]) =>
+    rows.map((row) => {
+      const label = row.companyId ? names.get(row.companyId) : "";
+      if (!label || row.companyName === label) return row;
+      changed = true;
+      return { ...row, companyName: label };
+    });
+  const contacts = relabel(state.contacts);
+  const projects = relabel(state.projects);
+  const invoices = relabel(state.invoices);
+  const tickets = relabel(state.tickets);
+  return { companies, contacts, projects, invoices, tickets, changed };
 }
 
 export async function connectAccelo(secret: string) {

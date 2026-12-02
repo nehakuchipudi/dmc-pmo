@@ -166,6 +166,32 @@ function scheduleDates(row, scheduleKey) {
   };
 }
 
+function textOf(value) {
+  if (value == null) return "";
+  if (typeof value === "string" || typeof value === "number") return String(value).trim();
+  if (typeof value === "object") return textOf(value.name || value.title || value.value);
+  return "";
+}
+
+function isPlaceholderCompanyName(name) {
+  return /^(accelo( company)?|untitled company)$/i.test(String(name || "").trim());
+}
+
+function usableCompanyName(...values) {
+  for (const value of values) {
+    const text = textOf(value);
+    if (!text || text.includes("/") || isPlaceholderCompanyName(text)) continue;
+    return text;
+  }
+  return "";
+}
+
+function breadcrumbTitle(row, table) {
+  const crumbs = Array.isArray(row?.breadcrumbs) ? row.breadcrumbs : [];
+  const hit = crumbs.find((crumb) => String(crumb?.table || crumb?.type || "").toLowerCase().includes(table));
+  return textOf(hit?.title) || textOf(hit?.name);
+}
+
 function against(row) {
   const nested = linked(row, "against");
   const rawName = typeof row?.against === "string" ? row.against : nested?.name || nested?.title || "";
@@ -254,6 +280,11 @@ function addressParts(value, id) {
   };
 }
 
+function companyNamesMissing(rows) {
+  if (!Array.isArray(rows) || !rows.length) return false;
+  return rows.every((row) => !usableCompanyName(row?.name, row?.title, row?.trading_name, row?.legal_name));
+}
+
 function mapCompany(row) {
   const id = String(row?.id || "");
   if (!id) return null;
@@ -262,7 +293,7 @@ function mapCompany(row) {
   const statusTitle = String(linked(row, "status")?.title || "").trim();
   return {
     id: `accelo-co-${id}`,
-    name: String(row.name || row.title || "Untitled company").trim(),
+    name: usableCompanyName(row?.name, row?.title, row?.trading_name, row?.legal_name) || "Untitled company",
     website: String(row.website || ""),
     phone: String(row.phone || ""),
     fax: String(row.fax || ""),
@@ -350,8 +381,9 @@ function mapJob(row) {
   if (!id) return null;
   const link = against(row);
   const company = linked(row, "company");
-  const companyRaw = company?.id || (link.type.includes("company") ? link.id : "") || (typeof row.company === "string" || typeof row.company === "number" ? row.company : "");
-  const companyName = String(company?.name || company?.title || link.name || "").trim();
+  const affiliationCompany = linked(linked(row, "affiliation"), "company");
+  const companyRaw = company?.id || affiliationCompany?.id || (link.type.includes("company") ? link.id : "") || (typeof row.company === "string" || typeof row.company === "number" ? row.company : "");
+  const companyName = usableCompanyName(company?.name, company?.title, affiliationCompany?.name, affiliationCompany?.title, breadcrumbTitle(row, "company"), link.name);
   const typeObject = linked(row, "job_type") || linked(row, "type");
   const manager = linked(row, "manager");
   const contact = contactOf(row);
@@ -380,7 +412,7 @@ function billToName(row) {
   const contact = linked(affiliation, "contact") || linked(row, "contact");
   const company = linked(affiliation, "company");
   const person = personName(contact);
-  const org = String(company?.name || company?.title || "").trim();
+  const org = usableCompanyName(company?.name, company?.title);
   return [org, person].filter(Boolean).join(" - ");
 }
 
@@ -390,6 +422,8 @@ function mapInvoice(row) {
   const link = against(row);
   const isJob = link.type.includes("job");
   const isCompany = link.type.includes("company") || (!link.type && Boolean(link.id));
+  const org = linked(linked(row, "affiliation"), "company");
+  const orgId = idOf(org?.id);
   const pretax = money(row.amount ?? row.total ?? row.total_amount);
   const tax = money(row.tax);
   const amount = Math.round((pretax + tax) * 100) / 100;
@@ -399,8 +433,8 @@ function mapInvoice(row) {
     id: `accelo-inv-${id}`,
     number: String(row.invoice_number || row.number || id),
     title: String(row.subject || row.title || `Invoice ${row.invoice_number || id}`),
-    companyId: isCompany && link.id ? `accelo-co-${link.id}` : "",
-    companyName: isCompany ? link.name : "",
+    companyId: (isCompany && link.id ? `accelo-co-${link.id}` : "") || (orgId ? `accelo-co-${orgId}` : ""),
+    companyName: usableCompanyName(isCompany ? link.name : "", org?.name, org?.title),
     projectId: isJob && link.id ? `accelo-job-${link.id}` : "",
     projectName: isJob ? link.name : "",
     amount,
@@ -652,7 +686,7 @@ function mapIssue(row) {
     number: Number(id) || 0,
     subject: String(row.subject || row.title || "Ticket"),
     companyId: !isJob && link.id ? `accelo-co-${link.id}` : "",
-    companyName: !isJob ? link.name : "",
+    companyName: !isJob ? usableCompanyName(link.name) : "",
     projectId: isJob && link.id ? `accelo-job-${link.id}` : "",
     priority,
     assignee: personName(row.assignee) || personName(row.staff) || "Unassigned",
@@ -731,6 +765,7 @@ const RESOURCE_FIELDS = {
   companies: [
     "name,website,phone,fax,standing,comments,custom_id,date_created,status(title),manager(firstname,surname),postal_address(full,street1,street2,city,zipcode,state(title),country(title))",
     "name,website,phone,fax,standing,comments",
+    "",
   ],
   staff: ["firstname,surname,email,phone,mobile,position,timezone,standing", "firstname,surname,email,position,standing"],
   contacts: ["firstname,surname,middlename,title,email,phone,mobile,comments,standing,default_affiliation,company"],
@@ -739,8 +774,8 @@ const RESOURCE_FIELDS = {
     "email,phone,mobile,position,contact,company",
   ],
   jobs: [
-    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),affiliation(position,contact(id,firstname,surname),company(id,name)),job_object_budget(charged_subtotal,service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal),job_object_schedule(date_planned_start,date_planned_due,date_user_estimated_start,date_user_estimated_due)",
-    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(),manager(),job_type(),status(),job_object_budget(charged_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
+    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(id,name),manager(),job_type(),status(),affiliation(position,contact(id,firstname,surname),company(id,name)),breadcrumbs,job_object_budget(charged_subtotal,service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal),job_object_schedule(date_planned_start,date_planned_due,date_user_estimated_start,date_user_estimated_due)",
+    "standing,custom_id,comments,date_started,date_commenced,date_due,against_type,against_id,company(id,name),manager(),job_type(),status(),job_object_budget(charged_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,service_time_subtotal_estimate,logged_subtotal)",
   ],
   milestones: [
     "title,description,standing,ordering,parent,date_started,date_due,job,manager(),status(),milestone_object_budget(service_price_subtotal,service_price_subtotal_estimate,material_price_subtotal,expense_price,charged_subtotal),milestone_object_schedule(date_planned_start,date_planned_due,date_user_estimated_start,date_user_estimated_due)",
@@ -828,14 +863,21 @@ async function acceloGet(session, resource, page, filter) {
   }
   const tries = RESOURCE_FIELDS[resource] || [""];
   let lastError = null;
+  let weak = null;
   for (const fields of tries) {
     try {
-      return await acceloGetOnce(session, resource, page, filter, fields);
+      const rows = await acceloGetOnce(session, resource, page, filter, fields);
+      if (resource === "companies" && companyNamesMissing(rows) && fields !== tries[tries.length - 1]) {
+        if (!weak) weak = rows;
+        continue;
+      }
+      return rows;
     } catch (error) {
       lastError = error;
       if (String(error?.message || "").includes("session expired")) throw error;
     }
   }
+  if (weak) return weak;
   throw lastError || new Error("Accelo could not be read.");
 }
 

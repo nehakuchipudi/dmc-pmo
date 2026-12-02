@@ -15,6 +15,7 @@ import {
 import { IfCan } from "@/components/auth/IfCan";
 import { exportCsv } from "@/lib/pdf";
 import { companyKindOf } from "@/lib/company-kinds";
+import { realCompanyName } from "@/lib/accelo";
 import { useAppStore } from "@/lib/store";
 
 const FILTERS = [
@@ -31,10 +32,14 @@ export default function CompaniesPage() {
   const [createKind, setCreateKind] = useState<CreateKind>(null);
 
   const rows = useMemo(() => {
-    if (filter === "Managed By Me") return companies.filter((c) => c.accountManager === "M. Doyle");
-    if (filter === "Recently Created") return [...companies];
-    if (filter === "Prospects") return companies.filter((c) => c.status === "Prospect");
-    return companies.filter((c) => c.status === "Active" || c.status === "Overdue Inv.");
+    const namedFirst = (list: typeof companies) => [
+      ...list.filter((company) => realCompanyName(company.name)),
+      ...list.filter((company) => !realCompanyName(company.name)),
+    ];
+    if (filter === "Managed By Me") return namedFirst(companies.filter((c) => c.accountManager === "M. Doyle"));
+    if (filter === "Recently Created") return namedFirst(companies);
+    if (filter === "Prospects") return namedFirst(companies.filter((c) => c.status === "Prospect"));
+    return namedFirst(companies.filter((c) => c.status === "Active" || c.status === "Overdue Inv."));
   }, [filter, companies]);
 
   return (

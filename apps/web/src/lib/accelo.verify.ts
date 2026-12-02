@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { acceloImportEnabled, applyAcceloBatch, type AcceloAffiliationRow, type AcceloCompanyRow, type AcceloFileRow, type AcceloInvoiceLineRow, type AcceloInvoiceRow, type AcceloJobRow, type AcceloMilestoneRow, type AcceloStreamRow, type AcceloTaskRow, type AcceloWorkspace } from "./accelo";
+import { acceloImportEnabled, applyAcceloBatch, repairPlaceholderCompanies, type AcceloAffiliationRow, type AcceloCompanyRow, type AcceloFileRow, type AcceloInvoiceLineRow, type AcceloInvoiceRow, type AcceloJobRow, type AcceloMilestoneRow, type AcceloStreamRow, type AcceloTaskRow, type AcceloWorkspace } from "./accelo";
+import type { Company, Project } from "./types";
 
 const require = createRequire(import.meta.url);
 const lib = require("../../../../api/accelo/_lib.js") as {
@@ -269,5 +270,114 @@ assert.equal(lib.activityScanDone(emails, "billable"), true);
 assert.equal(lib.activityScanDone(unsorted, "billable"), false);
 assert.equal(lib.activityScanDone([{ billable: 30, nonbillable: 0 }], "billable"), true);
 assert.doesNotMatch(ui, /[\u2013\u2014]/);
+
+assert.equal(lib.mapCompany({ id: "71", name: "Accelo company", title: "Northwind Civic Works" }).name, "Northwind Civic Works");
+const fromCrumb = lib.mapJob({
+  id: "71",
+  title: "Riverfront Wayfinding",
+  against_type: "company",
+  against_id: "71",
+  against: "companies/71",
+  company: { id: "71", name: "Accelo company" },
+  breadcrumbs: [{ table: "company", title: "Northwind Civic Works" }],
+});
+assert.equal(fromCrumb.companyId, "accelo-co-71");
+assert.equal(fromCrumb.companyName, "Northwind Civic Works");
+const fromAffiliation = lib.mapJob({
+  id: "72",
+  title: "Gallery refresh",
+  company: { id: "8" },
+  affiliation: { company: { id: "8", name: "Harbor Street Partners" } },
+});
+assert.equal(fromAffiliation.companyId, "accelo-co-8");
+assert.equal(fromAffiliation.companyName, "Harbor Street Partners");
+const linkedInvoice = lib.mapInvoice({
+  id: "9",
+  amount: 100,
+  against_type: "job",
+  against_id: "70",
+  affiliation: { company: { id: "71", name: "Northwind Civic Works" }, contact: { firstname: "Riley", surname: "Chen" } },
+});
+assert.equal(linkedInvoice.companyId, "accelo-co-71");
+assert.equal(linkedInvoice.companyName, "Northwind Civic Works");
+assert.equal(linkedInvoice.projectId, "accelo-job-70");
+assert.equal(linkedInvoice.billToName, "Northwind Civic Works - Riley Chen");
+
+function placeholderCompany(id: string, name: string): Company {
+  return {
+    id,
+    name,
+    initials: "AC",
+    status: "Active",
+    accountManager: "",
+    openProjects: 0,
+    openTickets: 0,
+    lastActivity: "",
+    industry: "",
+    billingTerms: "Net 30",
+    portalContacts: 0,
+    tags: [],
+    notes: "",
+  };
+}
+
+const renamed = applyAcceloBatch(
+  { ...empty, companies: [placeholderCompany("accelo-co-71", "Accelo company")] },
+  {
+    jobs: [{
+      id: "accelo-job-70",
+      number: 70,
+      name: "Riverfront Wayfinding",
+      companyId: "accelo-co-71",
+      companyName: "Northwind Civic Works",
+      status: "Active",
+      manager: "",
+    }],
+  },
+);
+assert.equal(renamed.companies.find((item) => item.id === "accelo-co-71")?.name, "Northwind Civic Works");
+assert.equal(renamed.companies.find((item) => item.id === "accelo-co-71")?.initials, "NC");
+assert.equal(renamed.projects[0]?.companyName, "Northwind Civic Works");
+assert.equal(renamed.companies.find((item) => item.id === "accelo-co-71")?.openProjects, 1);
+const kept = applyAcceloBatch(renamed, { companies: [{ id: "accelo-co-71", name: "Accelo company", status: "Active" }] });
+assert.equal(kept.companies.find((item) => item.id === "accelo-co-71")?.name, "Northwind Civic Works");
+const named = applyAcceloBatch(
+  { ...empty, companies: [placeholderCompany("accelo-co-71", "Untitled company")] },
+  { companies: [{ id: "accelo-co-71", name: "Brightline Studio", status: "Active" }] },
+);
+assert.equal(named.companies[0]?.name, "Brightline Studio");
+const project: Project = {
+  id: "accelo-job-70",
+  name: "Riverfront Wayfinding",
+  companyId: "accelo-co-71",
+  companyName: "Northwind Civic Works",
+  manager: "",
+  progress: 0,
+  status: "Active",
+  due: "",
+  start: "",
+  budgetHours: 0,
+  loggedHours: 0,
+  marginPct: 0,
+  portalShared: false,
+  portalContacts: 0,
+  projectType: "",
+  description: "",
+  budgetAmount: 0,
+  materials: [],
+  files: [],
+  notes: [],
+  scope: { objectives: "", inScope: [], outOfScope: [], deliverables: [], assumptions: [] },
+};
+const repaired = repairPlaceholderCompanies({
+  companies: [placeholderCompany("accelo-co-71", "Accelo company")],
+  contacts: [],
+  projects: [project],
+  invoices: [],
+  tickets: [],
+});
+assert.equal(repaired?.companies[0]?.name, "Northwind Civic Works");
+assert.equal(repaired?.projects[0]?.companyName, "Northwind Civic Works");
+assert.equal(repairPlaceholderCompanies({ companies: named.companies, contacts: [], projects: [], invoices: [], tickets: [] }), null);
 
 console.log("accelo.verify ok");
