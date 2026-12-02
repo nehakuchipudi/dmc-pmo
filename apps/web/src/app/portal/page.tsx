@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Field, Modal, PageHeader, ProgressBar, StatusPill, TextInput, statusTone } from "@/components/ui";
+import { formatRecordStamp } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 
@@ -90,7 +91,7 @@ export default function PortalHomePage() {
                     <td>
                       #{t.number} {t.subject}
                     </td>
-                    <td>{t.submitted}</td>
+                    <td>{formatRecordStamp(t.submitted)}</td>
                     <td>
                       <StatusPill tone={statusTone(t.status)}>{t.status}</StatusPill>
                     </td>

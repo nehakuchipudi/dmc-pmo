@@ -2,6 +2,7 @@
 
 import { useMemo, useState, startTransition } from "react";
 import { Folder, MoreHorizontal, Plus, Upload } from "lucide-react";
+import { formatRecordStamp } from "@/lib/activity";
 import type { ProjectFile, ProjectNote, Task } from "@/lib/types";
 
 const DEFAULT_FOLDERS = ["General", "Reports", "Presentations", "Images"];
@@ -245,7 +246,7 @@ export function FilesNotesPanel({
                   <span>
                     {n.author} · {n.visibility}
                   </span>
-                  <span>{n.createdAt}</span>
+                  <span>{formatRecordStamp(n.createdAt)}</span>
                 </div>
                 <p className="text-sm">{n.body}</p>
               </div>

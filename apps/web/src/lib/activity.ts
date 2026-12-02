@@ -12,6 +12,7 @@ import type {
   TimeEntry,
 } from "./types";
 import { contactProjects } from "./contacts";
+import { todayIso } from "./timesheet";
 
 export const ACTIVITY_TYPES: { id: ActivityType; label: string }[] = [
   { id: "comment", label: "Comments" },
@@ -302,7 +303,7 @@ export function composeActivityFeed({
     );
   }
 
-  return [...stored, ...derived].sort((a, b) => activityTime(b) - activityTime(a));
+  return [...stored, ...derived].filter(happenedAlready).sort((a, b) => activityTime(b) - activityTime(a));
 }
 
 export function composeContactFeed({
@@ -361,7 +362,7 @@ export function composeContactFeed({
     keys.forEach((key) => covered.add(key));
     merged.push(item);
   }
-  return merged;
+  return merged.filter(happenedAlready);
 }
 
 export function composeCompanyFiles(company: Company | undefined): { files: CompanyFile[]; company?: Company } {
@@ -405,16 +406,42 @@ function defaultHref(item: ActivityItem) {
   return undefined;
 }
 
-function formatWhen(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
+export function formatRecordStamp(value: string | undefined) {
+  if (!value) return "";
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (!match) return trimmed;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const hasTime = match[4] != null;
+  const date = new Date(year, month, day, hasTime ? Number(match[4]) : 12, hasTime ? Number(match[5]) : 0);
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const time = date.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" });
-  if (day === start) return `Today, ${time}`;
-  if (day === start - 86400000) return `Yesterday, ${time}`;
-  return date.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const dayStart = new Date(year, month, day).getTime();
+  const clock = date.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (dayStart === start) return hasTime ? `Today, ${clock}` : "Today";
+  if (dayStart === start - 86400000) return hasTime ? `Yesterday, ${clock}` : "Yesterday";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatWhen(iso: string) {
+  return formatRecordStamp(iso);
+}
+
+export function isFutureStamp(value: string | undefined) {
+  if (!value) return false;
+  const match = value.trim().match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[1]}-${match[2]}-${match[3]}` > todayIso();
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getDate()).padStart(2, "0");
+  return `${parsed.getFullYear()}-${month}-${day}` > todayIso();
+}
+
+function happenedAlready(item: ActivityItem) {
+  return !isFutureStamp(item.at || item.when);
 }
 
 function isoFromWhen(when: string) {

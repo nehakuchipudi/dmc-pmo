@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Field, Modal, PageHeader, StatusPill, Tabs, TextInput, TextTextarea, statusTone } from "@/components/ui";
+import { formatRecordStamp } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 
@@ -81,13 +82,13 @@ export default function PortalTicketsPage() {
                 <div className="text-lg font-semibold text-[var(--color-navy)]">
                   #{selected.number} {selected.subject}
                 </div>
-                <div className="text-sm text-[var(--color-muted)]">Submitted {selected.submitted}</div>
+                <div className="text-sm text-[var(--color-muted)]">Submitted {formatRecordStamp(selected.submitted)}</div>
               </div>
               <div className="mb-4 max-h-72 space-y-3 overflow-auto">
                 {thread.map((m) => (
                   <div key={m.id} className="rounded-lg border border-[var(--color-border)] bg-white p-3">
                     <div className="mb-1 text-xs font-semibold text-[var(--color-navy)]">
-                      {m.author} · {m.createdAt}
+                      {m.author} · {formatRecordStamp(m.createdAt)}
                     </div>
                     <p className="text-sm">{m.body}</p>
                   </div>

@@ -52,6 +52,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { formatRecordStamp } from "@/lib/activity";
 import { isSuperAdminEmail } from "@/lib/access";
 import { roleLabel, useAuth } from "@/lib/auth";
 import { activeInstanceId, isDmcInstance, monthlyPrice, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
@@ -1029,7 +1030,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <div className="font-semibold">{n.title}</div>
               <div className="text-sm text-[var(--color-muted)]">{n.body}</div>
-              <div className="mt-1 text-xs text-[var(--color-muted)]">{n.createdAt}</div>
+              <div className="mt-1 text-xs text-[var(--color-muted)]">{formatRecordStamp(n.createdAt)}</div>
             </button>
           ))}
           {!notifications.length ? <p className="text-sm text-[var(--color-muted)]">No notifications yet.</p> : null}

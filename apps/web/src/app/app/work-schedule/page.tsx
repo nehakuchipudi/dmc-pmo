@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FilterChips, PageHeader, StatusPill, statusTone } from "@/components/ui";
+import { formatRecordStamp } from "@/lib/activity";
 import { addDaysIso } from "@/lib/service-ops";
 import { useAppStore } from "@/lib/store";
 
@@ -57,7 +58,7 @@ export default function WorkSchedulePage() {
     <div className="fade-in">
       <PageHeader
         title="Work Schedule"
-        subtitle={`Jobs, recurring visits, and tasks from ${start} through ${end}.`}
+        subtitle={`Jobs, recurring visits, and tasks from ${formatRecordStamp(start)} through ${formatRecordStamp(end)}.`}
       />
       <FilterChips items={VIEWS} active={view} onChange={setView} />
       <div className="panel overflow-hidden">
@@ -74,7 +75,7 @@ export default function WorkSchedulePage() {
           <tbody>
             {items.map((row) => (
               <tr key={`${row.kind}-${row.id}`}>
-                <td>{row.when}</td>
+                <td>{formatRecordStamp(row.when)}</td>
                 <td className="font-medium">{row.title}</td>
                 <td>{row.detail}</td>
                 <td>{row.kind}</td>

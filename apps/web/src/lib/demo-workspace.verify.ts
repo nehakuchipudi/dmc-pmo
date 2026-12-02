@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { composeActivityFeed, formatRecordStamp } from "./activity";
 import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_NAME } from "./dmc-internal-project";
 import { emptyDemoState, DEMO_WORKSPACE_GENERATION, withDemoWorkspace } from "./demo-workspace";
 import { SAN_ANGELO_COMPANY_NAME, SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
 import { seedCompanies, seedInvoices, seedProjects, seedTickets } from "./seed";
 import { seedIdeas, seedObjectives } from "./ppm-seed";
+import { todayIso } from "./timesheet";
 
 assert.equal(seedCompanies.length, 0);
 assert.equal(seedProjects.length, 0);
@@ -37,6 +39,41 @@ assert.ok(empty.workOrders.some((row) => row.status === "Scheduled"));
 assert.equal(empty.workspaceInstances.length, 1);
 assert.equal(empty.workspaceInstances[0].id, "inst-dmc");
 assert.equal(withDemoWorkspace(empty), null);
+
+const today = todayIso();
+assert.ok(empty.timeEntries.filter((row) => row.id.startsWith("te-dmc-")).every((row) => row.date <= today));
+assert.ok(empty.activities.filter((row) => row.id.startsWith("a-dmc-")).every((row) => row.when.slice(0, 10) <= today));
+assert.ok(empty.tickets.every((row) => row.submitted <= today));
+assert.ok(empty.ticketMessages.every((row) => row.createdAt.slice(0, 10) <= today));
+const scheduled = empty.workOrders.find((row) => row.status === "Scheduled");
+assert.ok(scheduled && scheduled.scheduled >= today);
+
+const repaired = withDemoWorkspace({
+  ...empty,
+  timeEntries: empty.timeEntries.map((row) => (row.id === "te-dmc-fri" ? { ...row, date: "2099-12-04" } : row)),
+  activities: empty.activities.map((row) =>
+    row.id === "a-dmc-2" ? { ...row, when: "2099-12-03 11:05", at: "2099-12-03T11:05:00" } : row,
+  ),
+});
+assert.ok(repaired);
+const repairedFri = repaired.timeEntries.find((row) => row.id === "te-dmc-fri");
+const repairedNote = repaired.activities.find((row) => row.id === "a-dmc-2");
+assert.ok(repairedFri && repairedFri.date <= today && repairedFri.date !== "2099-12-04");
+assert.ok(repairedNote && repairedNote.when.slice(0, 10) <= today);
+assert.equal(withDemoWorkspace(repaired), null);
+
+const feed = composeActivityFeed({
+  activities: repaired.activities,
+  projects: repaired.projects,
+  tasks: repaired.tasks,
+  timeEntries: [...repaired.timeEntries, { ...repaired.timeEntries[0], id: "te-future", date: "2099-01-02", hours: 1 }],
+  milestones: repaired.milestones,
+});
+assert.ok(feed.some((item) => item.entityId === "te-dmc-fri"));
+assert.ok(!feed.some((item) => item.entityId === "te-future" || item.when.includes("2099") || item.at?.startsWith("2099")));
+assert.equal(formatRecordStamp("2023-09-28 14:05"), "Sep 28, 2023");
+assert.equal(formatRecordStamp("Aug 2, 2026"), "Aug 2, 2026");
+assert.match(formatRecordStamp(`${today} 11:05`), /^Today,/);
 
 const revived = withDemoWorkspace({
   ...empty,

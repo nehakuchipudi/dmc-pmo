@@ -8,6 +8,7 @@ import {
   ACTIVITY_TYPES,
   DATE_FILTERS,
   filterActivities,
+  formatRecordStamp,
   type DateFilter,
 } from "@/lib/activity";
 import {
@@ -203,7 +204,7 @@ export function ActivityList({
           <div className="min-w-0">
             <div className="activity-meta">
               <span className="font-semibold">{item.actor}</span>
-              <span>{item.when}</span>
+              <span>{formatRecordStamp(item.when)}</span>
               {item.type ? <TonePill value={labelFor(item.type)} /> : null}
             </div>
             <div className="activity-action">
