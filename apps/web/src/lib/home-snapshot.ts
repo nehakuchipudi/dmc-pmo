@@ -38,12 +38,36 @@ export type HomeSnapshotInput = {
 function inPeriod(date: string | undefined, period: HomePeriod, today: string) {
   if (period === "all") return true;
   if (!date) return false;
-  const value = new Date(`${date}T12:00:00`);
+  const value = new Date(`${date.slice(0, 10)}T12:00:00`);
   if (Number.isNaN(value.getTime())) return false;
   const now = new Date(`${today}T12:00:00`);
   if (period === "month") return value.getMonth() === now.getMonth() && value.getFullYear() === now.getFullYear();
   const quarter = (dateValue: Date) => Math.floor(dateValue.getMonth() / 3);
   return value.getFullYear() === now.getFullYear() && quarter(value) === quarter(now);
+}
+
+export function homePeriodIncludes(timeMs: number, period: HomePeriod, today: string) {
+  if (period === "all") return true;
+  if (!timeMs) return false;
+  const value = new Date(timeMs);
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return inPeriod(`${value.getFullYear()}-${month}-${day}`, period, today);
+}
+
+function projectInPeriod(
+  project: Project,
+  period: HomePeriod,
+  today: string,
+  milestones: Milestone[],
+  timeEntries: TimeEntry[],
+) {
+  if (period === "all") return true;
+  if (inPeriod(project.start, period, today) || inPeriod(project.due, period, today)) return true;
+  if (milestones.some((row) => row.projectId === project.id && inPeriod(row.due, period, today))) return true;
+  return timeEntries.some(
+    (entry) => entry.projectId === project.id && entry.status !== "Rejected" && inPeriod(entry.date, period, today),
+  );
 }
 
 function daysInMonth(today: string) {
@@ -69,7 +93,12 @@ function projectProgress(project: Project, milestones: Milestone[]) {
 
 export function buildHomeSnapshot(input: HomeSnapshotInput) {
   const { today, period } = input;
-  const activeProjects = input.projects.filter((project) => project.status !== "Completed" && project.status !== "Cancelled");
+  const activeProjects = input.projects.filter(
+    (project) =>
+      project.status !== "Completed" &&
+      project.status !== "Cancelled" &&
+      projectInPeriod(project, period, today, input.milestones, input.timeEntries),
+  );
   const atRiskProjects = activeProjects.filter((project) => project.status === "At Risk");
   const behindProjects = activeProjects.filter(
     (project) => project.status !== "At Risk" && (project.status === "On Hold" || Boolean(project.due && project.due < today)),
@@ -102,7 +131,7 @@ export function buildHomeSnapshot(input: HomeSnapshotInput) {
 
   const openInvoices = input.invoices.filter((invoice) => invoice.status === "Sent" || invoice.status === "Overdue");
   const outstanding = openInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
-  const overdue = input.invoices.filter((invoice) => invoice.status === "Overdue");
+  const overdue = input.invoices.filter((invoice) => invoice.status === "Overdue" && inPeriod(invoice.due, period, today));
   const overdueAmount = overdue.reduce((sum, invoice) => sum + invoice.amount, 0);
 
   const budgeted = activeProjects.reduce((sum, project) => sum + (project.budgetAmount || 0), 0);
@@ -121,7 +150,9 @@ export function buildHomeSnapshot(input: HomeSnapshotInput) {
     ? Math.round(activeProjects.reduce((sum, project) => sum + projectProgress(project, input.milestones), 0) / activeProjects.length)
     : 0;
 
-  const openMilestones = input.milestones.filter((row) => row.status !== "Approved" && row.due);
+  const openMilestones = input.milestones.filter(
+    (row) => row.status !== "Approved" && row.due && inPeriod(row.due, period, today),
+  );
   const future = openMilestones.filter((row) => row.due >= today).sort((a, b) => a.due.localeCompare(b.due));
   const past = openMilestones.filter((row) => row.due < today).sort((a, b) => b.due.localeCompare(a.due));
   const milestoneMode: "upcoming" | "overdue" = future.length ? "upcoming" : "overdue";
@@ -153,7 +184,7 @@ export function buildHomeSnapshot(input: HomeSnapshotInput) {
     progress,
     risks: openHighRisks(input.risks).length,
     issues: input.issues.filter((row) => row.status !== "Resolved").length,
-    tickets: input.tickets.filter((row) => row.status !== "Resolved").length,
+    tickets: input.tickets.filter((row) => row.status !== "Resolved" && inPeriod(row.submitted, period, today)).length,
     ideas: input.ideas.filter((row) => row.stage !== "Converted" && row.stage !== "Rejected" && row.stage !== "On Hold").length,
     crew: crew.length,
     milestoneMode,

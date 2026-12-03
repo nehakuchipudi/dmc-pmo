@@ -1359,12 +1359,48 @@ button, input, select, textarea { font: inherit; }
   font-size: 0.8rem;
   color: var(--color-muted);
 }
-.home-progress-value {
-  margin: 0 0 8px;
-  font-size: 1.35rem;
+.page-header-actions .home-period {
+  width: auto;
+  min-width: 148px;
+}
+.home-status {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.home-status li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 28px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.9rem;
+}
+.home-status li span:last-child {
   font-weight: 650;
-  letter-spacing: -0.03em;
-  color: var(--color-ink);
+  color: var(--color-navy);
+  text-align: right;
+}
+.home-status-track {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--color-fog);
+  overflow: hidden;
+}
+.home-status-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.home-status-track i.is-track { background: var(--color-success); }
+.home-status-track i.is-risk { background: var(--color-warning); }
+.home-status-track i.is-behind { background: var(--color-danger); }
+.home-status-note {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--color-muted);
 }
 .home-lines {
   margin: 0;

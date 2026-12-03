@@ -106,13 +106,13 @@ const snapshot = buildHomeSnapshot(
 );
 
 assert.equal(snapshot.outstanding, 129400);
-assert.equal(snapshot.overdueCount, 1);
-assert.equal(snapshot.overdueAmount, 129000);
-assert.equal(snapshot.activeProjects, 2);
-assert.equal(snapshot.behind, 1);
+assert.equal(snapshot.overdueCount, 0);
+assert.equal(snapshot.overdueAmount, 0);
+assert.equal(snapshot.activeProjects, 1);
+assert.equal(snapshot.behind, 0);
 assert.equal(snapshot.onTrack, 1);
-assert.equal(snapshot.progress, 45);
-assert.equal(snapshot.budgeted, 15000);
+assert.equal(snapshot.progress, 10);
+assert.equal(snapshot.budgeted, 10000);
 assert.equal(snapshot.invoiced, 400);
 assert.equal(snapshot.actual, 20 * 50 + 80);
 assert.equal(snapshot.utilBasis, "logged");
@@ -122,8 +122,64 @@ assert.equal(snapshot.upcoming[0]?.id, "open-ms");
 assert.equal(snapshot.milestoneMode, "upcoming");
 assert.equal(snapshot.invoicing, 3);
 
+const allTime = buildHomeSnapshot(
+  base({
+    period: "all",
+    invoices: [oldOpen, current, draft],
+    projects: [
+      project({ id: "live", status: "Active", budgetAmount: 10000, due: "2026-12-20", progress: 10 }),
+      project({ id: "late", status: "Active", budgetAmount: 5000, due: "2026-01-01", progress: 80 }),
+      project({ id: "done", status: "Completed", budgetAmount: 99999, due: "2026-01-01" }),
+    ],
+    milestones: [
+      milestone({ id: "done-ms", projectId: "live", due: "2026-11-01", status: "Approved" }),
+      milestone({ id: "open-ms", projectId: "live", due: "2026-12-18", status: "In Progress" }),
+      milestone({ id: "old-ms", projectId: "late", due: "2025-06-04", status: "Not Started" }),
+    ],
+    team: [member("Ada", 50)],
+    timeEntries: [
+      { id: "t1", userName: "Ada", projectId: "live", projectName: "live", date: "2026-11-15", hours: 20, billable: true, note: "", status: "Approved" } as TimeEntry,
+      { id: "t2", userName: "Ada", projectId: "live", projectName: "live", date: "2026-01-15", hours: 100, billable: true, note: "", status: "Approved" } as TimeEntry,
+    ],
+    expenses: [{ id: "e", vendor: "Vendor", projectId: "live", projectName: "live", amount: 80, status: "Approved", date: "2026-11-02", note: "" }],
+  }),
+);
+assert.equal(allTime.overdueCount, 1);
+assert.equal(allTime.overdueAmount, 129000);
+assert.equal(allTime.activeProjects, 2);
+assert.equal(allTime.behind, 1);
+assert.equal(allTime.progress, 45);
+assert.equal(allTime.budgeted, 15000);
+assert.equal(allTime.invoiced, 129400);
+assert.equal(allTime.loggedHours, 120);
+
+const thisMonth = buildHomeSnapshot(
+  base({
+    period: "month",
+    invoices: [oldOpen, current, draft],
+    projects: [
+      project({ id: "live", status: "Active", budgetAmount: 10000, due: "2026-12-20", progress: 10 }),
+      project({ id: "late", status: "Active", budgetAmount: 5000, due: "2026-01-01", progress: 80 }),
+    ],
+    milestones: [
+      milestone({ id: "open-ms", projectId: "live", due: "2026-12-18", status: "In Progress" }),
+      milestone({ id: "old-ms", projectId: "late", due: "2025-06-04", status: "Not Started" }),
+    ],
+    tickets: [
+      { id: "open-now", number: 1, subject: "Now", companyId: "c", companyName: "Co", priority: "Medium", assignee: "A", slaDue: "2026-12-20", status: "Open", submitted: "2026-12-01" },
+      { id: "old-ticket", number: 2, subject: "Old", companyId: "c", companyName: "Co", priority: "Low", assignee: "A", slaDue: "2026-01-02", status: "Open", submitted: "2026-01-02" },
+    ],
+  }),
+);
+assert.equal(thisMonth.activeProjects, 1);
+assert.equal(thisMonth.overdueCount, 0);
+assert.equal(thisMonth.invoiced, 0);
+assert.equal(thisMonth.tickets, 1);
+assert.equal(thisMonth.upcoming[0]?.id, "open-ms");
+
 const onlyPast = buildHomeSnapshot(
   base({
+    period: "all",
     milestones: [milestone({ id: "old-ms", projectId: "late", due: "2025-06-04", status: "Not Started" })],
   }),
 );
