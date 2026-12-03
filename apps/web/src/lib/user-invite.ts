@@ -29,24 +29,39 @@ export function inviteSignupHref(input: {
 }
 
 const INVITE_SIGNIN_KEY = "dmc-pmo-invite-signin";
+const INVITE_ROLES: Role[] = ["pm", "staff", "finance", "leadership", "client"];
 
-export function inviteLoginHref(email: string, origin = workspaceOrigin(), opts?: { invite?: boolean }) {
+export function inviteLoginHref(email: string, origin = workspaceOrigin(), opts?: { invite?: boolean; role?: Role }) {
   const params = new URLSearchParams({ email });
   if (opts?.invite) params.set("invite", "1");
+  if (opts?.role && INVITE_ROLES.includes(opts.role)) params.set("role", opts.role);
   return `${origin}/login/?${params.toString()}`;
 }
 
-export function rememberInviteSignIn(email: string) {
+export function rememberInviteSignIn(email: string, role?: string | null) {
   if (typeof window === "undefined") return;
   const value = email.trim().toLowerCase();
-  if (value) window.sessionStorage.setItem(INVITE_SIGNIN_KEY, value);
+  if (!value) return;
+  const savedRole = role && INVITE_ROLES.includes(role as Role) ? role : "";
+  window.sessionStorage.setItem(INVITE_SIGNIN_KEY, savedRole ? `${value}\n${savedRole}` : value);
 }
 
-export function takeInviteSignIn() {
-  if (typeof window === "undefined") return "";
-  const value = window.sessionStorage.getItem(INVITE_SIGNIN_KEY) ?? "";
+export function takeInviteSignIn(): { email: string; role?: Role } {
+  if (typeof window === "undefined") return { email: "" };
+  const raw = window.sessionStorage.getItem(INVITE_SIGNIN_KEY) ?? "";
   window.sessionStorage.removeItem(INVITE_SIGNIN_KEY);
-  return value.trim().toLowerCase();
+  const [email, role] = raw.split("\n");
+  const saved = email.trim().toLowerCase();
+  return {
+    email: saved,
+    role: INVITE_ROLES.includes(role as Role) ? (role as Role) : undefined,
+  };
+}
+
+export function shouldAcceptInvite(invitedEmail: string, signedInEmail: string) {
+  const invited = invitedEmail.trim().toLowerCase();
+  const signedIn = signedInEmail.trim().toLowerCase();
+  return Boolean(invited) && invited === signedIn;
 }
 
 export function inviteLandingHref(input: {
@@ -59,7 +74,7 @@ export function inviteLandingHref(input: {
   origin?: string;
 }) {
   const origin = input.origin ?? workspaceOrigin();
-  return inviteLoginHref(input.email, origin, { invite: true });
+  return inviteLoginHref(input.email, origin, { invite: true, role: input.role });
 }
 
 export function userInviteBody(input: {

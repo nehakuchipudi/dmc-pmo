@@ -3,6 +3,7 @@ import {
   inviteLandingHref,
   inviteLoginHref,
   inviteSignupHref,
+  shouldAcceptInvite,
   userInviteBody,
   userInviteSubject,
 } from "./user-invite";
@@ -43,8 +44,12 @@ const landing = inviteLandingHref({
 assert.ok(landing.includes("/login/?"));
 assert.ok(landing.includes("email=jordan.lee%40dillonmorgan.com"));
 assert.ok(landing.includes("invite=1"));
+assert.ok(landing.includes("role=staff"));
 assert.equal(landing.includes("/invite/"), false);
 assert.equal(landing.includes("instance="), false);
+assert.equal(shouldAcceptInvite("Jordan.Lee@dillonmorgan.com", "jordan.lee@dillonmorgan.com"), true);
+assert.equal(shouldAcceptInvite("", "jordan.lee@dillonmorgan.com"), false);
+assert.equal(shouldAcceptInvite("jordan.lee@dillonmorgan.com", "other@dillonmorgan.com"), false);
 
 const body = userInviteBody({
   name: "Jordan Lee",

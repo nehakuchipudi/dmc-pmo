@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 import { extractWorkspace } from "@/lib/workspace-snapshot";
 import { applyWorkspaceSnapshot, mergeWorkspace, pullAzureWorkspaceStatus } from "@/lib/workspace-sync";
-import { takeInviteSignIn } from "@/lib/user-invite";
+import { shouldAcceptInvite, takeInviteSignIn } from "@/lib/user-invite";
 
 function within(promise: Promise<unknown>, ms: number) {
   return new Promise((resolve, reject) => {
@@ -38,6 +38,7 @@ export default function AuthCallbackPage() {
   const [message, setMessage] = useState("Finishing Microsoft sign-in...");
   const [failed, setFailed] = useState(false);
   const [inviteBlock, setInviteBlock] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -150,9 +151,10 @@ export default function AuthCallbackPage() {
           }
         }
         const matchedPending = pending && pending.email.toLowerCase() === email ? pending : undefined;
-        const invitedEmail = takeInviteSignIn();
-        const fromInvite = Boolean(invitedEmail);
-        if (fromInvite && invitedEmail !== email && !isSuperAdminEmail(email)) {
+        const invite = takeInviteSignIn();
+        const fromInvite = Boolean(invite.email);
+        if (fromInvite) setInviteEmail(invite.email);
+        if (fromInvite && invite.email !== email && !isSuperAdminEmail(email)) {
           if (active) {
             setFailed(true);
             setInviteBlock(true);
@@ -160,19 +162,16 @@ export default function AuthCallbackPage() {
           }
           return;
         }
-        const teamNow = useAppStore.getState().team;
-        const invitedMember = teamNow.some(
-          (member) => member.email.toLowerCase() === email && member.active !== false && Boolean(member.invitedAt),
-        );
+        const acceptInvite = shouldAcceptInvite(invite.email, email);
         const name = matchedPending ? `${matchedPending.firstName} ${matchedPending.lastName}`.trim() : claims.name;
         const user = registerRef.current({
           name: name || email,
           email,
-          role: matchedPending?.role,
+          role: invite.role ?? matchedPending?.role,
           companyId: matchedPending?.companyId,
           entraOid: claims.oid,
           notifyEmail: matchedPending?.notifyEmail ?? true,
-          acceptInvite: fromInvite && invitedMember ? true : undefined,
+          acceptInvite: acceptInvite ? true : undefined,
         });
         if (!canEnterWorkspace(user, useAppStore.getState().team)) {
           if (active) {
@@ -180,7 +179,7 @@ export default function AuthCallbackPage() {
             setInviteBlock(fromInvite);
             setMessage(
               fromInvite
-                ? "This invite opens an existing workspace. Sign in with the invited email. If the invite just arrived, wait a moment and sign in again."
+                ? "Microsoft signed in, but this email is not open for the workspace yet. Ask an admin to send the invite again."
                 : offerAction === "mismatch"
                   ? "Sign in with the invited email address for this workspace."
                   : "This workspace is for invited people. Start your own workspace, or ask a Super Admin to invite you.",
@@ -212,7 +211,14 @@ export default function AuthCallbackPage() {
         {failed ? (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {inviteBlock ? (
-              <Link href="/login/?invite=1" className="btn btn-primary">
+              <Link
+                href={
+                  inviteEmail
+                    ? `/login/?email=${encodeURIComponent(inviteEmail)}&invite=1`
+                    : "/login/?invite=1"
+                }
+                className="btn btn-primary"
+              >
                 Sign in
               </Link>
             ) : (

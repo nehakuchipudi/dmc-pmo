@@ -69,7 +69,7 @@ export default function LoginPage() {
       signInWithGmail(address);
       return;
     }
-    if (invited && address) rememberInviteSignIn(address);
+    if (invited && address) rememberInviteSignIn(address, params.get("role"));
     setBusy(true);
     try {
       await startEntraSignIn({ email: email.trim() || undefined });

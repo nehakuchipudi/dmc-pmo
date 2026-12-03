@@ -21,7 +21,7 @@ export default function InvitePage() {
   const role = asRole(params.get("role"));
   const firm = params.get("firm") ?? "";
   const name = [firstName, lastName].filter(Boolean).join(" ");
-  const loginHref = email ? inviteLoginHref(email, "", { invite: true }) : "/login/?invite=1";
+  const loginHref = email ? inviteLoginHref(email, "", { invite: true, role }) : "/login/?invite=1";
   const workspace = firm || "Uhuru";
 
   return (
