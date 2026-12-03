@@ -1,8 +1,8 @@
 import { can, type Capability } from "./rbac";
 import type { Role } from "./types";
-import { HELP_ARTICLES, ROLE_HELP, type HelpArticle, type HelpAudience } from "./help-guide";
+import { HELP_ARTICLES, ROLE_HELP, articlesForAudience, type HelpArticle, type HelpAudience } from "./help-guide";
 import { roleLabel } from "./help-labels";
-import { answerProductKnowledge, askAiCapabilityText, fallbackProductAnswer } from "./product-knowledge";
+import { answerProductKnowledge, askAiCapabilityText, fallbackProductAnswer, helpPromptStarters } from "./product-knowledge";
 
 export type HelpChatRole = "user" | "assistant";
 
@@ -66,7 +66,7 @@ function tokens(value: string) {
 }
 
 function visibleArticles(audience: HelpAudience, role?: Role | null, userId?: string | null) {
-  return HELP_ARTICLES.filter((article) => {
+  return articlesForAudience(audience).filter((article) => {
     if (article.audience !== audience && article.audience !== "both") return false;
     if (role && article.viewCap && !can(role, article.viewCap, userId)) return false;
     return true;
@@ -153,12 +153,7 @@ function greeting(role?: Role | null): HelpAnswer {
   return {
     text: askAiCapabilityText(role),
     hrefs: [],
-    starters: [
-      "How do Strategy, Ideas, Portfolios, and Projects connect?",
-      "How do I create a company?",
-      "What can you do?",
-      "What can my role do?",
-    ],
+    starters: helpPromptStarters(),
   };
 }
 
@@ -181,7 +176,7 @@ export function answerHelpQuestion(
 
   const queryTokens = tokens(rawQuestion);
   const lastArticleId = [...history].reverse().find((m) => m.articleId)?.articleId;
-  const catalog = HELP_ARTICLES.filter((article) => article.audience === audience || article.audience === "both");
+  const catalog = articlesForAudience(audience);
   const ranked = catalog
     .map((article) => ({
       article,
@@ -190,8 +185,8 @@ export function answerHelpQuestion(
     .sort((a, b) => b.score - a.score);
 
   const knowledge = audience === "portal" ? null : answerProductKnowledge(rawQuestion, { role, userId });
-  if (knowledge?.topicId === "ppm-chain" && /connect|relation|between|flow|align|chain/.test(raw)) {
-    return { text: knowledge.text, hrefs: knowledge.hrefs, articleId: "strategy", starters: knowledge.starters };
+  if (knowledge?.topicId === "ideas-projects" && (/strateg|portfolio/.test(raw) || /connect|become|flow|align|chain/.test(raw))) {
+    return { text: knowledge.text, hrefs: knowledge.hrefs, articleId: "ideas", starters: knowledge.starters };
   }
   if (knowledge?.topicId === "ask-ai" && /what can you do|ask ai|workspace ai/.test(raw)) {
     return { text: knowledge.text, hrefs: knowledge.hrefs, articleId: "workspace-ai", starters: knowledge.starters };
@@ -234,7 +229,7 @@ export function helpStarters(role?: Role | null): string[] {
   if (role === "staff") return ["How do I log time?", "How do I update my task?", "What can Staff do?", "How do I submit an idea?"];
   if (role === "finance") return ["How do I create an invoice?", "How do I approve time?", "Where are retainers?", "What can Finance do?"];
   if (role === "pm") return ["How do I create a project?", "How do I add someone to a project team?", "How do I generate an invoice?"];
-  if (role === "leadership") return ["How do I add a strategy objective?", "How do I convert an idea?", "How do gates work?"];
+  if (role === "leadership") return ["How do Ideas become Projects?", "How do I convert an idea?", "What can Leadership do?"];
   if (role === "client") return ["How do I raise a ticket?", "Where are my invoices?", "How do I approve a signoff?"];
   return ["How do I add a user?", "How do I create an invoice?", "Explain the project workspace", "What can each role do?"];
 }

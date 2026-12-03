@@ -88,7 +88,7 @@ export const USER_ROLES: Role[] = ["admin", "pm", "staff", "finance", "leadershi
 
 export const ROLE_SUMMARIES: { role: Role; title: string; body: string }[] = [
   { role: "admin", title: "Admin", body: "Every module, user, rate, invoice, and lifecycle setting." },
-  { role: "leadership", title: "Leadership", body: "Strategy, portfolios, governance, and financial visibility. No user admin." },
+  { role: "leadership", title: "Leadership", body: "Workspace visibility and financials. No user admin." },
   { role: "pm", title: "Project Manager", body: "Own delivery: projects, plan, team, files, invoices, and time approval." },
   { role: "finance", title: "Finance", body: "Companies, billing, retainers, expenses, and time approval. No plan edits." },
   { role: "staff", title: "Staff", body: "Assigned work, tickets, and own timesheets. Hours only unless granted." },

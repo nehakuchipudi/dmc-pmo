@@ -1,3 +1,4 @@
+import { currentModuleLine, liveHelpHref } from "./help-live";
 import { can, type Capability } from "./rbac";
 import { allowedProjectTransitions, canChangeProjectStatus, normalizeProjectStatus } from "./project-lifecycle";
 import { addDays, todayIso } from "./timesheet";
@@ -1425,11 +1426,32 @@ export function answerWorkspaceLookup(raw: string, rawCtx: AgentContext): AgentA
   };
 }
 
+const INTENT_MODULE: Partial<Record<AgentIntentType, string>> = {
+  create_portfolio: "/app/portfolios",
+  update_portfolio: "/app/portfolios",
+  create_objective: "/app/strategy",
+  update_objective: "/app/strategy",
+  create_dependency: "/app/dependencies",
+  decide_gate: "/app/governance",
+};
+
 export function runWorkspaceAgent(raw: string, rawCtx: AgentContext, runner: WorkspaceRunner): AgentAnswer {
   const ctx = emptyLists(rawCtx);
   const incoming = parseWorkspaceIntents(raw, ctx);
-  const intents = mergePending(ctx.pending, incoming, raw, ctx);
+  const parsed = mergePending(ctx.pending, incoming, raw, ctx);
+  const intents = parsed.filter((intent) => {
+    const href = INTENT_MODULE[intent.type];
+    return !href || liveHelpHref(href);
+  });
   if (!intents.length) {
+    if (parsed.length) {
+      return {
+        handled: true,
+        text: `That module is not in Uhuru. Current modules: ${currentModuleLine()}.`,
+        hrefs: [{ href: "/app/home", label: "Open Home" }],
+        starters: workspaceStarters(ctx.role),
+      };
+    }
     if (looksLikeWorkspaceLookup(raw, ctx)) return answerWorkspaceLookup(raw, ctx);
     return { handled: false, text: "", hrefs: [], starters: [] };
   }
@@ -2210,7 +2232,7 @@ export function workspaceStarters(role?: Role | null): string[] {
   if (role === "finance") return ["How do I draft an invoice?", "How do I approve an expense?", "Where is the billing outbox?"];
   if (role === "client") return ["How do I raise a ticket?", "Where are my invoices?"];
   return [
-    "How do Strategy, Ideas, Portfolios, and Projects connect?",
+    "How do Ideas become Projects?",
     "How do I create a company?",
     "Create a company called Northwind and add a contact Dana",
     "What can you do?",
