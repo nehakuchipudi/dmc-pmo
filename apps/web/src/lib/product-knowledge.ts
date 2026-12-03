@@ -54,7 +54,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Home in the left nav.",
       "Click a number to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity, project status, and milestones. Status is a count of on track, at risk, and behind.",
+      "Read Recent activity, project status, and milestones. Status counts active, planning, and on hold.",
       "Switch This quarter, This month, or All time. Projects, tickets, overdue invoices, activity, milestones, and money follow that period.",
     ],
     canDo: ["Open Projects, Tickets, Ideas, or Billing from Home", "Read recent activity"],

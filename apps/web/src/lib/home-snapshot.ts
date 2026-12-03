@@ -1,6 +1,7 @@
 import { calendarDaysBetween } from "./invoice";
 import { allocationByMember, openHighRisks } from "./ppm";
 import type { WorkOrder } from "./service-ops";
+import { isSampleRecord } from "./workspace-sample";
 import type {
   Expense,
   Invoice,
@@ -32,7 +33,7 @@ export type HomeSnapshotInput = {
   risks: RiskItem[];
   issues: IssueItem[];
   tickets: Ticket[];
-  ideas: { stage: string }[];
+  ideas: { id?: string; stage: string }[];
 };
 
 function inPeriod(date: string | undefined, period: HomePeriod, today: string) {
@@ -91,32 +92,39 @@ function projectProgress(project: Project, milestones: Milestone[]) {
   return Math.round((done / rows.length) * 100);
 }
 
+function keepReal<T extends { id?: string; projectId?: string }>(rows: T[]) {
+  return rows.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId));
+}
+
 export function buildHomeSnapshot(input: HomeSnapshotInput) {
+  const projects = keepReal(input.projects);
+  const milestones = keepReal(input.milestones);
+  const invoices = keepReal(input.invoices);
+  const expenses = keepReal(input.expenses);
+  const timeEntries = keepReal(input.timeEntries);
+  const tickets = keepReal(input.tickets);
+  const ideas = input.ideas.filter((row) => !isSampleRecord(row.id));
   const { today, period } = input;
-  const activeProjects = input.projects.filter(
+  const activeProjects = projects.filter(
     (project) =>
       project.status !== "Completed" &&
       project.status !== "Cancelled" &&
-      projectInPeriod(project, period, today, input.milestones, input.timeEntries),
+      projectInPeriod(project, period, today, milestones, timeEntries),
   );
-  const atRiskProjects = activeProjects.filter((project) => project.status === "At Risk");
-  const behindProjects = activeProjects.filter(
-    (project) => project.status !== "At Risk" && (project.status === "On Hold" || Boolean(project.due && project.due < today)),
-  );
-  const behindIds = new Set(behindProjects.map((project) => project.id));
-  const atRiskIds = new Set(atRiskProjects.map((project) => project.id));
-  const onTrack = activeProjects.filter((project) => !atRiskIds.has(project.id) && !behindIds.has(project.id)).length;
+  const active = activeProjects.filter((project) => project.status === "Active" || project.status === "At Risk").length;
+  const planning = activeProjects.filter((project) => project.status === "Planning" || project.status === "Draft").length;
+  const onHold = activeProjects.filter((project) => project.status === "On Hold").length;
 
   const loads = allocationByMember(input.allocations);
   const overloaded = loads.filter((row) => row.pct > 100);
   const available = loads.filter((row) => row.pct <= 80);
-  const loggedEntries = input.timeEntries.filter((entry) => entry.status !== "Rejected" && inPeriod(entry.date, period, today));
+  const loggedEntries = timeEntries.filter((entry) => entry.status !== "Rejected" && inPeriod(entry.date, period, today));
   const loggedHours = loggedEntries.reduce((sum, entry) => sum + entry.hours, 0);
   const crew = input.team.filter((member) => member.active);
   const weeks = capacityWeeks(
     period,
     today,
-    input.timeEntries.map((entry) => entry.date),
+    timeEntries.map((entry) => entry.date),
   );
   const capacityHours = crew.length * 40 * weeks;
   let util = 0;
@@ -129,28 +137,33 @@ export function buildHomeSnapshot(input: HomeSnapshotInput) {
     utilBasis = "allocated";
   }
 
-  const openInvoices = input.invoices.filter((invoice) => invoice.status === "Sent" || invoice.status === "Overdue");
+  const openInvoices = invoices.filter((invoice) => invoice.status === "Sent" || invoice.status === "Overdue");
   const outstanding = openInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
-  const overdue = input.invoices.filter((invoice) => invoice.status === "Overdue" && inPeriod(invoice.due, period, today));
+  const overdue = invoices.filter((invoice) => invoice.status === "Overdue" && inPeriod(invoice.due, period, today));
   const overdueAmount = overdue.reduce((sum, invoice) => sum + invoice.amount, 0);
 
   const budgeted = activeProjects.reduce((sum, project) => sum + (project.budgetAmount || 0), 0);
-  const invoiced = input.invoices
+  const invoiced = invoices
     .filter((invoice) => invoice.status !== "Draft" && inPeriod(invoice.raised || invoice.due, period, today))
     .reduce((sum, invoice) => sum + invoice.amount, 0);
+  const earnedProjects = activeProjects.filter((project) => (project.earnedAmount || 0) > 0);
+  const earnedIds = new Set(earnedProjects.map((project) => project.id));
+  const earned = earnedProjects.reduce((sum, project) => sum + (project.earnedAmount || 0), 0);
   const labor = loggedEntries.reduce((sum, entry) => {
+    if (earnedIds.has(entry.projectId)) return sum;
     const rate = input.team.find((member) => member.name === entry.userName)?.costRate ?? 0;
     return sum + entry.hours * rate;
   }, 0);
-  const spend = input.expenses
-    .filter((expense) => expense.status === "Approved" && inPeriod(expense.date, period, today))
+  const spend = expenses
+    .filter((expense) => expense.status === "Approved" && !earnedIds.has(expense.projectId) && inPeriod(expense.date, period, today))
     .reduce((sum, expense) => sum + expense.amount, 0);
-  const actual = labor + spend;
+  const actual = earned + labor + spend;
+  const spendBasis: "earned" | "cost" = earned > 0 ? "earned" : "cost";
   const progress = activeProjects.length
-    ? Math.round(activeProjects.reduce((sum, project) => sum + projectProgress(project, input.milestones), 0) / activeProjects.length)
+    ? Math.round(activeProjects.reduce((sum, project) => sum + projectProgress(project, milestones), 0) / activeProjects.length)
     : 0;
 
-  const openMilestones = input.milestones.filter(
+  const openMilestones = milestones.filter(
     (row) => row.status !== "Approved" && row.due && inPeriod(row.due, period, today),
   );
   const future = openMilestones.filter((row) => row.due >= today).sort((a, b) => a.due.localeCompare(b.due));
@@ -159,9 +172,9 @@ export function buildHomeSnapshot(input: HomeSnapshotInput) {
 
   return {
     activeProjects: activeProjects.length,
-    onTrack,
-    atRisk: atRiskProjects.length,
-    behind: behindProjects.length,
+    active,
+    planning,
+    onHold,
     fieldOpen: input.workOrders.filter((row) => row.status !== "Completed").length,
     util,
     utilBasis,
@@ -176,16 +189,17 @@ export function buildHomeSnapshot(input: HomeSnapshotInput) {
     scheduled: input.workOrders.filter((row) => row.status === "Scheduled").length,
     inProgress: input.workOrders.filter((row) => row.status === "In progress").length,
     approval: input.workOrders.filter((row) => row.status === "Pending approval").length,
-    invoicing: input.invoices.filter((row) => row.status === "Draft" || row.status === "Sent" || row.status === "Overdue").length,
+    invoicing: invoices.filter((row) => row.status === "Draft" || row.status === "Sent" || row.status === "Overdue").length,
     budgeted,
     invoiced,
     actual,
+    spendBasis,
     variance: budgeted - actual,
     progress,
     risks: openHighRisks(input.risks).length,
     issues: input.issues.filter((row) => row.status !== "Resolved").length,
-    tickets: input.tickets.filter((row) => row.status !== "Resolved" && inPeriod(row.submitted, period, today)).length,
-    ideas: input.ideas.filter((row) => row.stage !== "Converted" && row.stage !== "Rejected" && row.stage !== "On Hold").length,
+    tickets: tickets.filter((row) => row.status !== "Resolved" && inPeriod(row.submitted, period, today)).length,
+    ideas: ideas.filter((row) => row.stage !== "Converted" && row.stage !== "Rejected" && row.stage !== "On Hold").length,
     crew: crew.length,
     milestoneMode,
     upcoming: (future.length ? future : past).slice(0, 4),

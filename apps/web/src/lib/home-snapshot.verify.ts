@@ -109,8 +109,10 @@ assert.equal(snapshot.outstanding, 129400);
 assert.equal(snapshot.overdueCount, 0);
 assert.equal(snapshot.overdueAmount, 0);
 assert.equal(snapshot.activeProjects, 1);
-assert.equal(snapshot.behind, 0);
-assert.equal(snapshot.onTrack, 1);
+assert.equal(snapshot.onHold, 0);
+assert.equal(snapshot.active, 1);
+assert.equal(snapshot.planning, 0);
+assert.equal(snapshot.spendBasis, "cost");
 assert.equal(snapshot.progress, 10);
 assert.equal(snapshot.budgeted, 10000);
 assert.equal(snapshot.invoiced, 400);
@@ -147,7 +149,8 @@ const allTime = buildHomeSnapshot(
 assert.equal(allTime.overdueCount, 1);
 assert.equal(allTime.overdueAmount, 129000);
 assert.equal(allTime.activeProjects, 2);
-assert.equal(allTime.behind, 1);
+assert.equal(allTime.onHold, 0);
+assert.equal(allTime.active, 2);
 assert.equal(allTime.progress, 45);
 assert.equal(allTime.budgeted, 15000);
 assert.equal(allTime.invoiced, 129400);
@@ -193,5 +196,50 @@ const noTime = buildHomeSnapshot(
 );
 assert.equal(noTime.utilBasis, "allocated");
 assert.equal(noTime.util, 40);
+
+const imported = buildHomeSnapshot(
+  base({
+    period: "all",
+    projects: [
+      project({ id: "accelo-job-4", status: "Active", budgetAmount: 8000, earnedAmount: 3200, due: "2024-06-01", progress: 40 }),
+      project({ id: "accelo-job-9", status: "Planning", budgetAmount: 2000, earnedAmount: 0, due: "2026-12-20" }),
+      project({ id: "accelo-job-12", status: "On Hold", budgetAmount: 1000, due: "2025-01-01" }),
+      project({ id: "p-dmc-internal", status: "Active", budgetAmount: 7400, due: "2026-12-20" }),
+      project({ id: "p-san-angelo-plan", status: "Active", budgetAmount: 96000, due: "2026-10-16" }),
+    ],
+    invoices: [
+      invoice({ id: "accelo-inv-3", status: "Overdue", amount: 1500, due: "2026-11-02", raised: "2026-10-01" }),
+      invoice({ id: "inv-dmc-1003", status: "Overdue", amount: 24000, due: "2026-11-02", raised: "2026-10-01" }),
+    ],
+    milestones: [
+      milestone({ id: "accelo-ms-1", projectId: "accelo-job-4", due: "2026-12-18", status: "In Progress" }),
+      milestone({ id: "ms-sa-strategy", projectId: "p-san-angelo-plan", due: "2026-10-16", status: "Not Started" }),
+    ],
+    tickets: [
+      { id: "accelo-issue-8", number: 8, subject: "Site access", companyId: "accelo-co-1", companyName: "City", priority: "High", assignee: "A", slaDue: "", status: "Open", submitted: "2026-11-20" },
+      { id: "t-dmc-login", number: 1101, subject: "Invite email not arriving", companyId: "c-dmc", companyName: "Dillon Morgan Consulting", priority: "High", assignee: "Akeal Hawkins", slaDue: "4h", status: "In Progress", submitted: "2026-12-02" },
+    ],
+    ideas: [
+      { id: "idea-dmc-self-serve", stage: "Submitted" },
+      { id: "accelo-idea", stage: "Submitted" },
+    ],
+    timeEntries: [
+      { id: "te-dmc-mon", userName: "Akeal Hawkins", projectId: "p-dmc-internal", projectName: "DMC Internal Project", date: "2026-12-01", hours: 6, billable: false, note: "", status: "Approved" } as TimeEntry,
+    ],
+  }),
+);
+assert.equal(imported.activeProjects, 3);
+assert.equal(imported.active, 1);
+assert.equal(imported.planning, 1);
+assert.equal(imported.onHold, 1);
+assert.equal(imported.budgeted, 11000);
+assert.equal(imported.actual, 3200);
+assert.equal(imported.spendBasis, "earned");
+assert.equal(imported.overdueCount, 1);
+assert.equal(imported.overdueAmount, 1500);
+assert.equal(imported.tickets, 1);
+assert.equal(imported.ideas, 1);
+assert.equal(imported.upcoming.some((row) => row.id === "ms-sa-strategy"), false);
+assert.equal(imported.loggedHours, 0);
 
 console.log("home snapshot ok");

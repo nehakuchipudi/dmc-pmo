@@ -31,7 +31,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       "Open Home in the left nav.",
       "Use the four numbers to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity. Project status shows how many projects are on track, at risk, or behind.",
+      "Read Recent activity. Project status counts active, planning, and on hold from the project records.",
       "Switch This quarter, This month, or All time. Projects, tickets, overdue invoices, activity, milestones, and money follow that period.",
     ],
     tips: ["Each number opens the page where you can change it."],
