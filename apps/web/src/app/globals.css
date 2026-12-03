@@ -131,13 +131,14 @@ button, input, select, textarea { font: inherit; }
 .brand-word {
   min-width: 0;
   color: var(--color-navy);
-  font-family: var(--font-display), var(--font-body), sans-serif;
-  font-size: 1.2rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
   line-height: 1;
   text-decoration: none;
 }
+.uhuru-auth-logo {
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+.uhuru-auth-logo .uhuru-logo { height: 64px; }
 .brand-collapse {
   display: inline-grid;
   place-items: center;
@@ -198,15 +199,22 @@ button, input, select, textarea { font: inherit; }
   background: transparent;
   border-bottom: 0;
 }
+.uhuru-logo {
+  display: block;
+  height: 52px;
+  width: auto;
+}
 .app-shell.collapsed .brand-word {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 1rem;
+  background: #fff;
+  padding: 3px;
+}
+.app-shell.collapsed .brand-word .uhuru-logo {
+  height: 30px;
 }
 .app-shell.collapsed .brand-collapse {
   color: rgba(255, 255, 255, 0.78);

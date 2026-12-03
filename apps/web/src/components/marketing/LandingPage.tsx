@@ -186,8 +186,8 @@ export function LandingPage() {
   return (
     <div className="mkt">
       <header className="mkt-nav">
-        <Link href="/" className="mkt-logo">
-          Uhuru
+        <Link href="/" className="mkt-logo" aria-label="Uhuru">
+          <img src="/brand/uhuru-logo.png" alt="Uhuru" className="uhuru-logo" />
         </Link>
         <nav className="mkt-nav-links" aria-label="Marketing">
           {NAV.map((item) => (
@@ -412,8 +412,8 @@ export function LandingPage() {
       <LandingDemo />
 
       <footer className="mkt-footer">
-        <Link href="/" className="mkt-logo">
-          Uhuru
+        <Link href="/" className="mkt-logo" aria-label="Uhuru">
+          <img src="/brand/uhuru-logo.png" alt="Uhuru" className="uhuru-logo" />
         </Link>
         <div className="mkt-footer-links">
           <a href="#product">Product</a>

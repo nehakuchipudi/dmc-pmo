@@ -15,7 +15,9 @@ export function AuthCard({
   return (
     <div className="min-h-screen grid place-items-center px-4 py-10">
       <div className="panel auth-card w-full max-w-xl p-8 fade-in">
-        <div className="mb-3 text-lg font-semibold tracking-tight text-[var(--color-navy)]">Uhuru</div>
+        <Link href="/" className="uhuru-auth-logo" aria-label="Uhuru">
+          <img src="/brand/uhuru-logo.png" alt="Uhuru" className="uhuru-logo" />
+        </Link>
         <h1 className="page-title">{title}</h1>
         <p className="page-sub mb-6">{subtitle}</p>
         {children}

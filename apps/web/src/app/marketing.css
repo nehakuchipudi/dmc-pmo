@@ -30,14 +30,11 @@
 .mkt-logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--font-display), var(--font-body), sans-serif;
-  font-weight: 650;
-  font-size: 1.35rem;
-  letter-spacing: -0.03em;
-  color: var(--mkt-ink, #1c2434);
   text-decoration: none;
 }
+.mkt-logo .uhuru-logo { height: 48px; }
+.mkt-footer .uhuru-logo { height: 40px; }
+.mkt-product-brand .uhuru-logo { height: 52px; }
 
 .mkt-logo-mark {
   display: grid;

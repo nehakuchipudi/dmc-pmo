@@ -84,11 +84,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">CP</div>
-          <div className="brand-copy">
-            <div className="brand-title">{company?.name ?? "Client"}</div>
-            <div className="brand-sub">Client portal</div>
-          </div>
+          <Link href="/portal" className="brand-word" title="Uhuru">
+            <img src="/brand/uhuru-logo.png" alt="Uhuru" className="uhuru-logo" />
+          </Link>
         </div>
         <nav>
           {NAV.map((item) => {
@@ -104,7 +102,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="nav-footer space-y-1">
           <HelpTrigger onClick={() => setHelpOpen(true)} />
-          <div className="px-3 text-xs text-white/60">Uhuru</div>
+          <div className="px-3 text-xs text-white/60">{company?.name ?? "Client portal"}</div>
         </div>
       </aside>
       <div className="main-col">
