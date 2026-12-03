@@ -652,13 +652,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     viewCap: "view_service_ops",
     keywords: ["promotional trial", "trial", "slots", "service trial"],
     summary:
-      "Promotional Trial turns Service operations on for a limited window and counts how many trial slots are used.",
+      "Promotional Trial is the field-service offer inside Dillon Morgan. A new firm's own trial is chosen at Start a workspace, where the card is saved and billed when the 14 days end.",
     steps: [
-      "Open Promotional Trial.",
-      "Set days and slots, then Save trial.",
-      "Start service operations trial to enable the pack and consume a slot.",
+      "Open Promotional Trial inside Dillon Morgan to set days and slots, then start a service operations trial.",
+      "A customer who starts a 14-day workspace trial enters a card before the workspace opens. Nothing is charged that day.",
+      "On the trial end date the paid plan starts on the saved card. Cancel before that date and the plan does not start.",
     ],
-    tips: ["Use this when a customer wants to try field service without buying the pack yet."],
+    tips: ["The card number is not stored. The workspace keeps the brand, last four digits, and expiry."],
   },
   {
     id: "signin",

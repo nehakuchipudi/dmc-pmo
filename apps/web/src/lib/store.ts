@@ -669,7 +669,7 @@ type AppState = {
   clockInField: (memberName: string) => void;
   clockOutField: (memberName: string) => void;
   createInstance: (input: { name: string; owner: string; packs: PackId[]; status?: WorkspaceInstance["status"] }) => string;
-  updateInstance: (id: string, patch: Partial<WorkspaceInstance>) => void;
+  updateInstance: (id: string, patch: Partial<WorkspaceInstance>, quiet?: boolean) => void;
   saveTrial: (patch: Partial<PromotionalTrial>) => void;
   startTrial: () => void;
 };
@@ -4625,10 +4625,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     return id;
   },
 
-  updateInstance: (id, patch) => {
+  updateInstance: (id, patch, quiet) => {
     set((s) => ({ workspaceInstances: s.workspaceInstances.map((row) => (row.id === id ? { ...row, ...patch } : row)) }));
     persistServiceRecords(get);
-    get().pushToast("Instance updated");
+    if (!quiet) get().pushToast(patch.cancelAtPeriodEnd ? "The trial will end without a charge." : "Instance updated");
   },
 
   saveTrial: (patch) => {

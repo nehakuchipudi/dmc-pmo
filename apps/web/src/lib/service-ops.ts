@@ -62,6 +62,11 @@ export interface WorkspaceInstance {
   trialEnds?: string;
   inviteToken?: string;
   createdOn?: string;
+  cardBrand?: string;
+  cardLast4?: string;
+  cardExp?: string;
+  cardName?: string;
+  cancelAtPeriodEnd?: boolean;
 }
 
 export interface PromotionalTrial {

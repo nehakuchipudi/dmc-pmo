@@ -20,9 +20,11 @@ import {
   offerFromSearch,
   saveInstanceOffer,
   storeCustomerWorkspace,
+  trialEndDate,
   type InstanceOffer,
   type InstancePlan,
 } from "@/lib/instances";
+import { billingDateLabel, readPaymentCard } from "@/lib/workspace-billing";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 
@@ -36,6 +38,10 @@ function StartWorkspace() {
   const [email, setEmail] = useState(preset?.email ?? "");
   const [seats, setSeats] = useState(preset?.seats ?? INCLUDED_SEATS);
   const [plan, setPlan] = useState<InstancePlan>(preset?.plan ?? "trial");
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExp, setCardExp] = useState("");
+  const [cardCvc, setCardCvc] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = Boolean(preset?.email);
@@ -47,6 +53,11 @@ function StartWorkspace() {
       setError("Organization and work email are required.");
       return null;
     }
+    const payment = readPaymentCard({ name: cardName, number: cardNumber, exp: cardExp, cvc: cardCvc });
+    if (!payment.ok) {
+      setError(payment.error);
+      return null;
+    }
     setError("");
     return {
       token: preset?.token || inviteToken(),
@@ -55,6 +66,7 @@ function StartWorkspace() {
       seats: normalizeSeats(seats),
       plan,
       instanceId: preset?.instanceId,
+      card: payment.card,
     };
   }
 
@@ -128,9 +140,50 @@ function StartWorkspace() {
             onSelect={() => setPlan("workspace")}
           />
         </div>
+        <div className="panel space-y-3 p-3">
+          <p className="font-semibold text-[var(--color-navy)]">Payment method</p>
+          <p className="text-sm text-[var(--color-muted)]">
+            {plan === "trial"
+              ? `No charge today. On ${billingDateLabel(trialEndDate())} the paid plan starts at $${price} per month on this card. Cancel before that date and the plan does not start.`
+              : `The paid plan starts today at $${price} per month on this card, then renews each month.`}
+          </p>
+          <Field label="Name on card" required>
+            <TextInput value={cardName} onChange={(e) => setCardName(e.target.value)} autoComplete="cc-name" placeholder="Jordan Lee" />
+          </Field>
+          <Field label="Card number" required>
+            <TextInput
+              value={cardNumber}
+              onChange={(e) => setCardNumber(e.target.value)}
+              inputMode="numeric"
+              autoComplete="cc-number"
+              placeholder="4242 4242 4242 4242"
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Expiry" required>
+              <TextInput
+                value={cardExp}
+                onChange={(e) => setCardExp(e.target.value)}
+                inputMode="numeric"
+                autoComplete="cc-exp"
+                placeholder="MM/YY"
+              />
+            </Field>
+            <Field label="Security code" required>
+              <TextInput
+                value={cardCvc}
+                onChange={(e) => setCardCvc(e.target.value)}
+                inputMode="numeric"
+                autoComplete="cc-csc"
+                placeholder="123"
+                type="password"
+              />
+            </Field>
+          </div>
+        </div>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="button" className="btn btn-primary w-full justify-center" disabled={busy} onClick={() => void continueWithMicrosoft()}>
-          {plan === "trial" ? "Start free trial" : `Start workspace plan`}
+          {plan === "trial" ? "Start trial" : `Pay $${price} and start`}
         </button>
         <p className="text-sm text-[var(--color-muted)]">
           Already have an Uhuru account? <Link href="/login/" className="font-semibold text-[var(--color-navy)]">Sign in</Link>
