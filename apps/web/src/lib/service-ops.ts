@@ -88,15 +88,49 @@ export const DEFAULT_ROLE_PACKS: RolePacks = {
   client: [],
 };
 
+export const DMC_INSTANCE_NAME = "Dillon Morgan Consulting Inc.";
+export const DMC_INSTANCE_ADMIN = "Aishwarya Phalak";
+export const DMC_INSTANCE_ADMIN_EMAIL = "aishwarya.phalak@dillonmorgan.com";
+
 export const DEFAULT_INSTANCES: WorkspaceInstance[] = [
   {
     id: "inst-dmc",
-    name: "Dillon Morgan",
+    name: DMC_INSTANCE_NAME,
     status: "Active",
     packs: DEFAULT_PACKS,
-    owner: "Dillon Morgan",
+    owner: DMC_INSTANCE_ADMIN,
+    adminEmail: DMC_INSTANCE_ADMIN_EMAIL,
   },
 ];
+
+export function withDmcInstanceIdentity(rows: WorkspaceInstance[]): WorkspaceInstance[] {
+  let changed = false;
+  const next = rows.map((row) => {
+    if (row.id !== "inst-dmc") return row;
+    if (
+      row.name === DMC_INSTANCE_NAME &&
+      row.owner === DMC_INSTANCE_ADMIN &&
+      row.adminEmail === DMC_INSTANCE_ADMIN_EMAIL
+    ) {
+      return row;
+    }
+    changed = true;
+    return {
+      ...row,
+      name: DMC_INSTANCE_NAME,
+      owner: DMC_INSTANCE_ADMIN,
+      adminEmail: DMC_INSTANCE_ADMIN_EMAIL,
+    };
+  });
+  return changed ? next : rows;
+}
+
+export function instanceAdminLabel(row: Pick<WorkspaceInstance, "owner" | "adminEmail">) {
+  const email = row.adminEmail?.trim() ?? "";
+  const owner = row.owner?.trim() ?? "";
+  if (owner && email && owner.toLowerCase() !== email.toLowerCase()) return `${owner} (${email})`;
+  return email || owner;
+}
 
 export const DEFAULT_TRIAL: PromotionalTrial = {
   days: 30,

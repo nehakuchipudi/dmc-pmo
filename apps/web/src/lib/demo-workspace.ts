@@ -10,6 +10,7 @@ import { initialsFromName } from "./seed";
 import {
   addDaysIso,
   DEFAULT_INSTANCES,
+  DMC_INSTANCE_NAME,
   type FieldClock,
   type RecurringService,
   type ServiceDocument,
@@ -770,7 +771,9 @@ function retainLinkedRecords(
   const sourceInstances = state.workspaceInstances.length ? state.workspaceInstances : DEFAULT_INSTANCES;
   const workspaceInstances = sourceInstances.filter((row) => {
     if (row.id === "inst-rowlett") return false;
-    if (instanceMode === "dmc-only") return row.id === "inst-dmc" || sameName(row.name, "Dillon Morgan");
+    if (instanceMode === "dmc-only") {
+      return row.id === "inst-dmc" || sameName(row.name, "Dillon Morgan") || sameName(row.name, DMC_INSTANCE_NAME);
+    }
     return true;
   });
 
