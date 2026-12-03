@@ -4,6 +4,7 @@ import type {
   Company,
   CompanyFile,
   Contact,
+  Invoice,
   Milestone,
   Project,
   ProjectFile,
@@ -87,18 +88,22 @@ export function normalizeActivity(item: ActivityItem): ActivityItem {
   const type = item.type ?? inferActivityType(item.text);
   const actor = item.actor ?? guessActor(item.text);
   const action = item.action ?? item.text.replace(new RegExp(`^${actor}\\s*`, "i"), "").replace(/\.$/, "");
+  const at = item.at || isoFromWhen(item.when) || dateInText(`${action} ${item.text}`) || undefined;
   return {
     ...item,
     type,
     actor,
     action,
-    at: item.at ?? isoFromWhen(item.when),
+    at,
+    when: item.when || (at ? at.slice(0, 10) : ""),
     href: item.href ?? defaultHref(item),
   };
 }
 
 export function activityTime(item: ActivityItem) {
-  return new Date(item.at ?? isoFromWhen(item.when)).getTime();
+  const raw = item.at || isoFromWhen(item.when);
+  const time = raw ? new Date(raw).getTime() : NaN;
+  return Number.isFinite(time) ? time : 0;
 }
 
 export function filterActivities(
@@ -122,6 +127,7 @@ export function composeActivityFeed({
   tasks,
   timeEntries,
   milestones,
+  invoices = [],
   company,
 }: {
   companyId?: string;
@@ -131,6 +137,7 @@ export function composeActivityFeed({
   tasks: Task[];
   timeEntries: TimeEntry[];
   milestones: Milestone[];
+  invoices?: Invoice[];
   company?: Company;
 }): ActivityItem[] {
   const scopedProjects = projects.filter((p) => {
@@ -192,8 +199,8 @@ export function composeActivityFeed({
           entityId: note.id,
           entityLabel: project.name,
           href: `/app/projects/view/?id=${project.id}`,
-          at: isoFromWhen(note.createdAt),
-          when: note.createdAt,
+          at: isoFromWhen(note.createdAt) || dateInText(note.body),
+          when: note.createdAt || dateInText(note.body).slice(0, 10),
         }),
       );
     }
@@ -280,6 +287,31 @@ export function composeActivityFeed({
 
   if (company && !projectId) {
     for (const item of collectCompanyFileEvents(company)) add(item);
+  }
+
+  for (const invoice of invoices) {
+    if (invoice.status === "Draft") continue;
+    if (projectId && invoice.projectId !== projectId) continue;
+    if (companyId && invoice.companyId !== companyId) continue;
+    const stamp = invoice.raised || invoice.due;
+    if (!stamp) continue;
+    add(
+      makeActivity({
+        id: `derived-invoice-${invoice.id}`,
+        type: "status",
+        actor: invoice.owner || invoice.creator || "Finance",
+        action: `${invoice.status.toLowerCase()} ${invoice.number}`,
+        companyId: invoice.companyId,
+        projectId: invoice.projectId,
+        entityType: "invoice",
+        entityId: invoice.id,
+        entityLabel: invoice.companyName,
+        href: "/app/billing",
+        at: `${stamp}T11:00:00`,
+        when: formatWhen(`${stamp}T11:00:00`),
+        text: `${invoice.owner || invoice.creator || "Finance"} ${invoice.status.toLowerCase()} ${invoice.number}.`,
+      }),
+    );
   }
 
   const scopedTasks = tasks.filter((t) => projectIds.has(t.projectId));
@@ -445,17 +477,32 @@ function happenedAlready(item: ActivityItem) {
 }
 
 function isoFromWhen(when: string) {
-  if (/today/i.test(when)) return new Date().toISOString();
-  if (/yesterday/i.test(when)) return new Date(Date.now() - 86400000).toISOString();
-  const parsed = new Date(when);
-  if (!Number.isNaN(parsed.getTime()) && /\d{4}|,/.test(when)) return parsed.toISOString();
+  const value = when.trim();
+  if (!value) return "";
+  if (/today/i.test(value)) return new Date().toISOString();
+  if (/yesterday/i.test(value)) return new Date(Date.now() - 86400000).toISOString();
+  const embedded = dateInText(value);
+  if (embedded) return embedded;
+  const parsed = new Date(value);
+  if (!Number.isNaN(parsed.getTime()) && /\d{4}|,/.test(value)) return parsed.toISOString();
   const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-  const idx = months.findIndex((m) => when.toLowerCase().includes(m));
+  const idx = months.findIndex((m) => value.toLowerCase().includes(m));
   if (idx >= 0) {
-    const day = Number((when.match(/\d{1,2}/) ?? ["1"])[0]);
+    const day = Number((value.match(/\d{1,2}/) ?? ["1"])[0]);
     return new Date(2026, idx, day, 12, 0, 0).toISOString();
   }
-  return new Date().toISOString();
+  return "";
+}
+
+function dateInText(text: string) {
+  const iso = text.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}T12:00:00`;
+  const us = text.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/);
+  if (!us) return "";
+  const month = Number(us[1]);
+  const day = Number(us[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+  return `${us[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T12:00:00`;
 }
 
 function dateStart(filter: DateFilter) {
