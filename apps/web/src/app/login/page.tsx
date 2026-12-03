@@ -11,6 +11,7 @@ import { entraConfigured, startEntraSignIn } from "@/lib/entra";
 import { isGmailAddress } from "@/lib/gmail-account";
 import { bindWorkspaceOwner, clearInstanceOffer, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
 import { useAuth } from "@/lib/auth";
+import { rememberInviteSignIn } from "@/lib/user-invite";
 
 export default function LoginPage() {
   const { setSessionUser } = useAuth();
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const configured = entraConfigured();
+  const invited = params.get("invite") === "1";
 
   useEffect(() => {
     clearInstanceOffer();
@@ -29,6 +31,10 @@ export default function LoginPage() {
     clearInstanceOffer();
     const found = findAccountByEmail(address);
     if (!found || found.signInAllowed === false) {
+      if (invited) {
+        router.push(`/signup/?email=${encodeURIComponent(address)}&invite=1`);
+        return;
+      }
       setError("No workspace is saved on this browser for that Gmail address.");
       return;
     }
@@ -63,6 +69,7 @@ export default function LoginPage() {
       signInWithGmail(address);
       return;
     }
+    if (invited && address) rememberInviteSignIn(address, params.get("role"));
     setBusy(true);
     try {
       await startEntraSignIn({ email: email.trim() || undefined });
@@ -90,7 +97,11 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Sign in to Uhuru"
-      subtitle="Use your work email to open your workspace."
+      subtitle={
+        invited
+          ? "You were invited. Sign in with this email to open the workspace."
+          : "Use your work email to open your workspace."
+      }
     >
       <form
         className="space-y-3"
@@ -115,13 +126,15 @@ export default function LoginPage() {
           {configured && !isGmailAddress(email) ? "Sign in with Microsoft" : "Sign in"}
         </button>
       </form>
-      <p className="mt-4 text-sm text-[var(--color-muted)]">
-        Need a workspace?{" "}
-        <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
-          Choose a plan
-        </Link>
-        .
-      </p>
+      {invited ? null : (
+        <p className="mt-4 text-sm text-[var(--color-muted)]">
+          Need a workspace?{" "}
+          <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
+            Choose a plan
+          </Link>
+          .
+        </p>
+      )}
       {!configured ? <EntraSetupNote /> : null}
     </AuthCard>
   );

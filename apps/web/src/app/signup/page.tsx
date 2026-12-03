@@ -11,6 +11,7 @@ import { isGmailAddress } from "@/lib/gmail-account";
 import { bindWorkspaceOwner, isDmcInstance, readActiveInstance, rememberActiveInstance } from "@/lib/instances";
 import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
+import { rememberInviteSignIn } from "@/lib/user-invite";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -83,9 +84,10 @@ export default function SignupPage() {
       return;
     }
     if (configured) {
+      if (invited) rememberInviteSignIn(trimmed);
       setBusy(true);
       try {
-        await startEntraSignIn({ email: trimmed, create: true });
+        await startEntraSignIn({ email: trimmed, create: invited ? false : true });
       } catch (err) {
         setBusy(false);
         setError(err instanceof Error ? err.message : "Microsoft sign-up could not start.");
@@ -96,10 +98,10 @@ export default function SignupPage() {
 
   return (
     <AuthCard
-      title={invited ? "Accept your Uhuru invite" : "Create your account"}
+      title={invited ? "You are invited" : "Create your account"}
       subtitle={
         invited
-          ? "Use the invited email to create your Uhuru account."
+          ? "Sign in with the invited email to open this workspace."
           : "This page is for invited teammates. Other organizations choose a plan and start a workspace."
       }
     >
@@ -132,24 +134,34 @@ export default function SignupPage() {
         </label>
         {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
         <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy}>
-          {configured && !isGmailAddress(email) ? "Create account with Microsoft" : "Create account"}
+          {configured && !isGmailAddress(email)
+            ? invited
+              ? "Sign in with Microsoft"
+              : "Create account with Microsoft"
+            : invited
+              ? "Sign in"
+              : "Create account"}
         </button>
       </form>
-      <p className="mt-4 text-sm text-[var(--color-muted)]">
-        Starting a firm of your own?{" "}
-        <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
-          Choose a plan
-        </Link>
-      </p>
-      <p className="mt-2 text-sm text-[var(--color-muted)]">
-        Already have an account?{" "}
-        <Link
-          href={email.trim() ? `/login/?email=${encodeURIComponent(email.trim())}` : "/login"}
-          className="font-semibold text-[var(--color-navy)]"
-        >
-          Sign in
-        </Link>
-      </p>
+      {invited ? null : (
+        <p className="mt-4 text-sm text-[var(--color-muted)]">
+          Starting a firm of your own?{" "}
+          <Link href="/start/" className="font-semibold text-[var(--color-navy)]">
+            Choose a plan
+          </Link>
+        </p>
+      )}
+      {invited ? null : (
+        <p className="mt-2 text-sm text-[var(--color-muted)]">
+          Already have an account?{" "}
+          <Link
+            href={email.trim() ? `/login/?email=${encodeURIComponent(email.trim())}` : "/login"}
+            className="font-semibold text-[var(--color-navy)]"
+          >
+            Sign in
+          </Link>
+        </p>
+      )}
       {!configured ? <EntraSetupNote /> : null}
     </AuthCard>
   );
