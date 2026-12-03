@@ -17,7 +17,8 @@ import { readTeamMemberForm, TeamMemberForm, USER_ROLES } from "@/components/set
 import { roleLabel, useAuth } from "@/lib/auth";
 import { isPricingPanel, PRICING_PANELS, type PricingPanel } from "@/lib/invoice-pricing";
 import { PROJECT_LIFECYCLE_STATUSES } from "@/lib/project-lifecycle";
-import { isModuleEnabled, NAV_MODULES, PACKS, type PackId } from "@/lib/modules";
+import { customerModuleVisible, isModuleEnabled, NAV_MODULES, PACKS, type PackId } from "@/lib/modules";
+import { isDmcInstance, activeInstanceId } from "@/lib/instances";
 import { ROLE_SUMMARIES } from "@/lib/rbac";
 import { useAppStore } from "@/lib/store";
 import { inviteLandingHref } from "@/lib/user-invite";
@@ -30,14 +31,14 @@ function isSettingsSection(value: string | null): value is SettingsSection {
   return !!value && SECTIONS.includes(value as SettingsSection);
 }
 
-const RAIL: { id: SettingsSection; label: string; icon: typeof Users; needUsers?: boolean; needBilling?: boolean }[] = [
+const RAIL: { id: SettingsSection; label: string; icon: typeof Users; needUsers?: boolean; needBilling?: boolean; dmcOnly?: boolean }[] = [
   { id: "capabilities", label: "Capabilities", icon: Layers },
   { id: "users", label: "Users & roles", icon: Users, needUsers: true },
   { id: "permissions", label: "Permissions", icon: Shield, needUsers: true },
   { id: "lifecycle", label: "Lifecycle", icon: Workflow, needUsers: true },
-  { id: "email", label: "Email domain", icon: Globe, needUsers: true },
+  { id: "email", label: "Email domain", icon: Globe, needUsers: true, dmcOnly: true },
   { id: "billing", label: "Invoice & Pricing", icon: Receipt, needBilling: true },
-  { id: "accelo", label: "Accelo import", icon: Database, needBilling: true },
+  { id: "accelo", label: "Accelo import", icon: Database, needBilling: true, dmcOnly: true },
   { id: "prefs", label: "Preferences", icon: SettingsIcon },
 ];
 
@@ -61,7 +62,7 @@ function PackCapabilityCard({
   onModule: (href: string, enabled: boolean) => void;
 }) {
   const box = useRef<HTMLInputElement>(null);
-  const modules = NAV_MODULES.filter((item) => item.pack === packId);
+  const modules = NAV_MODULES.filter((item) => item.pack === packId && customerModuleVisible(item.href, isDmcInstance(activeInstanceId())));
   const packOn = enabledPacks.includes(packId);
   const enabledCount = modules.filter((item) => isModuleEnabled(item.href, enabledPacks, disabledModules)).length;
   const allOn = packOn && enabledCount === modules.length;
@@ -140,10 +141,16 @@ export function SettingsWorkspace() {
   const [showInactive, setShowInactive] = useState(false);
   const [query, setQuery] = useState("");
   const editing = team.find((m) => m.id === editId);
+  const dmcWorkspace = isDmcInstance(activeInstanceId());
 
   useEffect(() => {
+    if (!dmcWorkspace && (requested === "email" || requested === "accelo")) {
+      setSection("capabilities");
+      router.replace("/app/settings/", { scroll: false });
+      return;
+    }
     if (isSettingsSection(requested)) setSection(requested);
-  }, [requested]);
+  }, [dmcWorkspace, requested, router]);
 
   function writeSettingsUrl(next: SettingsSection, nextPanel?: PricingPanel) {
     setSection(next);
@@ -164,7 +171,9 @@ export function SettingsWorkspace() {
     writeSettingsUrl("billing", next);
   }
 
-  const items = RAIL.filter((item) => (!item.needUsers || canViewUsers) && (!item.needBilling || can("view_billing")));
+  const items = RAIL.filter(
+    (item) => (!item.dmcOnly || dmcWorkspace) && (!item.needUsers || canViewUsers) && (!item.needBilling || can("view_billing")),
+  );
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return team.filter((m) => {
@@ -210,7 +219,7 @@ export function SettingsWorkspace() {
             </div>
           );
         })}
-        {can("view_automations") ? (
+        {dmcWorkspace && can("view_automations") ? (
           <Link href="/app/automations" className="settings-rail-item">
             <Zap size={16} />
             <span>Automations</span>

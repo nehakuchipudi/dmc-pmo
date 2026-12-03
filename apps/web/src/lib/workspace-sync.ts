@@ -3,6 +3,7 @@ import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-pro
 import { bindWorkspaceOwner, customerWorkspaceSnapshot, isDmcInstance, readActiveInstance, remoteWorkspaceId } from "./instances";
 import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
 import { repairPlaceholderCompanies } from "./accelo";
+import { customerPricingLists } from "./invoice-pricing";
 import { azureApiUrl, azureDatabaseEnabled, azureRuntimeConfig } from "./azure-config";
 import { withDemoWorkspace } from "./demo-workspace";
 import { seedTeam } from "./seed";
@@ -153,6 +154,11 @@ export function ensureDmcInternalExample() {
 
 export function applyWorkspaceSnapshot(snapshot: WorkspaceSnapshot) {
   const patch = workspacePatch(snapshot);
+  if (!isDmcInstance(remoteWorkspaceId())) {
+    const pricing = customerPricingLists(patch.billingRates, patch.taxCodes);
+    patch.billingRates = pricing.billingRates;
+    patch.taxCodes = pricing.taxCodes;
+  }
   if (!Object.keys(patch).length) return;
   applyingRemote = true;
   useAppStore.setState(patch);

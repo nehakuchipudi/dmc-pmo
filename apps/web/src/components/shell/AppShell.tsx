@@ -61,7 +61,7 @@ import { Avatar, ConfirmModal, Drawer, Field, Modal, TextSelect, TextTextarea } 
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { AccessDenied } from "@/components/shell/AccessDenied";
 import { canAccessHref, canCreateKind } from "@/lib/rbac";
-import { NAV_GROUP_ORDER, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, isModuleEnabled, packForHref } from "@/lib/modules";
+import { NAV_GROUP_ORDER, NAV_GROUPS, NAV_MODULES, PACKS, customerModuleVisible, hasPack, isModuleEnabled, packForHref } from "@/lib/modules";
 import { canUsePack, DMC_INSTANCE_NAME } from "@/lib/service-ops";
 import { useAppStore } from "@/lib/store";
 import { formatDisplayDate } from "@/lib/seed";
@@ -256,6 +256,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
+    if (!isDmcInstance(activeInstanceId()) && !customerModuleVisible(pathname, false)) {
+      router.replace("/app/home/");
+    }
+  }, [pathname, router]);
+
+  useEffect(() => {
     const path = pathname.replace(/\/$/, "");
     if (path === "/app/home") {
       if (useAppStore.getState().focusCompanyId) setFocusCompanyId(null);
@@ -316,7 +322,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         (item.href !== "/app/instances" || isSuperAdminEmail(user?.email)) &&
         canAccessHref(user?.role, item.href, user?.id) &&
         canUsePack(item.pack ?? null, enabledPacks, user?.role, rolePacks) &&
-        isModuleEnabled(item.href, enabledPacks, disabledModules),
+        isModuleEnabled(item.href, enabledPacks, disabledModules) &&
+        customerModuleVisible(item.href, isDmcInstance(activeInstanceId())),
     ).map((item) => ({ href: item.href, label: item.label, type: "Section", words: SECTION_WORDS[item.href] ?? "" }));
     return [...home, ...modules];
   }, [disabledModules, enabledPacks, rolePacks, user]);
@@ -327,7 +334,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const visible = (href: string) =>
       canAccessHref(user?.role, href, user?.id) &&
       canUsePack(packForHref(href), enabledPacks, user?.role, rolePacks) &&
-      isModuleEnabled(href, enabledPacks, disabledModules);
+      isModuleEnabled(href, enabledPacks, disabledModules) &&
+      customerModuleVisible(href, isDmcInstance(activeInstanceId()));
     const text = (...parts: Array<string | number | undefined | null>) => parts.some((part) => String(part ?? "").toLowerCase().includes(q));
     const records = [
       ...sections.filter((item) => text(item.label, item.words)).map(({ href, label, type }) => ({ href, label, type })),
@@ -381,6 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!user || !isInternal) return null;
 
+  const dmcWorkspace = isDmcInstance(activeInstanceId());
   const showHome = canAccessHref(user.role, "/app/home", user.id);
   const navGroups = NAV_GROUP_ORDER.map((group) => {
     const meta = NAV_GROUPS.find((item) => item.id === group);
@@ -392,6 +401,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         (item) =>
           (item.href !== "/app/instances" || isSuperAdminEmail(user.email)) &&
           item.group === group &&
+          customerModuleVisible(item.href, dmcWorkspace) &&
           canAccessHref(user.role, item.href, user.id) &&
           canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks) &&
           isModuleEnabled(item.href, enabledPacks, disabledModules),
@@ -406,6 +416,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     items: NAV_MODULES.filter(
       (item) =>
         item.group === "settings" &&
+        customerModuleVisible(item.href, dmcWorkspace) &&
         canAccessHref(user.role, item.href, user.id) &&
         canUsePack(item.pack ?? null, enabledPacks, user.role, rolePacks) &&
         isModuleEnabled(item.href, enabledPacks, disabledModules),
@@ -418,7 +429,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const customerPlan = pathname.startsWith("/app/promotional-trial") && !isDmcInstance(activeInstanceId());
   const routeAllowed =
     customerPlan ||
-    (canAccessHref(user.role, pathname, user.id) && canUsePack(routePack, enabledPacks, user.role, rolePacks) && moduleOn);
+    (customerModuleVisible(pathname, dmcWorkspace) &&
+      canAccessHref(user.role, pathname, user.id) &&
+      canUsePack(routePack, enabledPacks, user.role, rolePacks) &&
+      moduleOn);
   const deniedReason = routeAllowed ? undefined : workspaceHasPack ? "role" : "pack";
   const createItems = (
     [
@@ -886,7 +900,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="content">
+        <main className="main-pane">
           <WorkspaceBody routeAllowed={routeAllowed} pathname={pathname} deniedReason={deniedReason}>
             {children}
           </WorkspaceBody>
@@ -1066,7 +1080,13 @@ function WorkspaceBody({
   return (
     <>
       <InstanceBanner />
-      {routeAllowed ? children : <AccessDenied moduleName={deniedModuleName(pathname)} reason={deniedReason} />}
+      <div className="content">
+        {routeAllowed ? (
+          children
+        ) : customerModuleVisible(pathname, isDmcInstance(activeInstanceId())) ? (
+          <AccessDenied moduleName={deniedModuleName(pathname)} reason={deniedReason} />
+        ) : null}
+      </div>
     </>
   );
 }
@@ -1098,15 +1118,15 @@ function InstanceBanner() {
             ? `Trial through ${ends} · $${amount}/mo starts ${ends}${card ? ` · ${card}` : " · no card on file"}`
             : "Invitation pending";
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-white px-4 py-3">
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-[var(--color-navy)]">{instance.name}</p>
-        <p className="text-sm text-[var(--color-muted)]">
+    <div className="instance-banner">
+      <div className="instance-banner-copy">
+        <p className="instance-banner-name">{instance.name}</p>
+        <p className="instance-banner-meta">
           {trialLine}
           {instance.billing === "paid" ? "" : ` · ${seats} seats`}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="instance-banner-actions">
         <Link href="/app/promotional-trial/" className="btn btn-ghost">
           View plan
         </Link>

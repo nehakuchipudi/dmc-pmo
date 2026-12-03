@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  customerPricingLists,
   formatPricingRate,
   formatTaxRate,
   isPricingPanel,
@@ -36,12 +37,21 @@ assert.ok(seedCatalogItems.some((row) => row.kind === "Service"));
 assert.ok(seedCatalogItems.some((row) => row.kind === "Material"));
 
 const empty = emptyWorkspaceData();
-assert.equal((empty.billingRates as unknown[]).length, seedBillingRates.length);
-assert.equal((empty.taxCodes as unknown[]).length, seedTaxCodes.length);
+assert.equal((empty.billingRates as unknown[]).length, 0);
+assert.equal((empty.taxCodes as unknown[]).length, 0);
 
 const hydrated = workspacePatch({ version: 1, data: { companies: [] } });
 assert.equal((hydrated.billingRates as unknown[]).length, seedBillingRates.length);
 assert.equal(hydrated.pricingSeedGeneration, "pricing-v1");
+const cleared = customerPricingLists(seedBillingRates, seedTaxCodes);
+assert.equal((cleared.billingRates as unknown[]).length, 0);
+assert.equal((cleared.taxCodes as unknown[]).length, 0);
+const custom = customerPricingLists(
+  [{ id: "rate-local", title: "Field lead", rate: 120, kind: "Billable Rate", active: true }],
+  [{ ...seedTaxCodes[0], rate: 7 }],
+);
+assert.equal((custom.billingRates as { title: string }[])[0]?.title, "Field lead");
+assert.equal((custom.taxCodes as { rate: number }[])[0]?.rate, 7);
 
 const root = dirname(fileURLToPath(import.meta.url));
 const settings = readFileSync(join(root, "../components/settings/SettingsWorkspace.tsx"), "utf8");

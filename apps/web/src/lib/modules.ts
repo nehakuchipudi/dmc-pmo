@@ -45,6 +45,7 @@ export type NavModule = {
   pack?: PackId;
   group: NavGroupId;
   exact?: boolean;
+  firmOnly?: boolean;
 };
 
 export const NAV_MODULES: NavModule[] = [
@@ -75,7 +76,7 @@ export const NAV_MODULES: NavModule[] = [
   { href: "/app/promotional-trial", label: "Promotional Trial", pack: "service_operations", group: "administration" },
   { href: "/app/audit", label: "Audit Trail", pack: "project_management", group: "administration" },
   { href: "/app/settings", label: "Settings", group: "settings" },
-  { href: "/app/automations", label: "Automations", pack: "project_management", group: "settings" },
+  { href: "/app/automations", label: "Automations", pack: "project_management", group: "settings", firmOnly: true },
 ];
 
 export const NAV_GROUP_ORDER: NavGroupId[] = [
@@ -101,6 +102,13 @@ export function packsOf(list: PackId[] | undefined | null): PackId[] {
 
 export function hasPack(list: PackId[] | undefined | null, pack: PackId) {
   return packsOf(list).includes(pack);
+}
+
+export function customerModuleVisible(href: string, dmc: boolean) {
+  if (dmc) return true;
+  const path = href.split("?")[0].replace(/\/$/, "");
+  const item = NAV_MODULES.find((row) => path === row.href || path.startsWith(`${row.href}/`));
+  return !item?.firmOnly;
 }
 
 export function isModuleEnabled(

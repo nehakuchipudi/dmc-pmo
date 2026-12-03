@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { DEFAULT_PACKS, NAV_GROUPS, NAV_MODULES, PACKS, hasPack, homeSectionOn, isModuleEnabled, packForHref, packsOf } from "./modules";
+import { DEFAULT_PACKS, NAV_GROUPS, NAV_MODULES, PACKS, customerModuleVisible, hasPack, homeSectionOn, isModuleEnabled, packForHref, packsOf } from "./modules";
 import { canUsePack, DEFAULT_ROLE_PACKS, packsForRole } from "./service-ops";
 
 assert.equal(PACKS.length, 3);
@@ -31,7 +31,10 @@ assert.ok(NAV_MODULES.some((item) => item.href === "/app/quotes"));
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/analytics"));
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/audit"));
 assert.equal(NAV_MODULES.find((item) => item.group === "project_management")?.href, "/app/ideas");
-assert.ok(NAV_MODULES.some((item) => item.href === "/app/automations" && item.group === "settings"));
+assert.ok(NAV_MODULES.some((item) => item.href === "/app/automations" && item.group === "settings" && item.firmOnly));
+assert.equal(customerModuleVisible("/app/automations", true), true);
+assert.equal(customerModuleVisible("/app/automations/", false), false);
+assert.equal(customerModuleVisible("/app/projects", false), true);
 assert.deepEqual(
   NAV_GROUPS.map((group) => group.id),
   [

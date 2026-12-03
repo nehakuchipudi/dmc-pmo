@@ -17,6 +17,23 @@ export const PRICING_PANELS = [
 
 export type PricingPanel = (typeof PRICING_PANELS)[number]["id"];
 
+export function customerPricingLists(rates: unknown, taxes: unknown) {
+  const rateKeys = ["id", "title", "rate", "kind", "active"] as const;
+  const taxKeys = ["id", "title", "rate", "invoices", "purchases", "active"] as const;
+  const shared = <T extends { id: string }>(rows: unknown, seeds: T[], keys: readonly (keyof T)[]) =>
+    !Array.isArray(rows) ||
+    rows.every((row) => {
+      if (!row || typeof row !== "object" || !("id" in row)) return false;
+      const seed = seeds.find((item) => item.id === (row as { id: string }).id);
+      if (!seed) return false;
+      return keys.every((key) => (row as T)[key] === seed[key]);
+    });
+  return {
+    billingRates: shared(rates, seedBillingRates, rateKeys) ? [] : rates,
+    taxCodes: shared(taxes, seedTaxCodes, taxKeys) ? [] : taxes,
+  };
+}
+
 export function isPricingPanel(value: string | null): value is PricingPanel {
   return !!value && PRICING_PANELS.some((row) => row.id === value);
 }
