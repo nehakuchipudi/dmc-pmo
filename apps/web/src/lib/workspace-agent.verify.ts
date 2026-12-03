@@ -71,12 +71,15 @@ function mockRunner() {
     },
     updateProject: (id, patch) => {
       calls.push(`rename-project:${id}:${patch.name ?? ""}`);
+      if (patch.budgetAmount != null) calls.push(`budget:${id}:${patch.budgetAmount}`);
+      if (patch.due) calls.push(`due:${id}:${patch.due}`);
+      if (patch.description) calls.push(`desc:${id}:${patch.description}`);
     },
     addProjectNote: (projectId, note) => {
       calls.push(`note:${projectId}:${note.body}`);
     },
     createTimeEntry: (input) => {
-      calls.push(`time:${input.projectId}:${input.hours}`);
+      calls.push(`time:${input.projectId}:${input.hours}:${input.date}:${input.note}`);
       return "te-new";
     },
     createTicket: (input) => {
@@ -102,8 +105,8 @@ function mockRunner() {
     deleteTask: (id) => {
       calls.push(`delete-task:${id}`);
     },
-    createInvoiceDraft: (companyId) => {
-      calls.push(`invoice:${companyId}`);
+    createInvoiceDraft: (companyId, opts) => {
+      calls.push(`invoice:${companyId}:${opts?.projectId ?? ""}:${opts?.amount ?? ""}:${opts?.description ?? ""}`);
       return "inv-new";
     },
     generateProjectInvoice: (projectId) => {
@@ -357,5 +360,46 @@ const portfolio = runWorkspaceAgent("Create a portfolio called Civic Book", ctx,
 assert.match(portfolio.text, /not in Uhuru/i);
 assert.match(portfolio.text, /Projects/);
 assert.doesNotMatch(portfolio.text, /Created/);
+
+const invoiceAsk = runWorkspaceAgent("Create an invoice", ctx, stubRunner());
+assert.match(invoiceAsk.text, /Which project should I invoice/i);
+assert.equal(invoiceAsk.pending?.intents.some((intent) => intent.type === "create_invoice"), true);
+
+const invoiceProject = runWorkspaceAgent("Q3 Warehouse Rollout", { ...ctx, pending: invoiceAsk.pending }, stubRunner());
+assert.match(invoiceProject.text, /amount/i);
+assert.equal(invoiceProject.pending?.intents[0]?.projectId, "p-warehouse");
+
+const invoiceAmount = runWorkspaceAgent("$4000", { ...ctx, pending: invoiceProject.pending }, stubRunner());
+assert.match(invoiceAmount.text, /line/i);
+
+const invoiceRun = mockRunner();
+const invoiceDone = runWorkspaceAgent("Phase 1 discovery", { ...ctx, pending: invoiceAmount.pending }, invoiceRun.runner);
+assert.ok(invoiceRun.calls.includes("invoice:c-cascade:p-warehouse:4000:Phase 1 discovery"));
+assert.match(invoiceDone.text, /drafted/i);
+
+const timeAsk = runWorkspaceAgent("Log my hours", ctx, stubRunner());
+assert.match(timeAsk.text, /Which project/i);
+const timeProject = runWorkspaceAgent("Q3 Warehouse Rollout", { ...ctx, pending: timeAsk.pending }, stubRunner());
+assert.match(timeProject.text, /How many hours/i);
+const timeHours = runWorkspaceAgent("4 hours today", { ...ctx, pending: timeProject.pending }, stubRunner());
+assert.match(timeHours.text, /note/i);
+const timeRun = mockRunner();
+const timeDone = runWorkspaceAgent("no note", { ...ctx, pending: timeHours.pending }, timeRun.runner);
+assert.ok(timeRun.calls.some((row) => row.startsWith("time:p-warehouse:4:")));
+assert.match(timeDone.text, /logged 4h/i);
+
+const docs = runWorkspaceAgent("Show me the documents for the warehouse", {
+  ...ctx,
+  projects: ctx.projects.map((project) =>
+    project.id === "p-warehouse" ? { ...project, files: [{ id: "f1", name: "Charter.pdf", folder: "Plans" }] } : project,
+  ),
+}, stubRunner());
+assert.match(docs.text, /Charter\.pdf/);
+assert.match(docs.text, /Plans/);
+assert.equal(docs.text.includes("DMC Internal"), false);
+
+const budgetRun = mockRunner();
+runWorkspaceAgent("Set the budget on the warehouse to 12000", ctx, budgetRun.runner);
+assert.ok(budgetRun.calls.includes("budget:p-warehouse:12000"));
 
 console.log("workspace-agent.verify ok");

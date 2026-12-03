@@ -101,6 +101,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
       "Change lifecycle status from the header if your role is allowed.",
       "On Activity, type @ to mention a teammate such as @A.Chen.",
       "Schedule has a drag handle between the plan table and the Gantt.",
+      "Ask AI can edit the name, manager, status, due date, budget, and description. Ask it for the documents on a project and it lists the files on that project.",
     ],
     canDo: [
       "Create, rename, or delete a project",
@@ -155,6 +156,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
       "Open Timesheets and search Weekly for a project, milestone, or task.",
       "Hover a day for the blue +, then Save log. Click the hours later to edit.",
       "Set the hours with the timer or the rounded time field, then Save log.",
+      "Or tell Ask AI to log your hours. It asks which project, how many hours, the date, and the note.",
     ],
     canDo: ["Log time", "Edit or delete time", "Approve or reject time"],
   },
@@ -169,6 +171,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
       "Open Billing. Search by invoice number, subject, company, project or retainer, owner, or manager. Status chips still apply.",
       "Use New Expense, New Purchase, or New Material on those tabs.",
       "Create invoice, then select created expenses, purchases, and materials, or add them there. Save & Send PDF keeps From as the signed-in person.",
+      "Ask AI to create an invoice and it asks which project, the amount, and the line description before it saves a draft.",
       "Send puts it on the client portal. Pay records collection.",
       "Connect QuickBooks in Settings, Invoice & Pricing. Import companies and invoices there, or Send to QuickBooks on an invoice.",
     ],
@@ -291,12 +294,12 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Help & Support, then Ask AI.",
       "Ask a question: How do Ideas become Projects? How do I create a company?",
-      "Give a task: Create a company called Northwind, add a project Atlas, or draft an email to a teammate.",
+      "Give a task: create a company, add a contact, create or edit a project, log hours, or create an invoice. If a detail is missing, Ask AI asks for it before saving.",
     ],
     canDo: [
       "Answer how any module works",
-      "Look up live companies, projects, contacts, tasks, tickets, invoices, ideas, and people",
-      "Create, update, delete, assign, approve, invoice, and email when your role allows",
+      "Look up live companies, projects, contacts, tasks, tickets, invoices, documents, and people",
+      "Create and edit companies, contacts, and projects, log hours, and draft an invoice when your role allows",
     ],
   },
   {
