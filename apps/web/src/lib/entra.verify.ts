@@ -39,6 +39,9 @@ const entraSource = readFileSync(join(root, "entra.ts"), "utf8");
 const callbackSource = readFileSync(join(root, "../app/auth/callback/page.tsx"), "utf8");
 assert.match(entraSource, /handleRedirectPromise\(\{ navigateToLoginRequestUrl: false \}\)/);
 assert.match(entraSource, /workspaceAuthTokens/);
+assert.match(entraSource, /cacheLocation: "sessionStorage"/);
+assert.match(entraSource, /await app\.initialize\(\)/);
+assert.match(entraSource, /if \(!ready\)/);
 
 function token(aud: string) {
   const payload = Buffer.from(JSON.stringify({ aud })).toString("base64url");

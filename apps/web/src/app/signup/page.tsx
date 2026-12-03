@@ -31,6 +31,7 @@ export default function SignupPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError("");
     const trimmed = email.trim().toLowerCase();
     if (!firstName.trim() || !trimmed) {
