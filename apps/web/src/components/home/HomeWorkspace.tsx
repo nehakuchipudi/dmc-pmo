@@ -7,7 +7,7 @@ import { ProgressLine } from "@/components/ppm/PpmWidgets";
 import { PageHeader, TextSelect } from "@/components/ui";
 import { activityTime, composeActivityFeed } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
-import { buildHomeSnapshot, type HomePeriod } from "@/lib/home-snapshot";
+import { buildHomeSnapshot, homePeriodIncludes, type HomePeriod } from "@/lib/home-snapshot";
 import { homeSectionOn } from "@/lib/modules";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
@@ -34,10 +34,23 @@ function periodPhrase(period: HomePeriod) {
 }
 
 function projectHint(onTrack: number, atRisk: number, behind: number) {
+  const total = onTrack + atRisk + behind;
+  if (!total) return "None in this period";
   const parts = [`${onTrack} on track`];
   if (atRisk) parts.push(`${atRisk} at risk`);
   if (behind) parts.push(`${behind} behind`);
   return parts.join(" · ");
+}
+
+function statusNote(onTrack: number, atRisk: number, behind: number) {
+  const total = onTrack + atRisk + behind;
+  if (!total) return "No active projects in this period.";
+  const parts = [
+    onTrack ? `${onTrack} on track` : "",
+    atRisk ? `${atRisk} at risk` : "",
+    behind ? `${behind} past due or on hold` : "",
+  ].filter(Boolean);
+  return `${parts.join(", ")}.`;
 }
 
 export function HomeWorkspace() {
@@ -76,8 +89,9 @@ function WorkspaceHome() {
       milestones,
       invoices,
     });
-    const dated = activityFeed.filter((item) => activityTime(item) > 0);
-    const activity = (dated.length ? dated : activityFeed).slice(0, 5);
+    const activity = activityFeed
+      .filter((item) => homePeriodIncludes(activityTime(item), period, today))
+      .slice(0, 5);
     return {
       ...buildHomeSnapshot({
         today,
@@ -148,7 +162,11 @@ function WorkspaceHome() {
           href: "/app/billing",
           label: "Overdue invoices",
           value: snapshot.overdueCount,
-          hint: snapshot.overdueCount ? money(snapshot.overdueAmount) : "None past due",
+          hint: snapshot.overdueCount
+            ? money(snapshot.overdueAmount)
+            : period === "all"
+              ? "None past due"
+              : `None due ${periodPhrase(period)}`,
         }
       : null,
   ].filter((row): row is { href: string; label: string; value: number; hint: string } => Boolean(row));
@@ -165,7 +183,7 @@ function WorkspaceHome() {
         title={`Welcome back, ${firstName(user?.name)}`}
         subtitle={`Projects, tickets, and billing for ${periodPhrase(period)}.`}
         actions={
-          <TextSelect value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} aria-label="Home period">
+          <TextSelect className="home-period" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} aria-label="Home period">
             <option value="quarter">This quarter</option>
             <option value="month">This month</option>
             <option value="all">All time</option>
@@ -195,7 +213,9 @@ function WorkspaceHome() {
             {snapshot.activity.length ? (
               <ActivityList items={snapshot.activity} compact />
             ) : (
-              <p className="text-sm text-[var(--color-muted)]">Nothing posted yet.</p>
+              <p className="text-sm text-[var(--color-muted)]">
+                {period === "all" ? "Nothing posted yet." : `Nothing in ${periodPhrase(period)}.`}
+              </p>
             )}
           </section>
         ) : null}
@@ -204,24 +224,31 @@ function WorkspaceHome() {
           {show("progress") ? (
             <section className="panel home-panel">
               <div className="home-panel-head">
-                <h2>Project progress</h2>
+                <h2>Project status</h2>
                 <Link href="/app/projects">Projects</Link>
               </div>
-              <p className="home-progress-value">{snapshot.progress}% complete</p>
-              <ul className="home-lines">
-                <li>
-                  <span>On track</span>
-                  <span>{snapshot.onTrack}</span>
-                </li>
-                <li>
-                  <span>At risk</span>
-                  <span>{snapshot.atRisk}</span>
-                </li>
-                <li>
-                  <span>Behind</span>
-                  <span>{snapshot.behind}</span>
-                </li>
+              <ul className="home-status">
+                {(
+                  [
+                    ["On track", snapshot.onTrack, "is-track"],
+                    ["At risk", snapshot.atRisk, "is-risk"],
+                    ["Behind", snapshot.behind, "is-behind"],
+                  ] as const
+                ).map(([label, count, tone]) => {
+                  const total = snapshot.onTrack + snapshot.atRisk + snapshot.behind;
+                  const width = total ? Math.round((count / total) * 100) : 0;
+                  return (
+                    <li key={label}>
+                      <span>{label}</span>
+                      <span className="home-status-track" aria-hidden="true">
+                        <i className={tone} style={{ width: `${width}%` }} />
+                      </span>
+                      <span>{count}</span>
+                    </li>
+                  );
+                })}
               </ul>
+              <p className="home-status-note">{statusNote(snapshot.onTrack, snapshot.atRisk, snapshot.behind)}</p>
             </section>
           ) : null}
 
@@ -248,7 +275,9 @@ function WorkspaceHome() {
                   })}
                 </ul>
               ) : (
-                <p className="text-sm text-[var(--color-muted)]">No open milestones.</p>
+                <p className="text-sm text-[var(--color-muted)]">
+                  {period === "all" ? "No open milestones." : `No milestones due ${periodPhrase(period)}.`}
+                </p>
               )}
             </section>
           ) : null}
