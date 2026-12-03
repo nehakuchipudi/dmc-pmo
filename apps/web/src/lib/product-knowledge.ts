@@ -376,6 +376,19 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     canDo: ["Enable a contact portal", "Create a ticket for a company"],
   },
   {
+    id: "feedback",
+    title: "Feedback",
+    keywords: ["feedback", "suggestion", "bug report", "send feedback"],
+    summary:
+      "Feedback opens a text box. Send emails the note from the signed-in Outlook mailbox, with the sender name, email, role, workspace, and page.",
+    howTo: [
+      "Open Feedback at the bottom of the left nav.",
+      "Type the note and choose Send feedback.",
+      "Microsoft sign-in is required so the note can leave the Outlook mailbox. If sending fails, the note stays on screen.",
+    ],
+    canDo: ["Explain how to send feedback"],
+  },
+  {
     id: "signin",
     title: "Sign in",
     href: "/login",
