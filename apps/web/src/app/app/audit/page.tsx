@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { PageHeader, StatusPill, statusTone } from "@/components/ui";
+import { formatRecordStamp, isFutureStamp } from "@/lib/activity";
 import { useAppStore } from "@/lib/store";
 
 export default function AuditTrailPage() {
@@ -33,6 +34,7 @@ export default function AuditTrailPage() {
           status: row.read ? "Read" : "Unread",
         })),
       ]
+        .filter((row) => !isFutureStamp(row.when))
         .sort((a, b) => String(b.when).localeCompare(String(a.when)))
         .slice(0, 80),
     [activities, emailOutbox, notifications],
@@ -54,7 +56,7 @@ export default function AuditTrailPage() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td>{row.when}</td>
+                <td>{formatRecordStamp(row.when)}</td>
                 <td>{row.kind}</td>
                 <td className="font-medium">{row.title}</td>
                 <td>

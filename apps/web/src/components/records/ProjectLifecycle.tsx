@@ -2,6 +2,7 @@
 
 import { clsx } from "clsx";
 import { TonePill } from "@/components/records/RecordChrome";
+import { formatRecordStamp } from "@/lib/activity";
 import {
   PROJECT_LIFECYCLE_STATUSES,
   allowedProjectTransitions,
@@ -83,7 +84,7 @@ export function ProjectStatusHistory({ items }: { items: ProjectStatusChange[] }
             <TonePill value={row.to} />
           </div>
           <div className="status-history-meta">
-            {row.actor} · {row.when}
+            {row.actor} · {formatRecordStamp(row.when)}
           </div>
         </li>
       ))}

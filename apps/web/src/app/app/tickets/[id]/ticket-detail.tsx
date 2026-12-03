@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader, StatusPill, TextTextarea, statusTone } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { formatRecordStamp } from "@/lib/activity";
 import { formatDisplayDate } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 
@@ -67,7 +68,7 @@ export function TicketDetail({ id }: { id: string }) {
               >
                 <div className="mb-1 flex justify-between gap-2 text-xs text-[var(--color-muted)]">
                   <span>{m.author} · {m.visibility === "internal" ? "Internal note" : "Client-visible"}</span>
-                  <span>{m.createdAt}</span>
+                  <span>{formatRecordStamp(m.createdAt)}</span>
                 </div>
                 <div>{m.body}</div>
               </div>

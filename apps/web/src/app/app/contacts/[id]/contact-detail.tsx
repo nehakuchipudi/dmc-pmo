@@ -7,7 +7,7 @@ import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { ActivityList, ActivityStream } from "@/components/records/ActivityStream";
 import { RecordFact, RecordMetric, RecordRailBlock, RecordShell, TonePill } from "@/components/records/RecordChrome";
 import { Avatar, Field, Modal, ProgressBar, Tabs, TextInput, TextSelect } from "@/components/ui";
-import { composeContactFeed } from "@/lib/activity";
+import { composeContactFeed, formatRecordStamp } from "@/lib/activity";
 import { contactProjects, isPrimaryContact } from "@/lib/contacts";
 import { formatDisplayDate } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
@@ -353,7 +353,7 @@ export function ContactDetail({ id }: { id: string }) {
             {(contact.noteItems ?? []).map((item) => (
               <div key={item.id} className="border-b border-[var(--color-border)] pb-3 text-sm">
                 <div className="text-xs text-[var(--color-muted)]">
-                  {item.author} · {item.createdAt}
+                  {item.author} · {formatRecordStamp(item.createdAt)}
                 </div>
                 <div>{item.body}</div>
               </div>

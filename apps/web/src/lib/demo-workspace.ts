@@ -107,20 +107,33 @@ function upsertById<T extends { id: string }>(current: T[], extras: T[]): T[] {
 }
 
 function weekDates() {
-  const weekStart = startOfWeek(todayIso());
+  const today = todayIso();
+  const weekStart = startOfWeek(today);
+  // Logged time, comments, and other work that already happened stay on or before today.
+  // Thursday and Friday of the current week are still ahead when today is earlier in the week.
+  const day = (offset: number) => {
+    const iso = addDaysIso(weekStart, offset);
+    return iso > today ? addDaysIso(iso, -7) : iso;
+  };
   return {
-    today: todayIso(),
+    today,
     weekStart,
-    mon: weekStart,
-    tue: addDaysIso(weekStart, 1),
-    wed: addDaysIso(weekStart, 2),
-    thu: addDaysIso(weekStart, 3),
-    fri: addDaysIso(weekStart, 4),
+    mon: day(0),
+    tue: day(1),
+    wed: day(2),
+    thu: day(3),
+    fri: day(4),
   };
 }
 
+function nextWeekday(offset: number) {
+  const today = todayIso();
+  const iso = addDaysIso(startOfWeek(today), offset);
+  return iso < today ? addDaysIso(iso, 7) : iso;
+}
+
 function demoServiceOps(company: Company) {
-  const { today, tue, wed, fri } = weekDates();
+  const { today, tue, wed } = weekDates();
   const dmc = { id: company.id, name: company.name };
   const workOrders: WorkOrder[] = [
     {
@@ -131,7 +144,7 @@ function demoServiceOps(company: Company) {
       assignee: "Dillon Morgan",
       priority: "Medium",
       status: "Scheduled",
-      scheduled: fri,
+      scheduled: nextWeekday(4),
       notes: "Confirm guest and staff SSIDs before Monday standup.",
     },
     {
@@ -621,6 +634,7 @@ function dmcPlayRecords(state: DemoWorkspaceState): DemoWorkspaceState {
       entityId: "ms-dmc-auth",
       entityLabel: "Implement Authentication & Login",
       href: `/app/projects/view/?id=${project.id}`,
+      at: `${wed}T16:20:00`,
     },
     {
       id: "a-dmc-2",
@@ -635,6 +649,7 @@ function dmcPlayRecords(state: DemoWorkspaceState): DemoWorkspaceState {
       entityId: project.id,
       entityLabel: project.name,
       href: `/app/projects/view/?id=${project.id}`,
+      at: `${thu}T11:05:00`,
     },
   ];
   const service = demoServiceOps(company);
@@ -897,6 +912,148 @@ export function emptyDemoState(): DemoWorkspaceState {
   };
 }
 
+function datePart(value: string | undefined) {
+  const match = value?.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match?.[1] ?? "";
+}
+
+function dated(value: string | undefined, fallback: string) {
+  const day = datePart(value);
+  if (day && day <= todayIso()) return value ?? fallback;
+  return fallback;
+}
+
+function stamped(value: string | undefined, fallbackDay: string) {
+  const day = datePart(value);
+  if (day && day <= todayIso()) return value ?? `${fallbackDay} 12:00`;
+  const time = value?.match(/(\d{2}:\d{2})/)?.[1] ?? "12:00";
+  return `${fallbackDay} ${time}`;
+}
+
+function alignLoggedPlayDates(state: DemoWorkspaceState): DemoWorkspaceState {
+  const { today, mon, tue, wed, thu, fri } = weekDates();
+  const timeDay: Record<string, string> = {
+    "te-dmc-mon": mon,
+    "te-dmc-tue": tue,
+    "te-dmc-wed": wed,
+    "te-dmc-thu": thu,
+    "te-dmc-fri": fri,
+  };
+  const activityDay: Record<string, string> = { "a-dmc-1": wed, "a-dmc-2": thu };
+  const expenseDay: Record<string, string> = { "ex-dmc-aws": wed, "po-dmc-laptops": mon, "bm-dmc-badge": tue };
+  const ticketDay: Record<string, string> = { "t-dmc-login": tue, "t-dmc-report": today };
+  const messageDay: Record<string, string> = { "tm-dmc-1": tue, "tm-dmc-2": tue };
+  const noticeDay: Record<string, string> = { "n-dmc-invite": today, "n-dmc-time": today };
+  const workDay: Record<string, string> = { "wo-dmc-hvac": today, "wo-dmc-camera": tue, "wo-dmc-access": wed };
+  let changed = false;
+
+  const timeEntries = state.timeEntries.map((row) => {
+    const fallback = timeDay[row.id];
+    if (!fallback) return row;
+    const date = dated(row.date, fallback);
+    if (!date || date === row.date) return row;
+    changed = true;
+    return { ...row, date };
+  });
+  const activities = state.activities.map((row) => {
+    const fallback = activityDay[row.id];
+    if (!fallback) return row;
+    const when = stamped(row.when, fallback);
+    const atDay = datePart(row.at);
+    const at = atDay && atDay <= today ? row.at : `${when.slice(0, 10)}T${when.slice(11, 16) || "12:00"}:00`;
+    if (when === row.when && at === row.at) return row;
+    changed = true;
+    return { ...row, when, at };
+  });
+  const tickets = state.tickets.map((row) => {
+    const fallback = ticketDay[row.id];
+    if (!fallback) return row;
+    const submitted = dated(row.submitted, fallback);
+    if (!submitted || submitted === row.submitted) return row;
+    changed = true;
+    return { ...row, submitted };
+  });
+  const ticketMessages = state.ticketMessages.map((row) => {
+    const fallback = messageDay[row.id];
+    if (!fallback) return row;
+    const createdAt = stamped(row.createdAt, fallback);
+    if (createdAt === row.createdAt) return row;
+    changed = true;
+    return { ...row, createdAt };
+  });
+  const notifications = state.notifications.map((row) => {
+    const fallback = noticeDay[row.id];
+    if (!fallback) return row;
+    const createdAt = stamped(row.createdAt, fallback);
+    if (createdAt === row.createdAt) return row;
+    changed = true;
+    return { ...row, createdAt };
+  });
+  const expenses = state.expenses.map((row) => {
+    const fallback = expenseDay[row.id];
+    if (!fallback) return row;
+    const date = dated(row.date, fallback);
+    if (!date || date === row.date) return row;
+    changed = true;
+    return { ...row, date };
+  });
+  const purchases = state.purchases.map((row) => {
+    const fallback = expenseDay[row.id];
+    if (!fallback) return row;
+    const date = dated(row.date, fallback);
+    if (!date || date === row.date) return row;
+    changed = true;
+    return { ...row, date };
+  });
+  const billMaterials = state.billMaterials.map((row) => {
+    const fallback = expenseDay[row.id];
+    if (!fallback) return row;
+    const date = dated(row.date, fallback);
+    if (!date || date === row.date) return row;
+    changed = true;
+    return { ...row, date };
+  });
+  const workOrders = state.workOrders.map((row) => {
+    const fallback = workDay[row.id];
+    if (!fallback) return row;
+    const scheduled = dated(row.scheduled, fallback);
+    if (!scheduled || scheduled === row.scheduled) return row;
+    changed = true;
+    return { ...row, scheduled };
+  });
+  const serviceDocuments = state.serviceDocuments.map((row) => {
+    if (row.id !== "sd-dmc-runbook") return row;
+    const added = dated(row.added, tue);
+    if (!added || added === row.added) return row;
+    changed = true;
+    return { ...row, added };
+  });
+  const fieldClocks = state.fieldClocks.map((row) => {
+    if (row.id !== "fc-live") return row;
+    const startedAt = stamped(row.startedAt, today).replace(" ", "T");
+    const normalized = startedAt.length === 16 ? `${startedAt}:00` : startedAt;
+    if (normalized === row.startedAt) return row;
+    changed = true;
+    return { ...row, startedAt: normalized };
+  });
+
+  if (!changed) return state;
+  return {
+    ...state,
+    timeEntries,
+    activities,
+    tickets,
+    ticketMessages,
+    notifications,
+    expenses,
+    purchases,
+    billMaterials,
+    workOrders,
+    serviceDocuments,
+    fieldClocks,
+  };
+}
+
 export function withDemoWorkspace(input: DemoWorkspaceState): DemoWorkspaceState | null {
   const dmc = withDmcInternalExample({
     companies: input.companies,
@@ -935,6 +1092,12 @@ export function withDemoWorkspace(input: DemoWorkspaceState): DemoWorkspaceState
   const stripped = stripRemovedDemo(next);
   if (stripped !== next) {
     next = stripped;
+    changed = true;
+  }
+
+  const aligned = alignLoggedPlayDates(next);
+  if (aligned !== next) {
+    next = aligned;
     changed = true;
   }
 

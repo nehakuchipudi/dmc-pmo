@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilterChips, PageHeader, StatusPill, statusTone } from "@/components/ui";
+import { formatRecordStamp } from "@/lib/activity";
 import { money } from "@/lib/seed";
+import { todayIso } from "@/lib/timesheet";
 import { exportCsv } from "@/lib/pdf";
 import { useAppStore } from "@/lib/store";
 
@@ -70,11 +72,13 @@ export default function ReportsPage() {
       case "Task Management":
         return tasks.slice(0, 8).map((t) => ({ label: t.name, meta: t.projectName, status: t.status }));
       case "Time & Expenses":
-        return timeEntries.map((e) => ({
-          label: `${e.userName} · ${e.hours}h`,
-          meta: `${e.projectName} · ${e.date}`,
-          status: e.status,
-        }));
+        return timeEntries
+          .filter((e) => e.date <= todayIso())
+          .map((e) => ({
+            label: `${e.userName} · ${e.hours}h`,
+            meta: `${e.projectName} · ${formatRecordStamp(e.date)}`,
+            status: e.status,
+          }));
       case "Sales":
         return companies
           .filter((c) => c.status === "Prospect")
