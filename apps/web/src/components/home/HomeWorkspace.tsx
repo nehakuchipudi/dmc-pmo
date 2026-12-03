@@ -8,6 +8,7 @@ import { PageHeader, TextSelect } from "@/components/ui";
 import { activityTime, composeActivityFeed } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { buildHomeSnapshot, homePeriodIncludes, type HomePeriod } from "@/lib/home-snapshot";
+import { isSampleRecord } from "@/lib/workspace-sample";
 import { homeSectionOn } from "@/lib/modules";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
@@ -33,22 +34,22 @@ function periodPhrase(period: HomePeriod) {
   return "this quarter";
 }
 
-function projectHint(onTrack: number, atRisk: number, behind: number) {
-  const total = onTrack + atRisk + behind;
-  if (!total) return "None in this period";
-  const parts = [`${onTrack} on track`];
-  if (atRisk) parts.push(`${atRisk} at risk`);
-  if (behind) parts.push(`${behind} behind`);
-  return parts.join(" · ");
+function projectHint(active: number, planning: number, onHold: number) {
+  const parts = [
+    active ? `${active} active` : "",
+    planning ? `${planning} planning` : "",
+    onHold ? `${onHold} on hold` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "None in this period";
 }
 
-function statusNote(onTrack: number, atRisk: number, behind: number) {
-  const total = onTrack + atRisk + behind;
-  if (!total) return "No active projects in this period.";
+function statusNote(active: number, planning: number, onHold: number) {
+  const total = active + planning + onHold;
+  if (!total) return "No open projects in this period.";
   const parts = [
-    onTrack ? `${onTrack} on track` : "",
-    atRisk ? `${atRisk} at risk` : "",
-    behind ? `${behind} past due or on hold` : "",
+    active ? `${active} active` : "",
+    planning ? `${planning} in planning` : "",
+    onHold ? `${onHold} on hold` : "",
   ].filter(Boolean);
   return `${parts.join(", ")}.`;
 }
@@ -82,12 +83,12 @@ function WorkspaceHome() {
   const today = todayIso();
   const snapshot = useMemo(() => {
     const activityFeed = composeActivityFeed({
-      activities,
-      projects,
-      tasks,
-      timeEntries,
-      milestones,
-      invoices,
+      activities: activities.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
+      projects: projects.filter((row) => !isSampleRecord(row.id)),
+      tasks: tasks.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
+      timeEntries: timeEntries.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
+      milestones: milestones.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
+      invoices: invoices.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
     });
     const activity = activityFeed
       .filter((item) => homePeriodIncludes(activityTime(item), period, today))
@@ -138,7 +139,7 @@ function WorkspaceHome() {
           href: "/app/projects",
           label: "Active projects",
           value: snapshot.activeProjects,
-          hint: projectHint(snapshot.onTrack, snapshot.atRisk, snapshot.behind),
+          hint: projectHint(snapshot.active, snapshot.planning, snapshot.onHold),
         }
       : null,
     show("tickets")
@@ -230,12 +231,12 @@ function WorkspaceHome() {
               <ul className="home-status">
                 {(
                   [
-                    ["On track", snapshot.onTrack, "is-track"],
-                    ["At risk", snapshot.atRisk, "is-risk"],
-                    ["Behind", snapshot.behind, "is-behind"],
+                    ["Active", snapshot.active, "is-track"],
+                    ["Planning", snapshot.planning, "is-risk"],
+                    ["On hold", snapshot.onHold, "is-behind"],
                   ] as const
                 ).map(([label, count, tone]) => {
-                  const total = snapshot.onTrack + snapshot.atRisk + snapshot.behind;
+                  const total = snapshot.active + snapshot.planning + snapshot.onHold;
                   const width = total ? Math.round((count / total) * 100) : 0;
                   return (
                     <li key={label}>
@@ -248,7 +249,7 @@ function WorkspaceHome() {
                   );
                 })}
               </ul>
-              <p className="home-status-note">{statusNote(snapshot.onTrack, snapshot.atRisk, snapshot.behind)}</p>
+              <p className="home-status-note">{statusNote(snapshot.active, snapshot.planning, snapshot.onHold)}</p>
             </section>
           ) : null}
 
@@ -288,7 +289,11 @@ function WorkspaceHome() {
                 <h2>Money</h2>
                 <Link href="/app/billing">Billing</Link>
               </div>
-              <p className="home-panel-note">Invoices and cost follow {periodPhrase(period)}.</p>
+              <p className="home-panel-note">
+                {snapshot.spendBasis === "earned"
+                  ? `Budget and earned are the Accelo totals on these projects. Invoices follow ${periodPhrase(period)}.`
+                  : `Invoices and cost follow ${periodPhrase(period)}.`}
+              </p>
               <ul className="home-lines">
                 <li>
                   <span>Budgeted</span>
@@ -299,7 +304,7 @@ function WorkspaceHome() {
                   <span>{money(snapshot.invoiced)}</span>
                 </li>
                 <li>
-                  <span>Spent</span>
+                  <span>{snapshot.spendBasis === "earned" ? "Earned" : "Spent"}</span>
                   <span>{money(snapshot.actual)}</span>
                 </li>
                 <li>
@@ -307,7 +312,10 @@ function WorkspaceHome() {
                   <span>{money(snapshot.variance)}</span>
                 </li>
               </ul>
-              <ProgressLine value={spendPct} label={snapshot.budgeted ? `${spendPct}% spent` : "No budget"} />
+              <ProgressLine
+                value={spendPct}
+                label={snapshot.budgeted ? `${spendPct}% ${snapshot.spendBasis === "earned" ? "earned" : "spent"}` : "No budget"}
+              />
             </section>
           ) : null}
         </div>
