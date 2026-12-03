@@ -26,14 +26,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     viewCap: "view_home",
     keywords: ["home", "portfolio home", "dashboard", "overview", "right work", "kpis"],
     summary:
-      "Home is the PMO cockpit. It answers whether the firm is on the right work, with the right people, cost, and risk. Use the company selector in the top bar to scope Home to one client.",
+      "Home is a short landing page: active projects, open tickets, ideas, overdue invoices, recent activity, milestones, and money.",
     steps: [
       "Open Home in the left nav.",
-      "Read the KPI cards for work mix, resources, cost, and risk.",
-      "Use the company selector if you only want one client in focus.",
-      "Follow Needs a decision items into the matching project, gate, or risk.",
+      "Use the four numbers to open Projects, Tickets, Ideas, or Billing.",
+      "Read Recent activity for the latest dated events.",
+      "Switch This quarter, This month, or All time. That changes invoices and cost in Money.",
     ],
-    tips: ["Home never replaces module pages. It points you to the record that needs a decision."],
+    tips: ["Each number opens the page where you can change it."],
   },
   {
     id: "shell",
@@ -323,7 +323,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Record predecessor project, successor project, type, and note.",
       "Watch On Track, At Risk, and Blocked counts.",
     ],
-    tips: ["A blocked dependency should show up on Home under Needs a decision."],
+    tips: ["Open the successor project when a dependency is Blocked."],
   },
   {
     id: "governance",
