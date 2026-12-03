@@ -219,6 +219,21 @@ export function mergeById<T extends { id: string }>(remote: T[], local: T[]) {
   return [...map.values()];
 }
 
+const WORKSPACE_TOKEN_LIMIT = 14000;
+
+export function workspaceTokenFits(token: string) {
+  return token.length > 0 && token.length <= WORKSPACE_TOKEN_LIMIT;
+}
+
+export function workspaceSyncNotice(httpStatus: number) {
+  if (httpStatus === 401 || httpStatus === 431) return "";
+  if (httpStatus === 503 || httpStatus === 0) {
+    return "Could not reach Azure Database. Working from this browser until it reconnects.";
+  }
+  if (httpStatus >= 400) return "The shared roster did not sync. This browser is still using its saved copy.";
+  return "";
+}
+
 export function workspaceRecordCount(data: Record<string, unknown>) {
   let count = 0;
   for (const key of RECORD_KEYS) {

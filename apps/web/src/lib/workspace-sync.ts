@@ -17,6 +17,8 @@ import {
   restoreImportedRows,
   workspacePatch,
   workspaceRecordCount,
+  workspaceSyncNotice,
+  workspaceTokenFits,
   writeLocalWorkspace,
   type WorkspaceSnapshot,
 } from "./workspace-snapshot";
@@ -64,7 +66,9 @@ async function fetchWorkspace(init: RequestInit) {
     return fetch(workspaceEndpoint(), { ...init, headers, cache: "no-store" });
   }
   const fresh = await acquireWorkspaceTokens();
-  const tokens = [...new Set([acceptedWorkspaceToken, ...fresh].filter((token): token is string => Boolean(token)))];
+  const tokens = [...new Set([acceptedWorkspaceToken, ...fresh].filter((token): token is string => Boolean(token)))].filter(
+    workspaceTokenFits,
+  );
   if (!tokens.length) return null;
   let last: Response | null = null;
   for (const token of tokens) {
@@ -85,6 +89,7 @@ async function fetchWorkspace(init: RequestInit) {
 
 type PullResult =
   | { status: "disabled" | "unauthenticated" | "empty"; snapshot: null }
+  | { status: "unavailable"; snapshot: null; httpStatus: number }
   | { status: "loaded"; snapshot: WorkspaceSnapshot };
 
 export async function pullAzureWorkspace() {
@@ -95,13 +100,21 @@ export async function pullAzureWorkspace() {
 
 export async function pullAzureWorkspaceStatus(): Promise<PullResult> {
   if (!azureDatabaseEnabled() && !azureApiUrl()) return { status: "disabled", snapshot: null };
-  const res = await fetchWorkspace({ method: "GET" });
-  if (!res) return { status: "unauthenticated", snapshot: null };
-  if (res.status === 401) return { status: "unauthenticated", snapshot: null };
-  if (!res.ok) throw new Error(await res.text());
-  const body = (await res.json()) as { snapshot?: WorkspaceSnapshot | null };
-  if (!body.snapshot?.data) return { status: "empty", snapshot: null };
-  return { status: "loaded", snapshot: body.snapshot };
+  let res: Response | null;
+  try {
+    res = await fetchWorkspace({ method: "GET" });
+  } catch {
+    return { status: "unavailable", snapshot: null, httpStatus: 0 };
+  }
+  if (!res || res.status === 401 || res.status === 431) return { status: "unauthenticated", snapshot: null };
+  if (!res.ok) return { status: "unavailable", snapshot: null, httpStatus: res.status };
+  try {
+    const body = (await res.json()) as { snapshot?: WorkspaceSnapshot | null };
+    if (!body.snapshot?.data) return { status: "empty", snapshot: null };
+    return { status: "loaded", snapshot: body.snapshot };
+  } catch {
+    return { status: "unavailable", snapshot: null, httpStatus: res.status };
+  }
 }
 
 export async function pushAzureWorkspace(snapshot: WorkspaceSnapshot) {
@@ -110,7 +123,7 @@ export async function pushAzureWorkspace(snapshot: WorkspaceSnapshot) {
     method: "PUT",
     body: JSON.stringify({ snapshot }),
   });
-  if (!res) return;
+  if (!res || res.status === 401 || res.status === 431) return;
   if (!res.ok) throw new Error(await res.text());
 }
 
@@ -260,7 +273,7 @@ export function refreshWorkspaceFromAzure(onStatus?: (message: string) => void) 
       writeLocalWorkspace(currentSnapshot());
     } catch (error) {
       console.warn("Azure workspace load failed", error);
-      onStatus?.("Could not reach Azure Database. Working from this browser until it reconnects.");
+      onStatus?.("The shared roster did not sync. This browser is still using its saved copy.");
     }
   })();
 }
@@ -310,18 +323,28 @@ export function startWorkspaceSync(onStatus?: (message: string) => void) {
         allowPush = true;
         onStatus?.("Workspace loaded from Azure Database.");
       } else if (isDmcInstance(remoteWorkspaceId())) {
-        ensureDmcInternalExample();
-        writeLocalWorkspace(currentSnapshot());
         const signedIn = findAccount(window.localStorage.getItem("dmc-pmo-user"));
         allowPush = isSuperAdminEmail(signedIn?.email);
+        const notice = result.status === "unavailable" ? workspaceSyncNotice(result.httpStatus) : "";
+        if (notice) onStatus?.(notice);
       } else {
         writeLocalWorkspace(currentSnapshot());
         allowPush = true;
+        const notice = result.status === "unavailable" ? workspaceSyncNotice(result.httpStatus) : "";
+        if (notice) onStatus?.(notice);
       }
     } catch (error) {
       console.warn("Azure workspace load failed", error);
-      onStatus?.("Could not reach Azure Database. Working from this browser until it reconnects.");
+      onStatus?.("The shared roster did not sync. This browser is still using its saved copy.");
     } finally {
+      if (!stopped && isDmcInstance(remoteWorkspaceId())) {
+        try {
+          ensureDmcInternalExample();
+          writeLocalWorkspace(currentSnapshot());
+        } catch (error) {
+          console.warn("Local workspace repair failed", error);
+        }
+      }
       if (!stopped) {
         ready = true;
         persist(true);

@@ -3,6 +3,8 @@ import {
   mergeWorkspace,
   workspacePatch,
   workspaceRecordCount,
+  workspaceSyncNotice,
+  workspaceTokenFits,
   type WorkspaceSnapshot,
 } from "./workspace-snapshot";
 
@@ -60,6 +62,11 @@ export function verifyAzureWorkspaceRoundTrip() {
   if (!Array.isArray(priced.billingRates) || !(priced.billingRates as unknown[]).length) throw new Error("billing rates seed");
   if (!Array.isArray(priced.taxCodes) || !(priced.taxCodes as unknown[]).length) throw new Error("tax codes seed");
   if (priced.pricingSeedGeneration !== "pricing-v1") throw new Error("pricing generation");
+  if (workspaceSyncNotice(401) || workspaceSyncNotice(431)) throw new Error("auth failure is not a database outage");
+  if (!workspaceSyncNotice(503).includes("Azure Database")) throw new Error("database failure should be explicit");
+  if (!workspaceSyncNotice(0).includes("Azure Database")) throw new Error("network failure should be explicit");
+  if (!workspaceSyncNotice(500).includes("saved copy")) throw new Error("other failures stay on this browser");
+  if (!workspaceTokenFits("a".repeat(14000)) || workspaceTokenFits("a".repeat(14001))) throw new Error("token size limit");
   return true;
 }
 
