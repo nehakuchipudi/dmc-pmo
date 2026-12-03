@@ -40,24 +40,28 @@ const landing = inviteLandingHref({
   role: "staff",
   origin: "https://dmc-pmo.vercel.app",
 });
-assert.ok(landing.includes("/invite/?"));
+assert.ok(landing.includes("/login/?"));
 assert.ok(landing.includes("email=jordan.lee%40dillonmorgan.com"));
+assert.ok(landing.includes("invite=1"));
+assert.equal(landing.includes("/invite/"), false);
+assert.equal(landing.includes("instance="), false);
 
 const body = userInviteBody({
   name: "Jordan Lee",
   email: "jordan.lee@dillonmorgan.com",
   role: "staff",
   inviterName: "A. Chen",
-  inviteHref: landing,
-  signupHref: signup,
-  loginHref: login,
-  toolHref: "https://dmc-pmo.vercel.app/",
+  loginHref: landing,
+  workspaceName: "Dillon Morgan Consulting Inc.",
 });
-assert.match(body, /A\. Chen invited you to Uhuru as Staff/);
-assert.match(body, /Accept the invite and create your account/);
+assert.match(body, /A\. Chen invited you to Dillon Morgan Consulting Inc\. as Staff/);
+assert.match(body, /Sign in with jordan\.lee@dillonmorgan\.com/);
 assert.match(body, /Sign in: https:\/\/dmc-pmo\.vercel\.app\/login\//);
-assert.match(body, /Open Uhuru: https:\/\/dmc-pmo\.vercel\.app\//);
-assert.match(body, /Gmail addresses can accept this invite/);
+assert.match(body, /invite=1/);
+assert.match(body, /Work accounts sign in with Microsoft/);
+assert.doesNotMatch(body, /create your account/i);
+assert.doesNotMatch(body, /start a workspace/i);
+assert.doesNotMatch(body, /sign up/i);
 assert.doesNotMatch(body, /[\u2013\u2014]/);
 
 console.log("user-invite.verify ok");

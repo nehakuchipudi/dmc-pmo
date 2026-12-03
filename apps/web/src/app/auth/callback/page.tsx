@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 import { extractWorkspace } from "@/lib/workspace-snapshot";
 import { applyWorkspaceSnapshot, mergeWorkspace, pullAzureWorkspaceStatus } from "@/lib/workspace-sync";
+import { takeInviteSignIn } from "@/lib/user-invite";
 
 function within(promise: Promise<unknown>, ms: number) {
   return new Promise((resolve, reject) => {
@@ -36,6 +37,7 @@ export default function AuthCallbackPage() {
   registerRef.current = registerAccount;
   const [message, setMessage] = useState("Finishing Microsoft sign-in...");
   const [failed, setFailed] = useState(false);
+  const [inviteBlock, setInviteBlock] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -148,6 +150,20 @@ export default function AuthCallbackPage() {
           }
         }
         const matchedPending = pending && pending.email.toLowerCase() === email ? pending : undefined;
+        const invitedEmail = takeInviteSignIn();
+        const fromInvite = Boolean(invitedEmail);
+        if (fromInvite && invitedEmail !== email && !isSuperAdminEmail(email)) {
+          if (active) {
+            setFailed(true);
+            setInviteBlock(true);
+            setMessage("Microsoft signed in a different email than the invitation. Sign in with the invited address.");
+          }
+          return;
+        }
+        const teamNow = useAppStore.getState().team;
+        const invitedMember = teamNow.some(
+          (member) => member.email.toLowerCase() === email && member.active !== false && Boolean(member.invitedAt),
+        );
         const name = matchedPending ? `${matchedPending.firstName} ${matchedPending.lastName}`.trim() : claims.name;
         const user = registerRef.current({
           name: name || email,
@@ -156,14 +172,18 @@ export default function AuthCallbackPage() {
           companyId: matchedPending?.companyId,
           entraOid: claims.oid,
           notifyEmail: matchedPending?.notifyEmail ?? true,
+          acceptInvite: fromInvite && invitedMember ? true : undefined,
         });
         if (!canEnterWorkspace(user, useAppStore.getState().team)) {
           if (active) {
             setFailed(true);
+            setInviteBlock(fromInvite);
             setMessage(
-              offerAction === "mismatch"
-                ? "Sign in with the invited email address for this workspace."
-                : "This workspace is for invited people. Start your own workspace, or ask a Super Admin to invite you.",
+              fromInvite
+                ? "This invite opens an existing workspace. Sign in with the invited email. If the invite just arrived, wait a moment and sign in again."
+                : offerAction === "mismatch"
+                  ? "Sign in with the invited email address for this workspace."
+                  : "This workspace is for invited people. Start your own workspace, or ask a Super Admin to invite you.",
             );
           }
           return;
@@ -191,12 +211,20 @@ export default function AuthCallbackPage() {
         <p className="font-semibold text-[var(--color-navy)]">{message}</p>
         {failed ? (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link href="/start/" className="btn btn-primary">
-              Start a workspace
-            </Link>
-            <Link href="/login/" className="btn btn-ghost">
-              Back to sign in
-            </Link>
+            {inviteBlock ? (
+              <Link href="/login/?invite=1" className="btn btn-primary">
+                Sign in
+              </Link>
+            ) : (
+              <>
+                <Link href="/start/" className="btn btn-primary">
+                  Start a workspace
+                </Link>
+                <Link href="/login/" className="btn btn-ghost">
+                  Back to sign in
+                </Link>
+              </>
+            )}
           </div>
         ) : (
           <p className="mt-2 text-sm text-[var(--color-muted)]">Opening your workspace.</p>

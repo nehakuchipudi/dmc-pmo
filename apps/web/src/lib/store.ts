@@ -30,6 +30,7 @@ import {
 } from "./seed";
 import { isSuperAdminEmail, roleForNewSession } from "./access";
 import { activeInstanceId, isDmcInstance, readActiveInstance } from "./instances";
+import { DMC_INSTANCE_NAME } from "./service-ops";
 import { allAccounts, findAccount, findAccountByEmail, readAccountExtras, upsertDirectoryUser, writeAccountExtras } from "./directory";
 import { applyTeamRole, bindRoleGrants, bindUserGrants, can, defaultRoleGrants, isAssignedName, roleGrantList, withRoleGrant, withUserGrant, withoutUserGrants, type Capability, type EditableRole, type RoleGrants, type UserGrants } from "./rbac";
 import { makeActivity } from "./activity";
@@ -53,8 +54,6 @@ import {
 } from "./project-notify";
 import {
   inviteLandingHref,
-  inviteLoginHref,
-  inviteSignupHref,
   userInviteBody,
   userInviteSubject,
 } from "./user-invite";
@@ -847,7 +846,7 @@ function sendUserInviteMail(
   const firstName = member.firstName ?? member.name.split(" ")[0];
   const lastName = member.lastName ?? member.name.split(" ").slice(1).join(" ");
   const instanceId = activeInstanceId();
-  const firm = isDmcInstance(instanceId) ? undefined : readActiveInstance()?.name;
+  const workspaceName = isDmcInstance(instanceId) ? DMC_INSTANCE_NAME : readActiveInstance()?.name;
   const sender = get().emailDomains.find((row) => row.primary);
   recordAssignmentMail(set, get, {
     to: email,
@@ -857,10 +856,8 @@ function sendUserInviteMail(
       email,
       role: member.role,
       inviterName: currentUser()?.name ?? "Your Uhuru admin",
-      inviteHref: inviteLandingHref({ email, firstName, lastName, role: member.role, origin, instanceId, firm }),
-      signupHref: inviteSignupHref({ email, firstName, lastName, origin, instanceId, firm }),
-      loginHref: inviteLoginHref(email, origin),
-      toolHref: `${origin}/`,
+      loginHref: inviteLandingHref({ email, firstName, lastName, role: member.role, origin, instanceId, firm: workspaceName }),
+      workspaceName,
     }),
     title: `Invite queued for ${member.name}`,
     href: "/app/settings",
