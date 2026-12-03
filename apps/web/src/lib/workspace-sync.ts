@@ -1,4 +1,5 @@
-import { ACCESS_LOCK_GENERATION, lockWorkspaceRoster } from "./access";
+import { ACCESS_LOCK_GENERATION, isSuperAdminEmail, lockWorkspaceRoster } from "./access";
+import { findAccount } from "./directory";
 import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-project";
 import { bindWorkspaceOwner, customerWorkspaceSnapshot, isDmcInstance, readActiveInstance, remoteWorkspaceId } from "./instances";
 import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
@@ -240,12 +241,13 @@ export function startWorkspaceSync(onStatus?: (message: string) => void) {
   let timer: number | undefined;
   let stopped = false;
   let ready = false;
+  let allowPush = false;
 
   bindWorkspaceOwner();
   restoreLocalCache();
 
   const persist = (immediate = false) => {
-    if (!ready || applyingRemote || stopped) return;
+    if (!ready || !allowPush || applyingRemote || stopped) return;
     const snapshot = currentSnapshot();
     const cached = readLocalWorkspace();
     if (workspaceRecordCount(snapshot.data) === 0 && cached && workspaceRecordCount(cached.data) > 0) {
@@ -270,12 +272,16 @@ export function startWorkspaceSync(onStatus?: (message: string) => void) {
         const merged = mergeWorkspace(currentSnapshot(), result.snapshot);
         applyWorkspaceSnapshot(merged);
         writeLocalWorkspace(currentSnapshot());
+        allowPush = true;
         onStatus?.("Workspace loaded from Azure Database.");
       } else if (isDmcInstance(remoteWorkspaceId())) {
         ensureDmcInternalExample();
         writeLocalWorkspace(currentSnapshot());
+        const signedIn = findAccount(window.localStorage.getItem("dmc-pmo-user"));
+        allowPush = isSuperAdminEmail(signedIn?.email);
       } else {
         writeLocalWorkspace(currentSnapshot());
+        allowPush = true;
       }
     } catch (error) {
       console.warn("Azure workspace load failed", error);

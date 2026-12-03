@@ -1,4 +1,4 @@
-import { isSuperAdminEmail } from "./access";
+import { activeRosterMember, isSuperAdminEmail } from "./access";
 import type { Role, TeamMember, User } from "./types";
 
 export type CreateRecordKind =
@@ -514,7 +514,7 @@ export function filterPermissionPeople(people: PermissionPerson[], query: string
 
 export function applyTeamRole(user: User | null, team: TeamMember[]): User | null {
   if (!user) return null;
-  const member = team.find((m) => m.email.toLowerCase() === user.email.toLowerCase());
+  const member = activeRosterMember(user.email, team);
   const next = member
     ? {
         ...user,

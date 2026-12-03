@@ -6,5 +6,11 @@
   "outputDirectory": "apps/web/out",
   "proxy": {
     "entrypoint": "middleware.js"
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/workspace",
+      "destination": "https://ca-dmc-pmo-vb3rwk.politemeadow-315b36ab.eastus2.azurecontainerapps.io/api/workspace"
+    }
+  ]
 }

@@ -2306,6 +2306,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       avatarUrl: undefined,
       notifyEmail: input.notifyEmail,
       invitedAt: sendInvite ? displayNow() : input.invitedAt,
+      roleUpdatedAt: new Date().toISOString(),
     };
     set((s) => ({ team: [member, ...s.team] }));
     persistTeam(get().team);
@@ -2473,8 +2474,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateTeamMember: (id, patch) => {
     if (!requireCap(get, "manage_users")) return;
+    const stamped = patch.role ? { ...patch, roleUpdatedAt: new Date().toISOString() } : patch;
     set((s) => ({
-      team: s.team.map((m) => (m.id === id ? { ...m, ...patch, initials: patch.name ? initialsFromName(patch.name) : m.initials } : m)),
+      team: s.team.map((m) => (m.id === id ? { ...m, ...stamped, initials: stamped.name ? initialsFromName(stamped.name) : m.initials } : m)),
     }));
     persistTeam(get().team);
     get().pushToast("Team member updated");

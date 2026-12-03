@@ -337,6 +337,7 @@ export interface TeamMember {
   financialVisibility?: FinancialVisibility;
   notifyEmail?: boolean;
   invitedAt?: string;
+  roleUpdatedAt?: string;
 }
 
 export interface ProjectRate {

@@ -229,7 +229,7 @@ export async function acquireWorkspaceToken() {
   msal.setActiveAccount(account);
   try {
     const silent = await msal.acquireTokenSilent({ account, scopes: ENTRA_SCOPES });
-    return silent.accessToken;
+    return silent.idToken || undefined;
   } catch {
     return undefined;
   }

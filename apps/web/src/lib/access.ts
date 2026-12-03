@@ -11,14 +11,78 @@ export function isSuperAdminEmail(email?: string | null) {
   return (email ?? "").trim().toLowerCase() === SUPER_ADMIN_EMAIL;
 }
 
-function invitedMember(email: string, team: TeamMember[]) {
-  const needle = email.trim().toLowerCase();
-  return team.find((member) => member.email.toLowerCase() === needle && member.active !== false && Boolean(member.invitedAt));
+function rosterKey(email: string) {
+  const onmicrosoft = email.match(/^([^@]+)@([^.]+)\.onmicrosoft\.com$/);
+  if (onmicrosoft) return `${onmicrosoft[1]}@${onmicrosoft[2]}`;
+  const org = email.match(/^([^@]+)@([^.]+)\./);
+  return org ? `${org[1]}@${org[2]}` : email;
+}
+
+export function sameRosterEmail(left?: string | null, right?: string | null) {
+  const a = (left ?? "").trim().toLowerCase();
+  const b = (right ?? "").trim().toLowerCase();
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return rosterKey(a) === rosterKey(b);
+}
+
+function rosterAuthority(member: TeamMember) {
+  return member.role !== "staff" || Boolean(member.roleUpdatedAt);
+}
+
+function byRosterAuthority(a: TeamMember, b: TeamMember) {
+  const stamp = (b.roleUpdatedAt ?? "").localeCompare(a.roleUpdatedAt ?? "");
+  if (stamp) return stamp;
+  const aAssigned = rosterAuthority(a);
+  const bAssigned = rosterAuthority(b);
+  if (aAssigned !== bAssigned) return aAssigned ? -1 : 1;
+  return 0;
+}
+
+export function rosterMatches(email: string, team: TeamMember[]) {
+  return team.filter((member) => sameRosterEmail(member.email, email));
+}
+
+export function activeRosterMember(email: string, team: TeamMember[]) {
+  return rosterMatches(email, team).filter((member) => member.active !== false).sort(byRosterAuthority)[0];
+}
+
+export function mergedRosterMember(remote: TeamMember, local: TeamMember): TeamMember {
+  const winner = [remote, local].sort(byRosterAuthority)[0];
+  return {
+    ...remote,
+    ...local,
+    ...winner,
+    id: local.id || remote.id,
+    role: winner.role,
+    roleUpdatedAt: winner.roleUpdatedAt,
+    invitedAt: remote.invitedAt || local.invitedAt,
+    active: winner.active !== false,
+    name: winner.name || local.name || remote.name,
+    email: winner.email || local.email || remote.email,
+  };
+}
+
+export function mergeRoster(remote: TeamMember[], local: TeamMember[]): TeamMember[] {
+  const rows = new Map<string, TeamMember>();
+  for (const member of remote) {
+    if (!member?.email) continue;
+    const key = rosterKey(member.email.trim().toLowerCase());
+    const prev = rows.get(key);
+    rows.set(key, prev ? mergedRosterMember(member, prev) : member);
+  }
+  for (const member of local) {
+    if (!member?.email) continue;
+    const key = rosterKey(member.email.trim().toLowerCase());
+    const prev = rows.get(key);
+    rows.set(key, prev ? mergedRosterMember(prev, member) : member);
+  }
+  return [...rows.values()];
 }
 
 export function roleForNewSession(email: string, team: TeamMember[], requested?: Role): Role {
   if (isSuperAdminEmail(email)) return "admin";
-  const member = invitedMember(email, team);
+  const member = activeRosterMember(email, team);
   if (member) return member.role;
   if (requested && requested !== "admin" && SELF_SERVE_ROLES.includes(requested)) return requested;
   return "staff";
@@ -27,9 +91,10 @@ export function roleForNewSession(email: string, team: TeamMember[], requested?:
 export function canEnterWorkspace(user: User | null | undefined, team: TeamMember[]): boolean {
   if (!user?.email) return false;
   if (isSuperAdminEmail(user.email)) return true;
-  const member = team.find((row) => row.email.toLowerCase() === user.email.toLowerCase());
-  if (member?.active === false) return false;
+  const matches = rosterMatches(user.email, team);
+  if (matches.length && matches.every((member) => member.active === false)) return false;
   if (user.instanceId && user.instanceId !== "inst-dmc") return user.signInAllowed !== false;
+  const member = activeRosterMember(user.email, team);
   if (user.signInAllowed && member) return true;
   return Boolean(member?.invitedAt);
 }

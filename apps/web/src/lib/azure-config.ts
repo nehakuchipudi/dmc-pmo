@@ -23,7 +23,12 @@ export function azureRuntimeConfig() {
 }
 
 export function azureApiUrl() {
-  return runtime.apiUrl.replace(/\/$/, "");
+  const configured = runtime.apiUrl.replace(/\/$/, "");
+  if (configured) return configured;
+  if (typeof window === "undefined") return "";
+  const host = window.location.hostname.toLowerCase();
+  if (host === "uhuruppm.com" || host === "www.uhuruppm.com") return window.location.origin;
+  return "";
 }
 
 export function azureDatabaseEnabled() {
