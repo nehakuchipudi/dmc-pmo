@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { applyTeamRole, bindRoleGrants, bindUserGrants, can, canAccessHref, canCreateKind, canSeeFinancials, defaultRoleGrants, permissionCatalogCaps, roleCapabilities } from "./rbac";
+import { applyTeamRole, bindRoleGrants, bindUserGrants, can, canAccessHref, canCreateKind, canSeeFinancials, defaultRoleGrants, filterPermissionPeople, permissionCatalogCaps, permissionRoster, roleCapabilities } from "./rbac";
+import type { TeamMember, User } from "./types";
 
 assert.equal(can("admin", "manage_users"), true);
 assert.equal(can("admin", "pay_invoice"), true);
@@ -94,5 +95,24 @@ assert.equal(
   canSeeFinancials({ id: "u-pm", name: "A. Patel", initials: "AP", role: "pm", email: "patel@dillonmorgan.com" }, []),
   true,
 );
+
+const rosterTeam: TeamMember[] = [
+  { id: "tm-brita", name: "Brita Van Horne", email: "brita@dillonmorgan.com", role: "staff", active: true, initials: "BV", title: "Planner" },
+  { id: "tm-aish", name: "Aishwarya Phalak", email: "aishwarya.phalak@dillonmorgan.com", role: "staff", active: true, initials: "AP" },
+  { id: "tm-client", name: "Client Pat", email: "pat@city.gov", role: "client", active: true, initials: "CP" },
+  { id: "tm-old", name: "Old Contractor", email: "old@dillonmorgan.com", role: "pm", active: false, initials: "OC" },
+];
+const rosterAccounts: User[] = [
+  { id: "u-aish", name: "Aishwarya Phalak", email: "aishwarya.phalak@dillonmorgan.com", role: "staff", initials: "AP" },
+];
+const roster = permissionRoster(rosterTeam, rosterAccounts);
+assert.deepEqual(roster.map((row) => row.name), ["Aishwarya Phalak", "Brita Van Horne", "Old Contractor"]);
+assert.equal(roster.find((row) => row.name === "Aishwarya Phalak")?.id, "u-aish");
+assert.equal(roster.find((row) => row.name === "Aishwarya Phalak")?.role, "admin");
+assert.equal(roster.find((row) => row.name === "Brita Van Horne")?.id, "tm-brita");
+assert.deepEqual(filterPermissionPeople(roster, "brita").map((row) => row.id), ["tm-brita"]);
+assert.deepEqual(filterPermissionPeople(roster, "planner").map((row) => row.id), ["tm-brita"]);
+assert.equal(filterPermissionPeople(roster, "zzz").length, 0);
+assert.equal(filterPermissionPeople(roster, "").length, roster.length);
 
 console.log("rbac matrix ok");
