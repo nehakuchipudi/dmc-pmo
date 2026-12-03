@@ -276,10 +276,10 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     href: "/app/automations",
     keywords: ["email", "invite", "outbox", "mail.send", "resend"],
     summary:
-      "Assignment notices and invites write to the Email outbox. They reach an inbox from your Outlook mailbox after Microsoft Mail.Send is granted.",
+      "Assignment notices and invites write to the Email outbox. They reach an inbox from your Outlook mailbox after Microsoft Mail.Send is granted. Automations, Email domain, and Accelo import stay in the Dillon Morgan Consulting Inc. workspace.",
     howTo: [
       "Ask AI to draft or send an email to a teammate or contact.",
-      "Check Automations, Email outbox. Sent left the workspace. Failed stayed in the log.",
+      "In the Dillon Morgan Consulting Inc. workspace, check Automations, Email outbox. Sent left the workspace. Failed stayed in the log.",
       "Use Send invite or Resend invite on Users & roles.",
     ],
     canDo: ["Draft or send email", "Add a user with an invite"],

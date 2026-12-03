@@ -8,6 +8,7 @@ import { clsx } from "clsx";
 import { roleLabel, useAuth } from "@/lib/auth";
 import { answerHelpQuestion, helpStarters, type HelpChatMessage } from "@/lib/help-assistant";
 import { HELP_GROUPS, articlesForAudience, type HelpAudience } from "@/lib/help-guide";
+import { activeInstanceId, isDmcInstance } from "@/lib/instances";
 import { useAppStore } from "@/lib/store";
 import { looksLikeWorkspaceRequest, runWorkspaceAgent, workspaceStarters, type AgentProject } from "@/lib/workspace-agent";
 
@@ -39,7 +40,9 @@ export function HelpSupport({
 
   const articles = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const dmc = isDmcInstance(activeInstanceId());
     return articlesForAudience(audience).filter((article) => {
+      if (!dmc && (article.id === "automations" || article.id === "email-domain")) return false;
       if (!q) return true;
       return `${article.title} ${article.summary} ${article.keywords.join(" ")} ${article.steps.join(" ")}`
         .toLowerCase()

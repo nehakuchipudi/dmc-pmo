@@ -340,6 +340,45 @@ button, input, select, textarea { font: inherit; }
   flex-direction: column;
   background: var(--color-fog);
 }
+.main-pane {
+  min-width: 0;
+  min-height: 0;
+}
+.instance-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 16px 24px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.instance-banner-copy {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.instance-banner-name,
+.instance-banner-meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.instance-banner-name {
+  font-weight: 650;
+  color: var(--color-navy);
+}
+.instance-banner-meta {
+  margin-top: 2px;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--color-muted);
+}
+.instance-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 .topbar {
   position: sticky;
@@ -5391,6 +5430,7 @@ button, input, select, textarea { font: inherit; }
   .insight-compare-row { grid-template-columns: 1fr; }
   .kanban { grid-template-columns: 1fr; }
   .content { padding: 16px; min-width: 0; }
+  .instance-banner { margin: 12px 16px 0; }
   .settings-shell { margin: -16px -16px 0; }
   .settings-main { padding: 16px; }
   .topbar {
