@@ -1,3 +1,4 @@
+import { liveHelpHref } from "./help-live";
 import type { Capability } from "./rbac";
 import type { Role } from "./types";
 
@@ -24,14 +25,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     href: "/app/home",
     audience: "internal",
     viewCap: "view_home",
-    keywords: ["home", "portfolio home", "dashboard", "overview", "right work", "kpis", "this quarter", "recent activity", "overdue invoices"],
+    keywords: ["home", "dashboard", "overview", "right work", "kpis", "this quarter", "recent activity", "overdue invoices"],
     summary:
-      "Home is a short landing page: active projects, open tickets, ideas, overdue invoices, recent activity, project progress, milestones, and money.",
+      "Home is a short landing page: active projects, open tickets, ideas, overdue invoices, recent activity, project status, milestones, and money.",
     steps: [
       "Open Home in the left nav.",
       "Use the four numbers to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity for the latest dated events. Project progress and milestones sit beside it.",
-      "Switch This quarter, This month, or All time. That changes invoices and cost in Money.",
+      "Read Recent activity. Project status shows how many projects are on track, at risk, or behind.",
+      "Switch This quarter, This month, or All time. Projects, tickets, overdue invoices, activity, milestones, and money follow that period.",
     ],
     tips: ["Each number opens the page where you can change it."],
   },
@@ -47,7 +48,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Use the left nav groups: Projects, Resources, Services, Business, Analytics, and Admin. Items you cannot access stay hidden.",
       "Press Command-K or click Search to jump to sections, companies, projects, people, and invoices.",
       "Opening a company, contact, or project focuses new records on that company until you return to Home.",
-      "Create (+) adds time, tasks, expenses, companies, contacts, projects, tickets, milestones, ideas, portfolios, objectives, and risks, based on your role.",
+      "Create (+) adds a company, contact, project, ticket, milestone, idea, or expense, based on your role.",
       "The timer starts a clock. Stop and log writes a timesheet line.",
       "Click the bell to open every notification. Mark all read clears the unread badge.",
       "Feedback, at the bottom of the nav, opens a note. Send emails that note from your Outlook mailbox.",
@@ -403,11 +404,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     audience: "internal",
     keywords: ["ai", "assistant", "do this", "update status", "add milestone", "workspace ai", "ask ai", "email", "delete", "assign"],
     summary:
-      "Ask AI knows every module and the live workspace. It answers how the tool works, looks up records, and can create, update, delete, assign, and email across companies, contacts, projects, plan, tasks, tickets, time, billing, retainers, ideas, portfolios, strategy, risks, governance, and the email outbox.",
+      "Ask AI follows the modules currently in the left nav and the live workspace. It answers how the tool works, looks up records, and can create, update, delete, assign, and email across companies, contacts, projects, plan, tasks, tickets, time, billing, retainers, ideas, and the email outbox.",
     steps: [
       "Open Help & Support, then Ask AI.",
-      "Ask how a module works, how Strategy, Ideas, Portfolios, and Projects connect, or what a live record looks like.",
-      "Create: a company, contact, project, task, milestone, ticket, invoice, idea, portfolio, objective, risk, retainer, opportunity, or user.",
+      "Ask how a module works, how Ideas become Projects, or what a live record looks like.",
+      "Create: a company, contact, project, task, milestone, ticket, invoice, idea, retainer, or user.",
       "Update: project status, task or ticket status, assignments, approvals, payments, signoffs, risks, issues, invoices, and record names.",
       "Delete or remove: a project, task, milestone, retainer, or project teammate when your role allows it.",
       "Email: send or draft a message to a teammate or contact. Drafts land in the automations outbox as Queued. You can also generate a project invoice or run an automation.",
@@ -501,7 +502,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
     tips: [
       "Admin has every right.",
-      "Leadership runs strategy and governance.",
+      "Leadership can see the workspace and financials, and cannot manage users.",
       "PM owns delivery and can invoice.",
       "Finance owns billing, retainers, and payment.",
       "Staff logs time and works assigned tasks.",
@@ -800,7 +801,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
 export const HELP_GROUPS = ["Overview", "Deliver", "Clients", "Value", "Align", "Service", "Admin", "Portal"];
 
 export function articlesForAudience(audience: HelpAudience) {
-  return HELP_ARTICLES.filter((article) => article.audience === audience || article.audience === "both");
+  return HELP_ARTICLES.filter(
+    (article) => (article.audience === audience || article.audience === "both") && liveHelpHref(article.href),
+  );
 }
 
 export function findArticle(id: string) {
@@ -811,10 +814,10 @@ export const ROLE_HELP: Record<Role, string> = {
   admin:
     "Admin has every right: every module, capability packs, user management, lifecycle, invoices, payments, and automations.",
   leadership:
-    "Leadership can see almost the whole workspace, edit strategy, ideas, portfolios, risks, dependencies, and gates, and see financials. Leadership cannot manage users, run automations, or record invoice payment.",
+    "Leadership can see almost the whole workspace, edit ideas, and see financials. Leadership cannot manage users, run automations, or record invoice payment.",
   pm: "Project Managers own delivery: projects, plan, team, files, invoices, time approval, and ideas. They can view Users & roles but cannot add or edit people. They cannot configure lifecycle or automations.",
   finance:
-    "Finance owns companies commercially: billing, retainers, expenses, payments, and time approval. Finance cannot open Strategy, Ideas, Portfolios, Work, Tickets, Risks, or Automations, and cannot edit a project plan.",
+    "Finance owns companies commercially: billing, retainers, expenses, payments, and time approval. Finance cannot open Ideas, Work, Tickets, or Automations, and cannot edit a project plan.",
   staff:
     "Staff works assigned tasks, tickets, and their own timesheets. They can submit ideas and expenses. They cannot create projects or companies, open Billing or Reports, or manage users. Budgets stay Hidden unless an Admin grants rates and budgets.",
   client:

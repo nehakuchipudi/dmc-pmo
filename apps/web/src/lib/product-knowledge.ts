@@ -1,7 +1,9 @@
-import { can, type Capability } from "./rbac";
-import type { Role } from "./types";
+import { currentModuleLine, liveHelpHref, moduleGroupSummary } from "./help-live";
 import { ROLE_HELP } from "./help-guide";
 import { roleLabel } from "./help-labels";
+import { NAV_MODULES } from "./modules";
+import { can, type Capability } from "./rbac";
+import type { Role } from "./types";
 
 export interface ProductTopic {
   id: string;
@@ -16,34 +18,30 @@ export interface ProductTopic {
 
 export const PRODUCT_TOPICS: ProductTopic[] = [
   {
-    id: "ppm-chain",
-    title: "Strategy, Ideas, Portfolios, and Projects",
-    href: "/app/strategy",
+    id: "ideas-projects",
+    title: "Ideas and Projects",
+    href: "/app/ideas",
     keywords: [
       "connection",
       "connected",
       "relationship",
       "align",
-      "ppm",
       "funnel",
-      "strategy ideas portfolios projects",
+      "ideas projects",
       "how they connect",
       "flow",
+      "strategy",
+      "portfolio",
+      "portfolios",
     ],
     summary:
-      "Alignment flows one way: Strategy sets the objective, Ideas capture demand against that objective, Portfolios fund the approved work, and Projects deliver it.",
+      "Ideas capture demand. Convert an idea to create a Project, and the project is where the work is delivered. Strategy and Portfolios are not modules in Uhuru.",
     howTo: [
-      "Create or open a Strategy objective. That is the why.",
-      "Submit an Idea and type the objective it serves. Set status such as In Progress, Approved, or On Hold.",
-      "Convert the idea to create a Project. Optionally land it in a Portfolio book.",
-      "Open the Project workspace to plan, staff, log time, and invoice. Home reads this same chain.",
+      "Open Ideas and submit the demand, then set a status such as In Progress, Approved, or On Hold.",
+      "Convert the idea to create a Project.",
+      "Open the Project workspace to plan, staff, log time, and invoice.",
     ],
-    canDo: [
-      "Create a strategy objective",
-      "Create or convert an idea",
-      "Create a portfolio",
-      "Create a project from an idea or from a company",
-    ],
+    canDo: ["Create or convert an idea", "Create a project from an idea or from a company"],
   },
   {
     id: "home",
@@ -52,12 +50,12 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     viewCap: "view_home",
     keywords: ["home", "dashboard", "cockpit", "kpis", "right work", "this quarter", "recent activity", "overdue invoices"],
     summary:
-      "Home shows active projects, open tickets, ideas, overdue invoices, recent activity, project progress, milestones, and money.",
+      "Home shows active projects, open tickets, ideas, overdue invoices, recent activity, project status, milestones, and money for the period you pick.",
     howTo: [
       "Open Home in the left nav.",
       "Click a number to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity, project progress, and milestones.",
-      "Switch This quarter, This month, or All time to change the money figures.",
+      "Read Recent activity, project status, and milestones. Status is a count of on track, at risk, and behind.",
+      "Switch This quarter, This month, or All time. Projects, tickets, overdue invoices, activity, milestones, and money follow that period.",
     ],
     canDo: ["Open Projects, Tickets, Ideas, or Billing from Home", "Read recent activity"],
   },
@@ -467,7 +465,8 @@ export function scoreProductTopic(topic: ProductTopic, raw: string) {
   const queryTokens = tokens(raw);
   let score = 0;
   if (query.includes(topic.title.toLowerCase())) score += 14;
-  if (topic.id === "ppm-chain" && /strateg|idea|portfolio|project/.test(query) && /connect|relation|between|flow|align|chain/.test(query)) {
+  if (topic.id === "ideas-projects" && /strateg|portfolio/.test(query)) score += 40;
+  if (topic.id === "ideas-projects" && /idea|project/.test(query) && /connect|relation|between|flow|align|chain|become/.test(query)) {
     score += 24;
   }
   if (topic.id === "ask-ai" && /what can you do|ask ai|workspace ai|assistant/.test(query)) score += 20;
@@ -478,6 +477,21 @@ export function scoreProductTopic(topic: ProductTopic, raw: string) {
   return score;
 }
 
+function activeProductTopics(): ProductTopic[] {
+  const written = PRODUCT_TOPICS.filter((topic) => liveHelpHref(topic.href));
+  const covered = new Set(written.map((topic) => topic.href).filter((href): href is string => Boolean(href)));
+  const generated = NAV_MODULES.filter((item) => !covered.has(item.href)).map((item) => ({
+    id: `nav-${item.href}`,
+    title: item.label,
+    href: item.href,
+    keywords: [item.label.toLowerCase(), item.href],
+    summary: moduleGroupSummary(item.href) || `${item.label} is a module in the left nav.`,
+    howTo: [`Open ${item.label} from the left nav.`],
+    canDo: [`Open ${item.label}`],
+  }));
+  return [...written, ...generated];
+}
+
 export function answerProductKnowledge(
   rawQuestion: string,
   options: { role?: Role | null; userId?: string | null },
@@ -485,9 +499,9 @@ export function answerProductKnowledge(
   const raw = rawQuestion.trim().toLowerCase();
   if (!raw) return null;
 
-  const ranked = PRODUCT_TOPICS.map((topic) => ({ topic, score: scoreProductTopic(topic, rawQuestion) })).sort(
-    (a, b) => b.score - a.score,
-  );
+  const ranked = activeProductTopics()
+    .map((topic) => ({ topic, score: scoreProductTopic(topic, rawQuestion) }))
+    .sort((a, b) => b.score - a.score);
   const best = ranked[0];
   if (!best || best.score < 6) return null;
 
@@ -509,11 +523,16 @@ export function answerProductKnowledge(
   };
 }
 
+export function helpPromptStarters() {
+  return ["How do Ideas become Projects?", "How do I create a company?", "What can you do?", "What can my role do?"];
+}
+
 export function askAiCapabilityText(role?: Role | null) {
   const who = role ? ` You are signed in as ${roleLabel(role)}.` : "";
   return [
-    `I am the Uhuru assistant. I know every module and I can change live records your role allows.${who}`,
-    "Ask how a module works, how Strategy, Ideas, Portfolios, and Projects connect, or what a live record looks like.",
+    `I am the Uhuru assistant. I know the modules in this workspace and I can change live records your role allows.${who}`,
+    `Current modules: ${currentModuleLine()}.`,
+    "Ask how a module works, how Ideas become Projects, or what a live record looks like.",
     "Or tell me to create, update, assign, email, invoice, approve, or delete. I use the same workspace as the rest of the tool.",
   ].join(" ");
 }
@@ -522,10 +541,6 @@ export function fallbackProductAnswer(role?: Role | null) {
   return {
     text: `${askAiCapabilityText(role)} I stay inside Uhuru, so I cannot answer unrelated questions. Try a module name, a record name, or a task such as Create a project called Atlas.`,
     hrefs: [{ href: "/app/home", label: "Open Home" }],
-    starters: [
-      "How do Strategy, Ideas, Portfolios, and Projects connect?",
-      "What can you do?",
-      "How do I create a company?",
-    ],
+    starters: helpPromptStarters().slice(0, 3),
   };
 }

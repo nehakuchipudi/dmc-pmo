@@ -353,4 +353,9 @@ assert.match(sidewalk.text, /Active/);
 const rowlett = runWorkspaceAgent("Who is the primary contact for Rowlett", rowlettCtx, stubRunner());
 assert.match(rowlett.text, /Public Works Director/);
 
+const portfolio = runWorkspaceAgent("Create a portfolio called Civic Book", ctx, stubRunner());
+assert.match(portfolio.text, /not in Uhuru/i);
+assert.match(portfolio.text, /Projects/);
+assert.doesNotMatch(portfolio.text, /Created/);
+
 console.log("workspace-agent.verify ok");
