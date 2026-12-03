@@ -47,9 +47,9 @@ export function OutlookMailCard({ returnTo }: { returnTo: string }) {
         <p className="outlook-mail-kicker">{state === "ready" ? "Outlook connected" : "Outlook not connected"}</p>
         <p>{label}</p>
       </div>
-      {state !== "unconfigured" ? (
+      {state !== "unconfigured" && state !== "ready" ? (
         <button type="button" className="btn btn-primary" onClick={() => void onConnect()} disabled={busy}>
-          {state === "ready" ? "Reconnect Outlook" : state === "needs-consent" ? "Allow Outlook mail" : "Connect Outlook"}
+          {state === "needs-consent" ? "Allow Outlook mail" : "Connect Outlook"}
         </button>
       ) : null}
     </div>

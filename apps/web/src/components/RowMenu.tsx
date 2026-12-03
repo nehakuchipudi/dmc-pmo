@@ -25,16 +25,21 @@ export function RowMenu({
     function place() {
       if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
-      const width = 220;
+      const width = menuRef.current?.offsetWidth || 220;
       const pad = 8;
+      const gap = 4;
       let left = rect.right - width;
       left = Math.min(Math.max(pad, left), window.innerWidth - width - pad);
-      const spaceBelow = window.innerHeight - rect.bottom - pad;
-      const spaceAbove = rect.top - pad;
-      const openUp = spaceBelow < 240 && spaceAbove > spaceBelow;
-      const maxHeight = Math.max(160, Math.min(420, openUp ? spaceAbove : spaceBelow));
-      const top = openUp ? Math.max(pad, rect.top - maxHeight) : rect.bottom + 4;
-      setPos({ top, left, maxHeight });
+      const want = menuRef.current?.scrollHeight || 200;
+      const spaceBelow = window.innerHeight - rect.bottom - pad - gap;
+      const spaceAbove = rect.top - pad - gap;
+      const openUp = spaceBelow < want && spaceAbove > spaceBelow;
+      if (openUp) {
+        const height = Math.min(want, Math.max(120, spaceAbove));
+        setPos({ top: Math.max(pad, rect.top - gap - height), left, maxHeight: Math.max(120, spaceAbove) });
+        return;
+      }
+      setPos({ top: rect.bottom + gap, left, maxHeight: Math.max(120, spaceBelow) });
     }
     place();
     window.addEventListener("resize", place);
