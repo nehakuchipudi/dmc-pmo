@@ -62,15 +62,17 @@ export default function LoginPage() {
   }
 
   async function signInWithMicrosoft() {
+    if (busy) return;
+    setBusy(true);
     setError("");
     clearInstanceOffer();
     const address = email.trim().toLowerCase();
     if (isGmailAddress(address)) {
+      setBusy(false);
       signInWithGmail(address);
       return;
     }
     if (invited && address) rememberInviteSignIn(address, params.get("role"));
-    setBusy(true);
     try {
       await startEntraSignIn({ email: email.trim() || undefined });
     } catch (err) {

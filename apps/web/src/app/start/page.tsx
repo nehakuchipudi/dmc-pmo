@@ -71,6 +71,7 @@ function StartWorkspace() {
   }
 
   async function continueWithMicrosoft() {
+    if (busy) return;
     const next = offer();
     if (!next) return;
     saveInstanceOffer(next);

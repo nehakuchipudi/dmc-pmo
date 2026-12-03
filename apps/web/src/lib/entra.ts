@@ -55,12 +55,12 @@ type MsalInstance = {
   acquireTokenPopup: (request: TokenRequest) => Promise<AuthenticationResult>;
 };
 
-let instance: MsalInstance | null = null;
-let redirectReady: Promise<void> | null = null;
+let ready: Promise<MsalInstance | null> | null = null;
 let redirectAccount: AccountInfo | null = null;
 let redirectError: unknown = null;
+let signInFlight: Promise<void> | null = null;
 
-const REDIRECT_TIMEOUT_MS = 15000;
+const REDIRECT_TIMEOUT_MS = 12000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string) {
   return new Promise<T>((resolve, reject) => {
@@ -102,42 +102,56 @@ export function pathAfterSignIn(role?: string, returnTo?: string) {
   return `${withSlash}${query}`;
 }
 
-export async function getMsal(): Promise<MsalInstance | null> {
-  if (!entraConfigured() || typeof window === "undefined") return null;
-  if (!instance) {
-    const { PublicClientApplication } = await import("@azure/msal-browser");
-    instance = new PublicClientApplication({
-      auth: {
-        clientId: entraClientId(),
-        authority: entraAuthority(),
-        redirectUri: entraRedirectUri(),
-        postLogoutRedirectUri: `${window.location.origin}/login/`,
-      },
-      cache: {
-        cacheLocation: "localStorage",
-      },
+function authHashPresent() {
+  const hash = window.location.hash || "";
+  return hash.includes("code=") || hash.includes("error=") || hash.includes("id_token=");
+}
+
+function msalErrorCode(error: unknown) {
+  if (!error || typeof error !== "object" || !("errorCode" in error)) return "";
+  return String((error as { errorCode?: string }).errorCode || "");
+}
+
+async function createMsal(): Promise<MsalInstance> {
+  const { PublicClientApplication } = await import("@azure/msal-browser");
+  const app = new PublicClientApplication({
+    auth: {
+      clientId: entraClientId(),
+      authority: entraAuthority(),
+      redirectUri: entraRedirectUri(),
+      postLogoutRedirectUri: `${window.location.origin}/login/`,
+    },
+    cache: {
+      cacheLocation: "sessionStorage",
+    },
+  });
+  await app.initialize();
+  if (!authHashPresent()) clearStuckInteraction();
+  try {
+    const result = await withTimeout(
+      app.handleRedirectPromise({ navigateToLoginRequestUrl: false }),
+      REDIRECT_TIMEOUT_MS,
+      "Microsoft sign-in did not finish. Try again.",
+    );
+    redirectAccount = result?.account ?? app.getActiveAccount() ?? app.getAllAccounts()[0] ?? null;
+    if (redirectAccount) app.setActiveAccount(redirectAccount);
+    redirectError = null;
+  } catch (error) {
+    clearStuckInteraction();
+    redirectError = msalErrorCode(error) ? error : null;
+  }
+  return app;
+}
+
+export function getMsal(): Promise<MsalInstance | null> {
+  if (!entraConfigured() || typeof window === "undefined") return Promise.resolve(null);
+  if (!ready) {
+    ready = createMsal().catch((error) => {
+      ready = null;
+      throw error;
     });
   }
-  if (!redirectReady) {
-    const app = instance;
-    redirectReady = (async () => {
-      try {
-        await app.initialize();
-        const result = await withTimeout(
-          app.handleRedirectPromise({ navigateToLoginRequestUrl: false }),
-          REDIRECT_TIMEOUT_MS,
-          "Microsoft sign-in did not finish. Try again.",
-        );
-        redirectAccount = result?.account ?? app.getActiveAccount() ?? app.getAllAccounts()[0] ?? null;
-        if (redirectAccount) app.setActiveAccount(redirectAccount);
-      } catch (error) {
-        clearStuckInteraction();
-        redirectError = error;
-      }
-    })();
-  }
-  await redirectReady;
-  return instance;
+  return ready;
 }
 
 function claimStrings(value: unknown): string[] {
@@ -192,14 +206,23 @@ export function takeAfterAuthPath() {
 }
 
 export async function startEntraSignIn(opts?: { email?: string; create?: boolean; returnTo?: string }) {
-  const msal = await getMsal();
-  if (!msal) throw new Error("Microsoft Entra ID is not configured.");
-  rememberReturnTo(opts?.returnTo);
-  await msal.loginRedirect({
-    scopes: SIGNIN_SCOPES,
-    loginHint: opts?.email,
-    prompt: opts?.create ? "create" : "select_account",
+  if (signInFlight) return signInFlight;
+  signInFlight = (async () => {
+    const msal = await getMsal();
+    if (!msal) throw new Error("Microsoft Entra ID is not configured.");
+    clearStuckInteraction();
+    redirectError = null;
+    rememberReturnTo(opts?.returnTo);
+    await msal.loginRedirect({
+      scopes: SIGNIN_SCOPES,
+      loginHint: opts?.email,
+      prompt: opts?.create ? "create" : "select_account",
+    });
+  })().catch((error) => {
+    signInFlight = null;
+    throw error;
   });
+  return signInFlight;
 }
 
 export async function completeEntraRedirect() {
@@ -221,18 +244,65 @@ export async function startEntraSignOut() {
   await msal.logoutRedirect({ postLogoutRedirectUri: `${window.location.origin}/login/` });
 }
 
-export async function acquireWorkspaceToken() {
-  const msal = await getMsal();
-  if (!msal) return undefined;
-  const account = msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
-  if (!account) return undefined;
-  msal.setActiveAccount(account);
+const WORKSPACE_SCOPES = ["openid", "profile", "email"];
+
+export function tokenAudiences(token?: string) {
+  if (!token) return [];
   try {
-    const silent = await msal.acquireTokenSilent({ account, scopes: ENTRA_SCOPES });
-    return silent.accessToken;
+    const part = token.split(".")[1] ?? "";
+    const padded = part.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = padded.length % 4 === 0 ? padded : `${padded}${"=".repeat(4 - (padded.length % 4))}`;
+    const json = typeof atob === "function" ? atob(pad) : "";
+    if (!json) return [];
+    const payload = JSON.parse(json) as { aud?: string | string[] };
+    const aud = payload.aud;
+    return (Array.isArray(aud) ? aud : aud ? [aud] : []).map((item) => String(item).trim()).filter(Boolean);
   } catch {
-    return undefined;
+    return [];
   }
+}
+
+export function workspaceAuthTokens(idToken?: string, accessToken?: string, clientId?: string) {
+  const client = (clientId ?? "").trim();
+  const tokens: string[] = [];
+  const id = idToken?.trim();
+  const access = accessToken?.trim();
+  if (id && (!client || tokenAudiences(id).includes(client))) tokens.push(id);
+  if (access && client && tokenAudiences(access).includes(client) && access !== id) tokens.push(access);
+  if (!tokens.length && id) tokens.push(id);
+  return tokens;
+}
+
+async function silentWorkspaceResult(msal: MsalInstance, account: AccountInfo, scopes: string[]) {
+  try {
+    return await msal.acquireTokenSilent({ account, scopes });
+  } catch {
+    return null;
+  }
+}
+
+export async function acquireWorkspaceTokens() {
+  const msal = await getMsal();
+  if (!msal) return [];
+  const account = msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
+  if (!account) return [];
+  msal.setActiveAccount(account);
+  const client = entraClientId();
+  const collected: string[] = [];
+  const add = (result: AuthenticationResult | null) => {
+    if (!result) return;
+    for (const token of workspaceAuthTokens(result.idToken, result.accessToken, client)) {
+      if (!collected.includes(token)) collected.push(token);
+    }
+  };
+  add(await silentWorkspaceResult(msal, account, ENTRA_SCOPES));
+  if (!collected.length) add(await silentWorkspaceResult(msal, account, WORKSPACE_SCOPES));
+  return collected;
+}
+
+export async function acquireWorkspaceToken() {
+  const tokens = await acquireWorkspaceTokens();
+  return tokens[0];
 }
 
 function entraAccountOf(msal: MsalInstance) {

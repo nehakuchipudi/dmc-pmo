@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { findAccount } from "./directory";
+import { findAccount, upsertDirectoryUser } from "./directory";
 import { entraConfigured, startEntraSignOut } from "./entra";
 import { refreshWorkspaceFromAzure } from "./workspace-sync";
 import { users } from "./data";
@@ -65,6 +65,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     window.localStorage.removeItem(STORAGE_KEY);
   }, [user, team]);
+
+  useEffect(() => {
+    if (!user?.email || !resolved || resolved.role === user.role) return;
+    const next = upsertDirectoryUser({
+      name: resolved.name,
+      email: resolved.email,
+      role: resolved.role,
+      signInAllowed: true,
+      entraOid: resolved.entraOid,
+      notifyEmail: resolved.notifyEmail,
+      instanceId: resolved.instanceId,
+    });
+    setUser(next);
+  }, [resolved, user]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
