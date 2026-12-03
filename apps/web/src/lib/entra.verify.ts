@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AccountInfo } from "@azure/msal-browser";
-import { ENTRA_SCOPES, MAIL_SCOPES, SIGNIN_SCOPES, claimsFromAccount, pathAfterSignIn, takeAfterAuthPath } from "./entra";
+import { ENTRA_SCOPES, MAIL_SCOPES, SIGNIN_SCOPES, claimsFromAccount, pathAfterSignIn, takeAfterAuthPath, workspaceAuthTokens } from "./entra";
 
 assert.ok(ENTRA_SCOPES.includes("User.Read"));
 assert.ok(MAIL_SCOPES.includes("Mail.Send"));
@@ -38,7 +38,22 @@ const root = dirname(fileURLToPath(import.meta.url));
 const entraSource = readFileSync(join(root, "entra.ts"), "utf8");
 const callbackSource = readFileSync(join(root, "../app/auth/callback/page.tsx"), "utf8");
 assert.match(entraSource, /handleRedirectPromise\(\{ navigateToLoginRequestUrl: false \}\)/);
-assert.match(entraSource, /return silent\.idToken/);
+assert.match(entraSource, /workspaceAuthTokens/);
+
+function token(aud: string) {
+  const payload = Buffer.from(JSON.stringify({ aud })).toString("base64url");
+  return `eyJhbGciOiJub25lIn0.${payload}.sig`;
+}
+const clientId = "ef5b80ab-c49f-4db2-925c-d688ebca48b8";
+const graph = "00000003-0000-0000-c000-000000000000";
+const idToken = token(clientId);
+const graphToken = token(graph);
+assert.deepEqual(workspaceAuthTokens(idToken, graphToken, clientId), [idToken]);
+assert.deepEqual(workspaceAuthTokens(undefined, token(clientId), clientId), [token(clientId)]);
+assert.deepEqual(workspaceAuthTokens(undefined, graphToken, clientId), []);
+const syncSource = readFileSync(join(root, "workspace-sync.ts"), "utf8");
+assert.match(syncSource, /entraClientId\(\)/);
+assert.doesNotMatch(syncSource, /azureRuntimeConfig\(\)\.entraClientId\) \{\n\s*const token = await acquireWorkspaceToken/);
 assert.doesNotMatch(entraSource, /redirectStartPage/);
 assert.match(callbackSource, /window\.location\.replace/);
 assert.doesNotMatch(callbackSource, /router\.replace/);

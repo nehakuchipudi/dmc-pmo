@@ -28,7 +28,7 @@ import {
   uid,
   users,
 } from "./seed";
-import { isSuperAdminEmail, roleForNewSession } from "./access";
+import { isSuperAdminEmail, roleForNewSession, sameRosterEmail } from "./access";
 import { activeInstanceId, isDmcInstance, readActiveInstance } from "./instances";
 import { DMC_INSTANCE_NAME } from "./service-ops";
 import { allAccounts, findAccount, findAccountByEmail, readAccountExtras, upsertDirectoryUser, writeAccountExtras } from "./directory";
@@ -2354,7 +2354,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const notifyEmail = input.notifyEmail ?? true;
     const existingAccount = findAccountByEmail(email);
     const isNew = !existingAccount;
-    const alreadyOnTeam = get().team.some((m) => m.email.toLowerCase() === email && m.active !== false);
+    const alreadyOnTeam = get().team.some((m) => sameRosterEmail(m.email, email) && m.active !== false);
     if (
       existingAccount?.instanceId &&
       existingAccount.instanceId !== "inst-dmc" &&

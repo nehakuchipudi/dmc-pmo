@@ -1,5 +1,5 @@
-import { ACCESS_LOCK_GENERATION, isSuperAdminEmail, lockWorkspaceRoster } from "./access";
-import { findAccount } from "./directory";
+import { ACCESS_LOCK_GENERATION, activeRosterMember, isSuperAdminEmail, lockWorkspaceRoster } from "./access";
+import { findAccount, readAccountExtras, upsertDirectoryUser, writeAccountExtras } from "./directory";
 import { DMC_CONSULTING_NAME, DMC_INTERNAL_PROJECT_ID } from "./dmc-internal-project";
 import { bindWorkspaceOwner, customerWorkspaceSnapshot, isDmcInstance, readActiveInstance, remoteWorkspaceId } from "./instances";
 import { SAN_ANGELO_PROJECT_NAME } from "./san-angelo";
@@ -8,7 +8,7 @@ import { customerPricingLists } from "./invoice-pricing";
 import { azureApiUrl, azureDatabaseEnabled, azureRuntimeConfig } from "./azure-config";
 import { withDemoWorkspace } from "./demo-workspace";
 import { seedTeam } from "./seed";
-import { acquireWorkspaceToken } from "./entra";
+import { acquireWorkspaceTokens, entraClientId } from "./entra";
 import { useAppStore } from "./store";
 import {
   extractWorkspace,
@@ -33,14 +33,54 @@ function workspaceEndpoint() {
   return `${azureApiUrl()}/api/workspace?id=${encodeURIComponent(remoteWorkspaceId())}`;
 }
 
-async function authHeaders() {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (azureRuntimeConfig().entraClientId) {
-    const token = await acquireWorkspaceToken();
-    if (!token) return null;
-    headers.Authorization = `Bearer ${token}`;
+let acceptedWorkspaceToken: string | undefined;
+
+function rememberAppliedRoster() {
+  if (typeof window === "undefined") return;
+  const team = useAppStore.getState().team;
+  if (!team.length) return;
+  const extras = readAccountExtras();
+  writeAccountExtras({ ...extras, team });
+  const account = findAccount(window.localStorage.getItem("dmc-pmo-user"));
+  if (!account?.email) return;
+  const member = activeRosterMember(account.email, team);
+  if (!member || member.role === account.role) return;
+  upsertDirectoryUser({
+    name: member.name || account.name,
+    email: account.email,
+    role: member.role,
+    signInAllowed: true,
+    entraOid: account.entraOid,
+    notifyEmail: account.notifyEmail,
+    instanceId: account.instanceId,
+  });
+}
+
+async function fetchWorkspace(init: RequestInit) {
+  const clientConfigured = Boolean(entraClientId() || azureRuntimeConfig().entraClientId);
+  if (!clientConfigured) {
+    const headers = new Headers(init.headers);
+    headers.set("Content-Type", "application/json");
+    return fetch(workspaceEndpoint(), { ...init, headers, cache: "no-store" });
   }
-  return headers;
+  const fresh = await acquireWorkspaceTokens();
+  const tokens = [...new Set([acceptedWorkspaceToken, ...fresh].filter((token): token is string => Boolean(token)))];
+  if (!tokens.length) return null;
+  let last: Response | null = null;
+  for (const token of tokens) {
+    const headers = new Headers(init.headers);
+    headers.set("Content-Type", "application/json");
+    headers.set("Authorization", `Bearer ${token}`);
+    const res = await fetch(workspaceEndpoint(), { ...init, headers, cache: "no-store" });
+    if (res.status === 401) {
+      last = res;
+      if (acceptedWorkspaceToken === token) acceptedWorkspaceToken = undefined;
+      continue;
+    }
+    acceptedWorkspaceToken = token;
+    return res;
+  }
+  return last;
 }
 
 type PullResult =
@@ -55,12 +95,8 @@ export async function pullAzureWorkspace() {
 
 export async function pullAzureWorkspaceStatus(): Promise<PullResult> {
   if (!azureDatabaseEnabled() && !azureApiUrl()) return { status: "disabled", snapshot: null };
-  const headers = await authHeaders();
-  if (!headers) return { status: "unauthenticated", snapshot: null };
-  const res = await fetch(workspaceEndpoint(), {
-    headers,
-    cache: "no-store",
-  });
+  const res = await fetchWorkspace({ method: "GET" });
+  if (!res) return { status: "unauthenticated", snapshot: null };
   if (res.status === 401) return { status: "unauthenticated", snapshot: null };
   if (!res.ok) throw new Error(await res.text());
   const body = (await res.json()) as { snapshot?: WorkspaceSnapshot | null };
@@ -70,13 +106,11 @@ export async function pullAzureWorkspaceStatus(): Promise<PullResult> {
 
 export async function pushAzureWorkspace(snapshot: WorkspaceSnapshot) {
   if (!azureDatabaseEnabled() && !azureApiUrl()) return;
-  const headers = await authHeaders();
-  if (!headers) return;
-  const res = await fetch(workspaceEndpoint(), {
+  const res = await fetchWorkspace({
     method: "PUT",
-    headers,
     body: JSON.stringify({ snapshot }),
   });
+  if (!res) return;
   if (!res.ok) throw new Error(await res.text());
 }
 
@@ -165,6 +199,7 @@ export function applyWorkspaceSnapshot(snapshot: WorkspaceSnapshot) {
   useAppStore.setState(patch);
   applyingRemote = false;
   if (isDmcInstance(remoteWorkspaceId())) ensureDmcInternalExample();
+  rememberAppliedRoster();
   if (patch.focusCompanyId === null && typeof window !== "undefined") {
     window.localStorage.removeItem("dmc-pmo-focus-company");
   }

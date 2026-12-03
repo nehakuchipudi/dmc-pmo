@@ -221,18 +221,65 @@ export async function startEntraSignOut() {
   await msal.logoutRedirect({ postLogoutRedirectUri: `${window.location.origin}/login/` });
 }
 
-export async function acquireWorkspaceToken() {
-  const msal = await getMsal();
-  if (!msal) return undefined;
-  const account = msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
-  if (!account) return undefined;
-  msal.setActiveAccount(account);
+const WORKSPACE_SCOPES = ["openid", "profile", "email"];
+
+export function tokenAudiences(token?: string) {
+  if (!token) return [];
   try {
-    const silent = await msal.acquireTokenSilent({ account, scopes: ENTRA_SCOPES });
-    return silent.idToken || undefined;
+    const part = token.split(".")[1] ?? "";
+    const padded = part.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = padded.length % 4 === 0 ? padded : `${padded}${"=".repeat(4 - (padded.length % 4))}`;
+    const json = typeof atob === "function" ? atob(pad) : "";
+    if (!json) return [];
+    const payload = JSON.parse(json) as { aud?: string | string[] };
+    const aud = payload.aud;
+    return (Array.isArray(aud) ? aud : aud ? [aud] : []).map((item) => String(item).trim()).filter(Boolean);
   } catch {
-    return undefined;
+    return [];
   }
+}
+
+export function workspaceAuthTokens(idToken?: string, accessToken?: string, clientId?: string) {
+  const client = (clientId ?? "").trim();
+  const tokens: string[] = [];
+  const id = idToken?.trim();
+  const access = accessToken?.trim();
+  if (id && (!client || tokenAudiences(id).includes(client))) tokens.push(id);
+  if (access && client && tokenAudiences(access).includes(client) && access !== id) tokens.push(access);
+  if (!tokens.length && id) tokens.push(id);
+  return tokens;
+}
+
+async function silentWorkspaceResult(msal: MsalInstance, account: AccountInfo, scopes: string[]) {
+  try {
+    return await msal.acquireTokenSilent({ account, scopes });
+  } catch {
+    return null;
+  }
+}
+
+export async function acquireWorkspaceTokens() {
+  const msal = await getMsal();
+  if (!msal) return [];
+  const account = msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
+  if (!account) return [];
+  msal.setActiveAccount(account);
+  const client = entraClientId();
+  const collected: string[] = [];
+  const add = (result: AuthenticationResult | null) => {
+    if (!result) return;
+    for (const token of workspaceAuthTokens(result.idToken, result.accessToken, client)) {
+      if (!collected.includes(token)) collected.push(token);
+    }
+  };
+  add(await silentWorkspaceResult(msal, account, ENTRA_SCOPES));
+  if (!collected.length) add(await silentWorkspaceResult(msal, account, WORKSPACE_SCOPES));
+  return collected;
+}
+
+export async function acquireWorkspaceToken() {
+  const tokens = await acquireWorkspaceTokens();
+  return tokens[0];
 }
 
 function entraAccountOf(msal: MsalInstance) {
