@@ -106,6 +106,10 @@ export function HelpSupport({
           companyId: project.companyId,
           companyName: store.companies.find((company) => company.id === project.companyId)?.name ?? project.companyName ?? project.companyId,
           manager: project.manager,
+          due: project.due,
+          budgetAmount: project.budgetAmount,
+          description: project.description,
+          files: (project.files ?? []).map((file) => ({ id: file.id, name: file.name, folder: file.folder })),
         }));
         const lookupCtx = {
           projects,

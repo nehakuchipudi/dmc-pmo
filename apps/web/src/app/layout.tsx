@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
-import { Manrope, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 import { AzureRuntime } from "@/components/azure/AzureRuntime";
 import { AuthProvider } from "@/lib/auth";
 import { ToastHost } from "@/components/ui";
 import "./globals.css";
 
-const body = Manrope({
+const body = localFont({
+  src: "../fonts/manrope-latin.woff2",
+  weight: "400 700",
   variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
-const display = Poppins({
+const display = localFont({
+  src: [
+    { path: "../fonts/poppins-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/poppins-600.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/poppins-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {

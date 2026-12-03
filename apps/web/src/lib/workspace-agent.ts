@@ -67,6 +67,7 @@ export type AgentIntentType =
   | "add_user"
   | "reject_time"
   | "generate_invoice"
+  | "list_documents"
   | "run_automation";
 
 export interface AgentIntent {
@@ -109,6 +110,10 @@ export interface AgentProject {
   companyId: string;
   companyName: string;
   manager?: string;
+  due?: string;
+  budgetAmount?: number;
+  description?: string;
+  files?: { id: string; name: string; folder?: string }[];
 }
 
 export interface AgentCompany extends AgentNamed {
@@ -271,7 +276,7 @@ export interface WorkspaceRunner {
   requestSignoff: (projectId: string, milestoneName: string) => void;
   approveSignoff: (milestoneId: string) => void;
   updateContact: (id: string, patch: { name?: string; title?: string; email?: string }) => void;
-  updateProject: (id: string, patch: { name?: string; manager?: string }) => void;
+  updateProject: (id: string, patch: { name?: string; manager?: string; due?: string; budgetAmount?: number; description?: string }) => void | boolean;
   updateInvoice: (id: string, patch: { title?: string; description?: string }) => void;
   updateRetainer: (id: string, patch: { name?: string }) => void;
   updateIdea: (id: string, patch: { name?: string; summary?: string }) => void;
@@ -697,6 +702,21 @@ function extractPerson(raw: string, people: AgentPerson[]): AgentPerson | undefi
   return undefined;
 }
 
+function budgetFigure(raw: string): number | undefined {
+  if (!/\bbudget\b/i.test(raw)) return undefined;
+  const hit = raw.match(/\bbudget\b[^0-9$]{0,40}\$?\s*([0-9][0-9,]*(?:\.\d+)?)/i);
+  if (!hit) return extractAmount(raw);
+  const amount = Number(hit[1].replace(/,/g, ""));
+  return Number.isFinite(amount) ? amount : undefined;
+}
+
+function bareNumber(raw: string): number | undefined {
+  const hit = raw.trim().match(/^\$?\s*([0-9][0-9,]*(?:\.\d+)?)\s*$/);
+  if (!hit) return undefined;
+  const amount = Number(hit[1].replace(/,/g, ""));
+  return Number.isFinite(amount) ? amount : undefined;
+}
+
 function extractAmount(raw: string): number | undefined {
   const hit = raw.match(/\$\s*([0-9][0-9,]*(?:\.\d+)?)|\b([0-9][0-9,]*)\s+(?:dollars?|usd)\b/i);
   if (hit) return Number((hit[1] || hit[2]).replace(/,/g, ""));
@@ -707,6 +727,15 @@ function extractHours(raw: string): number | undefined {
   const hit = raw.match(/\b(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)\b/i);
   if (hit) return Number(hit[1]);
   return undefined;
+}
+
+function invoiceLine(raw: string, projectQuery?: string): string | undefined {
+  const quoted = raw.match(/["']([^"']{2,80})["']/)?.[1];
+  if (quoted) return clean(quoted);
+  const lines = [...raw.matchAll(/\bfor\s+([A-Za-z][^,.]{2,80})/gi)].map((row) => clean(row[1]));
+  const projectKey = projectQuery?.toLowerCase().slice(0, 12) ?? "";
+  const line = [...lines].reverse().find((item) => !projectKey || !item.toLowerCase().includes(projectKey));
+  return line;
 }
 
 function extractNote(raw: string): string | undefined {
@@ -767,6 +796,8 @@ export function looksLikeWorkspaceRequest(
   pending?: AgentPending,
   ctx?: Pick<AgentContext, "projects" | "companies" | "contacts" | "people" | "ideas" | "invoices" | "tickets">,
 ): boolean {
+  const text = raw.trim().toLowerCase();
+  if (/\b(documents?|files?|attachments?)\b/.test(text) && /\b(show|list|give|provide|send|get|find|open)\b/.test(text)) return true;
   return looksLikeWorkspaceAction(raw, pending) || looksLikeWorkspaceLookup(raw, ctx);
 }
 
@@ -890,8 +921,14 @@ export function parseWorkspaceIntents(raw: string, ctx: AgentContext): AgentInte
   if (/\b(note|comment)\b/.test(lower) && isCreate) {
     intents.push({ type: "add_note", projectQuery, body: extractNote(text) });
   }
-  if ((/\b(log|record)\b.+\b(time|hours?)\b/.test(lower) || /\b\d+(?:\.\d+)?\s*(?:h|hrs?|hours?)\b/.test(lower)) && !wantsStatus) {
-    intents.push({ type: "log_time", projectQuery, hours: extractHours(lower) });
+  if ((/\b(log|record)\b.+\b(time|hours?)\b/.test(lower) || /\b\d+(?:\.\d+)?\s*(?:h|hrs?|hours?)\b/.test(lower) || /\blog my hours\b/.test(lower)) && !wantsStatus) {
+    intents.push({
+      type: "log_time",
+      projectQuery,
+      hours: extractHours(lower),
+      due: parseRelativeDate(lower),
+      body: extractNote(text),
+    });
   }
   if (/\b(ticket|request)\b/.test(lower) && isCreate && !isDelete) {
     intents.push({
@@ -951,7 +988,17 @@ export function parseWorkspaceIntents(raw: string, ctx: AgentContext): AgentInte
   if (/\bprojects?\b/.test(lower) && isDelete && !/\b(team|member|task|ticket|milestone|contact|user)\b/.test(lower)) {
     intents.push({ type: "delete_project", projectQuery });
   }
-  if ((/\bprojects?\b/.test(lower) || isRename) && (isRename || /\b(update|rename)\b/.test(lower)) && !isCreate && !isDelete && !wantsStatus) {
+  const editsProjectFields = /\b(set|change|update|edit)\b/.test(lower) && /\b(due|deadline|budget|description|manager)\b/.test(lower);
+  if (editsProjectFields && !isCreate && !isDelete && !wantsStatus) {
+    intents.push({
+      type: "update_project",
+      projectQuery,
+      due: /\b(due|deadline)\b/.test(lower) ? parseRelativeDate(lower) : undefined,
+      amount: /\bbudget\b/.test(lower) ? extractAmount(lower) ?? budgetFigure(lower) : undefined,
+      body: /\bdescription\b/.test(lower) ? extractQuoted(text) ?? text.match(/description\s+(?:to\s+)?["']?([^"'\n]+)/i)?.[1]?.trim() : undefined,
+      assignee: /\bmanager\b/.test(lower) ? person?.name ?? extractRenameTo(text) : undefined,
+    });
+  } else if ((/\bprojects?\b/.test(lower) || isRename) && (isRename || /\b(update|rename|edit)\b/.test(lower)) && !isCreate && !isDelete && !wantsStatus) {
     intents.push({
       type: "update_project",
       projectQuery,
@@ -998,6 +1045,9 @@ export function parseWorkspaceIntents(raw: string, ctx: AgentContext): AgentInte
   if (/\bretainers?\b/.test(lower) && /\b(update|rename)\b/.test(lower) && !isCreate && !isDelete) {
     intents.push({ type: "update_retainer", recordQuery: extractCalled(text, "retainers?"), name: extractQuoted(text) });
   }
+  if (/\b(documents?|files?|attachments?)\b/.test(lower) && /\b(show|list|give|provide|send|get|find|open)\b/.test(lower) && !isCreate && !isDelete) {
+    intents.push({ type: "list_documents", projectQuery });
+  }
   if (/\binvoices?\b/.test(lower) && /\bgenerate\b/.test(lower) && !isEmail) {
     intents.push({ type: "generate_invoice", projectQuery, companyQuery });
   } else if (/\binvoices?\b/.test(lower) && (isCreate || /\bdraft\b/.test(lower)) && !isEmail) {
@@ -1007,6 +1057,7 @@ export function parseWorkspaceIntents(raw: string, ctx: AgentContext): AgentInte
       projectQuery,
       amount: extractAmount(lower),
       name: extractCalled(text, "invoices?"),
+      body: extractNote(text) ?? invoiceLine(text, projectQuery),
     });
   }
   if (/\binvoices?\b/.test(lower) && /\b(update|rename)\b/.test(lower)) {
@@ -1163,24 +1214,48 @@ function mergePending(pending: AgentPending | undefined, incoming: AgentIntent[]
     }
     follow.name = undefined;
   }
-  return pending.intents.map((intent) => ({
-    ...intent,
-    ...fill,
-    type: intent.type,
-    projectQuery: extractProjectQuery(raw, ctx.projects) ?? fill?.projectQuery ?? intent.projectQuery,
-    companyQuery: extractCompanyQuery(raw, ctx.companies ?? []) ?? fill?.companyQuery ?? intent.companyQuery,
-    status: intent.type === "set_status" ? parseStatus(raw) ?? fill?.status ?? intent.status : intent.status,
-    name: followUpNameFor(intent, follow, unnamedCreates.length) ?? fill?.name ?? extractRenameTo(raw) ?? extractQuoted(raw) ?? intent.name,
-    body: fill?.body ?? extractNote(raw) ?? intent.body,
-    hours: fill?.hours ?? extractHours(raw) ?? intent.hours,
-    assignee: person?.name ?? fill?.assignee ?? intent.assignee,
-    emailTo: mail.to ?? fill?.emailTo ?? intent.emailTo,
-    emailSubject: mail.subject ?? fill?.emailSubject ?? intent.emailSubject,
-    emailBody: mail.body ?? fill?.emailBody ?? intent.emailBody,
-    recordQuery: fill?.recordQuery ?? extractQuoted(raw) ?? intent.recordQuery,
-    companyId: intent.companyId ?? pending.lastCompanyId ?? fill?.companyId,
-    projectId: intent.projectId ?? pending.lastProjectId ?? fill?.projectId,
-  }));
+  return pending.intents.map((intent) => {
+    const projectQuery = extractProjectQuery(raw, ctx.projects) ?? fill?.projectQuery ?? intent.projectQuery;
+    const amount = extractAmount(raw) ?? (intent.type === "create_invoice" || intent.type === "update_project" ? bareNumber(raw) : undefined) ?? fill?.amount ?? intent.amount;
+    const hours = extractHours(raw) ?? (intent.type === "log_time" ? bareNumber(raw) : undefined) ?? fill?.hours ?? intent.hours;
+    const due = parseRelativeDate(raw) ?? fill?.due ?? intent.due;
+    const trimmed = raw.trim();
+    let body = fill?.body ?? extractNote(raw) ?? intent.body;
+    if (intent.type === "log_time") {
+      if (/^(no note|skip|none)$/i.test(trimmed)) body = "";
+      else if (intent.hours && intent.due && (intent.projectId || intent.projectQuery) && !extractHours(raw) && !parseRelativeDate(raw) && !bareNumber(raw) && trimmed.length > 1 && trimmed.length < 160) {
+        body = clean(trimmed);
+      }
+    }
+    if (intent.type === "create_invoice") {
+      const quoted = raw.match(/["']([^"']{2,80})["']/)?.[1];
+      const forLine = raw.match(/\bfor\s+([A-Za-z][^.]{2,80})$/i)?.[1];
+      const knownProject = projectQuery && ctx.projects.some((project) => project.name.toLowerCase() === projectQuery.toLowerCase() || scoreName(project.name, forLine ?? "") >= 12);
+      if (quoted) body = clean(quoted);
+      else if (forLine && !knownProject) body = clean(forLine);
+      else if (intent.amount && amount && !bareNumber(raw) && !extractProjectQuery(raw, ctx.projects) && trimmed.length > 2 && trimmed.length < 120) body = clean(trimmed);
+    }
+    return {
+      ...intent,
+      ...fill,
+      type: intent.type,
+      projectQuery,
+      companyQuery: extractCompanyQuery(raw, ctx.companies ?? []) ?? fill?.companyQuery ?? intent.companyQuery,
+      status: intent.type === "set_status" ? parseStatus(raw) ?? fill?.status ?? intent.status : intent.status,
+      name: intent.type === "create_invoice" || intent.type === "log_time" ? intent.name : followUpNameFor(intent, follow, unnamedCreates.length) ?? fill?.name ?? extractRenameTo(raw) ?? extractQuoted(raw) ?? intent.name,
+      body,
+      hours,
+      amount,
+      due,
+      assignee: person?.name ?? fill?.assignee ?? intent.assignee,
+      emailTo: mail.to ?? fill?.emailTo ?? intent.emailTo,
+      emailSubject: mail.subject ?? fill?.emailSubject ?? intent.emailSubject,
+      emailBody: mail.body ?? fill?.emailBody ?? intent.emailBody,
+      recordQuery: fill?.recordQuery ?? extractQuoted(raw) ?? intent.recordQuery,
+      companyId: intent.companyId ?? pending.lastCompanyId ?? fill?.companyId,
+      projectId: intent.projectId ?? pending.lastProjectId ?? fill?.projectId,
+    };
+  });
 }
 
 function capFor(type: AgentIntentType): Capability | undefined {
@@ -1426,6 +1501,110 @@ export function answerWorkspaceLookup(raw: string, rawCtx: AgentContext): AgentA
   };
 }
 
+function guideAnswer(text: string, intents: AgentIntent[], ctx: AgentContext, hrefs: { href: string; label: string }[] = [], starters?: string[]): AgentAnswer {
+  const projectId = intents.find((intent) => intent.projectId)?.projectId ?? ctx.pending?.lastProjectId ?? ctx.lastProjectId ?? undefined;
+  return {
+    handled: true,
+    text,
+    hrefs,
+    starters: starters ?? ctx.projects.slice(0, 4).map((project) => project.name),
+    pending: { intents, lastProjectId: projectId, lastCompanyId: ctx.pending?.lastCompanyId },
+  };
+}
+
+function rememberProject(intent: AgentIntent, project: AgentProject): AgentIntent {
+  return { ...intent, projectId: project.id, projectQuery: project.name };
+}
+
+function missingDetails(intents: AgentIntent[], ctx: AgentContext): AgentAnswer | null {
+  const invoice = intents.find((intent) => intent.type === "create_invoice");
+  if (invoice) {
+    const project = resolveProject(invoice.projectQuery ?? invoice.projectId, ctx);
+    if (!project) {
+      const names = ctx.projects.slice(0, 6).map((row) => row.name).join(", ");
+      return guideAnswer(`Which project should I invoice?${names ? ` ${names}.` : ""}`, intents, ctx);
+    }
+    const next = intents.map((intent) => (intent === invoice ? rememberProject(intent, project) : intent));
+    if (!invoice.amount) {
+      return guideAnswer(`What amount should I put on the ${project.name} invoice, and what should the line say?`, next, ctx, [{ href: projectHref(project.id), label: project.name }]);
+    }
+    if (!invoice.body?.trim() && !invoice.name?.trim()) {
+      return guideAnswer(`What should the invoice line say for ${project.name}?`, next, ctx, [{ href: projectHref(project.id), label: project.name }]);
+    }
+  }
+
+  const time = intents.find((intent) => intent.type === "log_time");
+  if (time) {
+    const project = resolveProject(time.projectQuery ?? time.projectId, ctx);
+    if (!project) {
+      const names = ctx.projects.slice(0, 6).map((row) => row.name).join(", ");
+      return guideAnswer(`Which project should I log the hours on?${names ? ` ${names}.` : ""}`, intents, ctx);
+    }
+    const next = intents.map((intent) => (intent === time ? rememberProject(intent, project) : intent));
+    if (!time.hours) {
+      return guideAnswer(`How many hours should I log on ${project.name}, and which date? Say today if it is for today.`, next, ctx, [{ href: "/app/timesheets", label: "Open Timesheets" }]);
+    }
+    if (!time.due) {
+      return guideAnswer(`Which date should I use for the ${time.hours}h on ${project.name}? Say today if it is for today.`, next, ctx);
+    }
+    if (time.body === undefined) {
+      return guideAnswer(`What note should I put on the ${time.hours}h for ${project.name}? Say no note to leave it blank.`, next, ctx);
+    }
+  }
+
+  const makingProject = intents.some((intent) => intent.type === "add_milestone" || intent.type === "add_task");
+  const projectCreate = intents.find((intent) => intent.type === "create_project");
+  if (projectCreate && !makingProject && !intents.some((intent) => intent.type === "create_company")) {
+    if (!projectCreate.name?.trim()) {
+      return guideAnswer("What should I call the project, and which company is it for?", intents, ctx, [], ctx.companies.slice(0, 4).map((company) => company.name));
+    }
+    const company = resolveNamed(projectCreate.companyQuery, ctx.companies) ?? ctx.companies.find((row) => row.id === projectCreate.companyId);
+    if (!company && !ctx.focusCompanyId) {
+      return guideAnswer(`Which company should own ${projectCreate.name}?`, intents, ctx, [], ctx.companies.slice(0, 4).map((row) => row.name));
+    }
+  }
+
+  const companyCreate = intents.find((intent) => intent.type === "create_company");
+  if (companyCreate && !companyCreate.name?.trim() && !intents.some((intent) => intent.type === "create_project" && !intent.name?.trim())) {
+    return guideAnswer("What should I call the company?", intents, ctx, [], []);
+  }
+
+  const contactCreate = intents.find((intent) => intent.type === "create_contact");
+  if (contactCreate) {
+    if (!contactCreate.name?.trim()) return guideAnswer("What is the contact's name, and which company do they belong to?", intents, ctx, [], ctx.companies.slice(0, 4).map((row) => row.name));
+    const company = resolveNamed(contactCreate.companyQuery, ctx.companies) ?? (ctx.focusCompanyId ? ctx.companies.find((row) => row.id === ctx.focusCompanyId) : undefined);
+    if (!company) return guideAnswer(`Which company should I add ${contactCreate.name} to?`, intents, ctx, [], ctx.companies.slice(0, 4).map((row) => row.name));
+  }
+
+  const edit = intents.find((intent) => intent.type === "update_project");
+  if (edit && !edit.name && !edit.due && edit.amount === undefined && !edit.body && !edit.assignee) {
+    const project = resolveProject(edit.projectQuery ?? edit.projectId, ctx);
+    const who = project ? project.name : "the project";
+    return guideAnswer(`What should I change on ${who}? I can update the name, manager, due date, budget, or description. For example: set the budget to 12000.`, intents, ctx);
+  }
+
+  const docs = intents.find((intent) => intent.type === "list_documents");
+  if (docs) {
+    const project = resolveProject(docs.projectQuery ?? docs.projectId, ctx);
+    if (!project) {
+      const names = ctx.projects.slice(0, 6).map((row) => row.name).join(", ");
+      return guideAnswer(`Which project's documents should I open?${names ? ` ${names}.` : ""}`, intents, ctx);
+    }
+    const files = project.files ?? [];
+    const text = files.length
+      ? `${project.name} has ${files.length} document${files.length === 1 ? "" : "s"}:\n${files.map((file) => `${file.folder ? `${file.folder} / ` : ""}${file.name}`).join("\n")}`
+      : `I don't see any documents on ${project.name}.`;
+    return {
+      handled: true,
+      text,
+      hrefs: [{ href: projectHref(project.id), label: `Open ${project.name}` }],
+      starters: [`Log my hours on ${project.name}`, `Create an invoice for ${project.name}`],
+    };
+  }
+
+  return null;
+}
+
 const INTENT_MODULE: Partial<Record<AgentIntentType, string>> = {
   create_portfolio: "/app/portfolios",
   update_portfolio: "/app/portfolios",
@@ -1469,6 +1648,9 @@ export function runWorkspaceAgent(raw: string, rawCtx: AgentContext, runner: Wor
       starters: workspaceStarters(ctx.role),
     };
   }
+
+  const guided = missingDetails(intents, ctx);
+  if (guided) return guided;
 
   const creatingProject = intents.some((intent) => intent.type === "create_project");
   const needsProject = intents.filter((intent) => PROJECT_REQUIRED.has(intent.type) && !(creatingProject && (intent.type === "add_milestone" || intent.type === "add_task" || intent.type === "add_note")));
@@ -1636,15 +1818,15 @@ export function runWorkspaceAgent(raw: string, rawCtx: AgentContext, runner: Wor
       done(true, "Note added", `I added a note on ${project.name}.`);
     }
 
-    if (intent.type === "log_time" && project) {
-      const hours = intent.hours ?? 1;
+    if (intent.type === "log_time" && project && intent.hours && intent.due && intent.body !== undefined) {
+      const hours = intent.hours;
       const id = runner.createTimeEntry({
         userName: ctx.actorName,
         projectId: project.id,
-        date: todayIso(),
+        date: intent.due,
         hours,
         billable: true,
-        note: "Logged from workspace AI",
+        note: intent.body.trim() || "Logged from Ask AI",
       });
       done(Boolean(id), id ? `Logged ${hours}h` : "Could not log time", id ? `I logged ${hours}h on ${project.name}.` : "I could not log that time.");
       pushHref("/app/timesheets", "Open Timesheets");
@@ -1852,18 +2034,15 @@ export function runWorkspaceAgent(raw: string, rawCtx: AgentContext, runner: Wor
       done(true, `Deleted ${retainer.name}`, `I deleted retainer ${retainer.name}.`);
     }
 
-    if (intent.type === "create_invoice") {
-      const host = company ?? (project ? { id: project.companyId, name: project.companyName, status: "Active" } : undefined);
-      if (!host) {
-        done(false, "Which company?", "Which company should I invoice?");
-        continue;
-      }
+    if (intent.type === "create_invoice" && project && intent.amount && (intent.body?.trim() || intent.name?.trim())) {
+      const host = company ?? { id: project.companyId, name: project.companyName, status: "Active" };
+      const description = intent.body?.trim() || intent.name?.trim() || `${project.name} invoice`;
       const id = runner.createInvoiceDraft(host.id, {
-        projectId: project?.id,
+        projectId: project.id,
         amount: intent.amount,
-        description: intent.name ?? intent.body,
+        description,
       });
-      done(Boolean(id), id ? "Invoice drafted" : "Could not draft the invoice", id ? `I drafted an invoice for ${host.name}.` : "I could not draft that invoice.");
+      done(Boolean(id), id ? "Invoice drafted" : "Could not draft the invoice", id ? `I drafted a $${intent.amount} invoice for ${project.name}. The line is ${description}.` : "I could not draft that invoice.");
       if (id) pushHref(`/app/billing/view/?id=${id}`, "Open invoice");
     }
 
@@ -2016,13 +2195,30 @@ export function runWorkspaceAgent(raw: string, rawCtx: AgentContext, runner: Wor
         done(false, "Which project?", "Which project should I update?");
         continue;
       }
-      runner.updateProject(target.id, { name: intent.name, manager: intent.assignee });
+      const saved = runner.updateProject(target.id, {
+        name: intent.name,
+        manager: intent.assignee,
+        due: intent.due,
+        budgetAmount: intent.amount,
+        description: intent.body,
+      });
+      if (saved === false) {
+        done(false, `Could not update ${target.name}`, `I could not update ${target.name}. Check the dates and budget against the plan.`);
+        continue;
+      }
       if (intent.name) {
         lastProject = { ...target, name: intent.name };
         const idx = workingProjects.findIndex((row) => row.id === target.id);
         if (idx >= 0) workingProjects[idx] = lastProject;
       }
-      done(true, `Updated ${target.name}`, intent.name ? `I renamed ${target.name} to ${intent.name}.` : `I updated ${target.name}.`);
+      const changed = [
+        intent.name ? `name to ${intent.name}` : "",
+        intent.assignee ? `manager to ${intent.assignee}` : "",
+        intent.due ? `due date to ${intent.due}` : "",
+        intent.amount !== undefined ? `budget to ${intent.amount}` : "",
+        intent.body ? "description" : "",
+      ].filter(Boolean);
+      done(true, `Updated ${target.name}`, changed.length ? `I updated ${target.name}: ${changed.join(", ")}.` : `I updated ${target.name}.`);
     }
 
     if (intent.type === "update_invoice") {
@@ -2232,9 +2428,9 @@ export function workspaceStarters(role?: Role | null): string[] {
   if (role === "finance") return ["How do I draft an invoice?", "How do I approve an expense?", "Where is the billing outbox?"];
   if (role === "client") return ["How do I raise a ticket?", "Where are my invoices?"];
   return [
-    "How do Ideas become Projects?",
-    "How do I create a company?",
-    "Create a company called Northwind and add a contact Dana",
+    "Create an invoice",
+    "Log my hours",
+    "Show me the project documents",
     "What can you do?",
   ];
 }
