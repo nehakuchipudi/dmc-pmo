@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { homeActivityItems } from "./activity";
 import { buildHomeSnapshot, type HomeSnapshotInput } from "./home-snapshot";
-import type { Invoice, Milestone, Project, TeamMember, TimeEntry } from "./types";
+import type { ActivityItem, Invoice, Milestone, Project, TeamMember, TimeEntry } from "./types";
 
 const today = "2026-12-02";
 
@@ -106,15 +107,15 @@ const snapshot = buildHomeSnapshot(
 );
 
 assert.equal(snapshot.outstanding, 129400);
-assert.equal(snapshot.overdueCount, 0);
-assert.equal(snapshot.overdueAmount, 0);
-assert.equal(snapshot.activeProjects, 1);
+assert.equal(snapshot.overdueCount, 1);
+assert.equal(snapshot.overdueAmount, 129000);
+assert.equal(snapshot.activeProjects, 2);
 assert.equal(snapshot.onHold, 0);
-assert.equal(snapshot.active, 1);
+assert.equal(snapshot.active, 2);
 assert.equal(snapshot.planning, 0);
 assert.equal(snapshot.spendBasis, "cost");
-assert.equal(snapshot.progress, 10);
-assert.equal(snapshot.budgeted, 10000);
+assert.equal(snapshot.progress, 45);
+assert.equal(snapshot.budgeted, 15000);
 assert.equal(snapshot.invoiced, 400);
 assert.equal(snapshot.actual, 20 * 50 + 80);
 assert.equal(snapshot.utilBasis, "logged");
@@ -174,10 +175,10 @@ const thisMonth = buildHomeSnapshot(
     ],
   }),
 );
-assert.equal(thisMonth.activeProjects, 1);
-assert.equal(thisMonth.overdueCount, 0);
+assert.equal(thisMonth.activeProjects, 2);
+assert.equal(thisMonth.overdueCount, 1);
 assert.equal(thisMonth.invoiced, 0);
-assert.equal(thisMonth.tickets, 1);
+assert.equal(thisMonth.tickets, 2);
 assert.equal(thisMonth.upcoming[0]?.id, "open-ms");
 
 const onlyPast = buildHomeSnapshot(
@@ -241,5 +242,34 @@ assert.equal(imported.tickets, 1);
 assert.equal(imported.ideas, 1);
 assert.equal(imported.upcoming.some((row) => row.id === "ms-sa-strategy"), false);
 assert.equal(imported.loggedHours, 0);
+
+const currentBook = buildHomeSnapshot(
+  base({
+    period: "quarter",
+    projects: [
+      project({ id: "old-active", status: "Active", due: "2024-06-01", start: "2024-01-01", budgetAmount: 100, progress: 20 }),
+      project({ id: "closed", status: "Completed", due: "2026-12-01", budgetAmount: 900 }),
+    ],
+    tickets: [
+      { id: "old-open", number: 3, subject: "Still open", companyId: "c", companyName: "Co", priority: "Low", assignee: "A", slaDue: "", status: "Open", submitted: "2024-02-01" },
+    ],
+    invoices: [invoice({ id: "old-over", status: "Overdue", amount: 50, due: "2024-03-01" })],
+  }),
+);
+assert.equal(currentBook.activeProjects, 1);
+assert.equal(currentBook.active, 1);
+assert.equal(currentBook.budgeted, 100);
+assert.equal(currentBook.tickets, 1);
+assert.equal(currentBook.overdueCount, 1);
+assert.equal(currentBook.overdueAmount, 50);
+assert.equal(currentBook.invoiced, 0);
+
+const feed = homeActivityItems([
+  { id: "derived-time-1", type: "time", actor: "A", action: "logged 3.05h", text: "A logged 3.05h", at: "2026-11-30T12:00:00", when: "Nov 30, 2026", projectId: "accelo-job-1" },
+  { id: "accelo-act-9", type: "comment", actor: "Kishore Budde", action: "Time entry made by Kishore Budde on Nov 30, 2026", text: "Time entry made by Kishore Budde on Nov 30, 2026", entityLabel: "Time Entry - DMC Internal Project", at: "2026-11-30T15:24:00", when: "Nov 30, 2026", projectId: "accelo-job-1" },
+  { id: "a-dmc-1", type: "comment", actor: "Akeal", action: "commented", text: "Internal note", at: "2026-11-20T12:00:00", when: "Nov 20, 2026", projectId: "p-dmc-internal" },
+  { id: "accelo-act-2", type: "comment", actor: "Avery", action: "Met with James", text: "Met with James", entityLabel: "Kickoff notes", at: "2026-11-20T12:00:00", when: "Nov 20, 2026", projectId: "accelo-job-1" },
+] as ActivityItem[]);
+assert.deepEqual(feed.map((item) => item.id), ["accelo-act-2"]);
 
 console.log("home snapshot ok");

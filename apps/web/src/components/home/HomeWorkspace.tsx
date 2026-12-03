@@ -5,10 +5,9 @@ import { useMemo, useState } from "react";
 import { ActivityList } from "@/components/records/ActivityStream";
 import { ProgressLine } from "@/components/ppm/PpmWidgets";
 import { PageHeader, TextSelect } from "@/components/ui";
-import { activityTime, composeActivityFeed } from "@/lib/activity";
+import { activityTime, homeActivityItems } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { buildHomeSnapshot, homePeriodIncludes, type HomePeriod } from "@/lib/home-snapshot";
-import { isSampleRecord } from "@/lib/workspace-sample";
 import { homeSectionOn } from "@/lib/modules";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
@@ -40,12 +39,12 @@ function projectHint(active: number, planning: number, onHold: number) {
     planning ? `${planning} planning` : "",
     onHold ? `${onHold} on hold` : "",
   ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "None in this period";
+  return parts.length ? parts.join(" · ") : "None open";
 }
 
 function statusNote(active: number, planning: number, onHold: number) {
   const total = active + planning + onHold;
-  if (!total) return "No open projects in this period.";
+  if (!total) return "No open projects.";
   const parts = [
     active ? `${active} active` : "",
     planning ? `${planning} in planning` : "",
@@ -73,7 +72,6 @@ function WorkspaceHome() {
   const opportunities = useAppStore((s) => s.opportunities);
   const milestones = useAppStore((s) => s.milestones);
   const activities = useAppStore((s) => s.activities);
-  const tasks = useAppStore((s) => s.tasks);
   const timeEntries = useAppStore((s) => s.timeEntries);
   const tickets = useAppStore((s) => s.tickets);
   const ideas = useAppStore((s) => s.ideas);
@@ -82,15 +80,7 @@ function WorkspaceHome() {
 
   const today = todayIso();
   const snapshot = useMemo(() => {
-    const activityFeed = composeActivityFeed({
-      activities: activities.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
-      projects: projects.filter((row) => !isSampleRecord(row.id)),
-      tasks: tasks.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
-      timeEntries: timeEntries.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
-      milestones: milestones.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
-      invoices: invoices.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId)),
-    });
-    const activity = activityFeed
+    const activity = homeActivityItems(activities)
       .filter((item) => homePeriodIncludes(activityTime(item), period, today))
       .slice(0, 5);
     return {
@@ -124,7 +114,6 @@ function WorkspaceHome() {
     opportunities,
     milestones,
     activities,
-    tasks,
     timeEntries,
     risks,
     issues,
@@ -163,11 +152,7 @@ function WorkspaceHome() {
           href: "/app/billing",
           label: "Overdue invoices",
           value: snapshot.overdueCount,
-          hint: snapshot.overdueCount
-            ? money(snapshot.overdueAmount)
-            : period === "all"
-              ? "None past due"
-              : `None due ${periodPhrase(period)}`,
+          hint: snapshot.overdueCount ? money(snapshot.overdueAmount) : "None past due",
         }
       : null,
   ].filter((row): row is { href: string; label: string; value: number; hint: string } => Boolean(row));
@@ -182,7 +167,7 @@ function WorkspaceHome() {
     <div className="fade-in">
       <PageHeader
         title={`Welcome back, ${firstName(user?.name)}`}
-        subtitle={`Projects, tickets, and billing for ${periodPhrase(period)}.`}
+        subtitle={`Open projects, tickets, and overdue invoices. Activity, milestones, and new invoices follow ${periodPhrase(period)}.`}
         actions={
           <TextSelect className="home-period" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} aria-label="Home period">
             <option value="quarter">This quarter</option>
@@ -291,8 +276,8 @@ function WorkspaceHome() {
               </div>
               <p className="home-panel-note">
                 {snapshot.spendBasis === "earned"
-                  ? `Budget and earned are the Accelo totals on these projects. Invoices follow ${periodPhrase(period)}.`
-                  : `Invoices and cost follow ${periodPhrase(period)}.`}
+                  ? `Budget and earned are the totals on open projects. Invoices follow ${periodPhrase(period)}.`
+                  : `Budget is the open-project total. Invoices and cost follow ${periodPhrase(period)}.`}
               </p>
               <ul className="home-lines">
                 <li>

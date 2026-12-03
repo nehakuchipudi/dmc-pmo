@@ -14,6 +14,7 @@ import type {
 } from "./types";
 import { contactProjects } from "./contacts";
 import { todayIso } from "./timesheet";
+import { isSampleRecord } from "./workspace-sample";
 
 export const ACTIVITY_TYPES: { id: ActivityType; label: string }[] = [
   { id: "comment", label: "Comments" },
@@ -98,6 +99,28 @@ export function normalizeActivity(item: ActivityItem): ActivityItem {
     when: item.when || (at ? at.slice(0, 10) : ""),
     href: item.href ?? defaultHref(item),
   };
+}
+
+export function isAutomaticTimeActivity(item: ActivityItem) {
+  const body = `${item.action ?? ""} ${item.text ?? ""}`.trim().toLowerCase();
+  const label = (item.entityLabel ?? "").trim().toLowerCase();
+  if (body.includes("time entry made by")) return true;
+  if (body.startsWith("time entry")) return true;
+  if (label.startsWith("time entry")) return true;
+  return false;
+}
+
+export function homeActivityItems(activities: ActivityItem[]) {
+  return activities
+    .filter((item) => {
+      if (!item.id || item.id.startsWith("derived-")) return false;
+      if (isSampleRecord(item.id) || isSampleRecord(item.projectId)) return false;
+      if (isAutomaticTimeActivity(item)) return false;
+      return true;
+    })
+    .map(normalizeActivity)
+    .filter(happenedAlready)
+    .sort((a, b) => activityTime(b) - activityTime(a));
 }
 
 export function activityTime(item: ActivityItem) {

@@ -50,12 +50,12 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     viewCap: "view_home",
     keywords: ["home", "dashboard", "cockpit", "kpis", "right work", "this quarter", "recent activity", "overdue invoices"],
     summary:
-      "Home shows active projects, open tickets, ideas, overdue invoices, recent activity, project status, milestones, and money for the period you pick.",
+      "Home shows open projects, open tickets, ideas, overdue invoices, recent activity, project status, milestones, and money from the current records.",
     howTo: [
       "Open Home in the left nav.",
       "Click a number to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity, project status, and milestones. Status counts active, planning, and on hold.",
-      "Switch This quarter, This month, or All time. Projects, tickets, overdue invoices, activity, milestones, and money follow that period.",
+      "Read Recent activity, project status, and milestones. Status counts active, planning, and on hold on open projects. Recent activity uses saved notes and emails, not generated time-entry lines.",
+      "Open projects, open tickets, and overdue invoices stay on the current records. This month, this quarter, and all time change recent activity, milestones, and invoiced amounts.",
     ],
     canDo: ["Open Projects, Tickets, Ideas, or Billing from Home", "Read recent activity"],
   },

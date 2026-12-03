@@ -27,12 +27,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     viewCap: "view_home",
     keywords: ["home", "dashboard", "overview", "right work", "kpis", "this quarter", "recent activity", "overdue invoices"],
     summary:
-      "Home is a short landing page: active projects, open tickets, ideas, overdue invoices, recent activity, project status, milestones, and money.",
+      "Home is a short landing page: open projects, open tickets, ideas, overdue invoices, recent activity, project status, milestones, and money.",
     steps: [
       "Open Home in the left nav.",
       "Use the four numbers to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity. Project status counts active, planning, and on hold from the project records.",
-      "Switch This quarter, This month, or All time. Projects, tickets, overdue invoices, activity, milestones, and money follow that period.",
+      "Read Recent activity. It lists saved notes and emails, and it leaves out generated time-entry lines. Project status counts active, planning, and on hold from the open project records.",
+      "Open projects, open tickets, and overdue invoices match the current records. This month, this quarter, and all time change recent activity, milestones, and invoiced amounts.",
     ],
     tips: ["Each number opens the page where you can change it."],
   },
