@@ -50,14 +50,16 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     title: "Home",
     href: "/app/home",
     viewCap: "view_home",
-    keywords: ["home", "dashboard", "cockpit", "kpis", "right work"],
-    summary: "Home shows active projects, open tickets, ideas, overdue invoices, recent activity, milestones, and money.",
+    keywords: ["home", "dashboard", "cockpit", "kpis", "right work", "this quarter", "recent activity", "overdue invoices"],
+    summary:
+      "Home shows active projects, open tickets, ideas, overdue invoices, recent activity, project progress, milestones, and money.",
     howTo: [
       "Open Home in the left nav.",
       "Click a number to open Projects, Tickets, Ideas, or Billing.",
+      "Read Recent activity, project progress, and milestones.",
       "Switch This quarter, This month, or All time to change the money figures.",
     ],
-    canDo: ["Ask what needs a decision", "Open a company or project from Home"],
+    canDo: ["Open Projects, Tickets, Ideas, or Billing from Home", "Read recent activity"],
   },
   {
     id: "companies",
@@ -97,7 +99,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     summary:
       "Projects is delivery. Each workspace has Overview, Team, Schedule, Insights, Activity, Attachments, Expenses, and Billing.",
     howTo: [
-      "Open Projects to see id, type, manager, earned value, budget, due, and last contact. Use the row menu to add activity, log time, add a task, edit the project or plan, assign work, approve, or create an invoice.",
+      "Open Projects to see id, company, type, manager, status, earned, budget, due, last contact, and progress. Use the row menu to add activity, log time, add a task, edit the project or plan, assign work, approve, or create an invoice.",
       "Change lifecycle status from the header if your role is allowed.",
       "On Activity, type @ to mention a teammate such as @A.Chen.",
       "Schedule has a drag handle between the plan table and the Gantt.",
@@ -163,11 +165,12 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     title: "Billing",
     href: "/app/billing",
     viewCap: "view_billing",
-    keywords: ["invoice", "billing", "payment", "draft invoice", "generate invoice", "quickbooks"],
+    keywords: ["invoice", "billing", "payment", "draft invoice", "generate invoice", "quickbooks", "search invoice", "from"],
     summary: "Billing is invoices: Draft, Sent, Paid, Overdue. PM and Admin can generate a project invoice. Finance records payment. Connected QuickBooks companies receive those invoices.",
     howTo: [
-      "Open Billing. Use New Expense, New Purchase, or New Material on those tabs.",
-      "Create invoice, then select created expenses, purchases, and materials, or add them there.",
+      "Open Billing. Search by invoice number, subject, company, project or retainer, owner, or manager. Status chips still apply.",
+      "Use New Expense, New Purchase, or New Material on those tabs.",
+      "Create invoice, then select created expenses, purchases, and materials, or add them there. Save & Send PDF keeps From as the signed-in person.",
       "Send puts it on the client portal. Pay records collection.",
       "Connect QuickBooks in Settings, Invoice & Pricing. Import companies and invoices there, or Send to QuickBooks on an invoice.",
     ],
@@ -262,7 +265,8 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Settings, then Users & roles. You can also open it from your profile.",
       "Add user with Send an invitation email checked.",
-      "The invite includes signup and sign-in links. Mail leaves the outbox when you are signed in with Microsoft and Mail.Send is granted.",
+      "Open Settings, then Permissions. Type a name to search everyone in Users & roles and set permissions for that person only.",
+      "The invite includes signup and sign-in links. Mail leaves the outbox when you are signed in with Microsoft and Mail.Send is granted. A Gmail teammate can accept without a Microsoft account.",
     ],
     canDo: ["Create a user", "Explain what each role can do"],
   },
@@ -389,12 +393,31 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     canDo: ["Explain how to send feedback"],
   },
   {
+    id: "workspace",
+    title: "Your workspace",
+    href: "/start",
+    keywords: ["workspace", "instance", "organization", "trial", "seats", "empty", "dillon morgan", "card"],
+    summary:
+      "Each organization gets its own empty workspace. Dillon Morgan Consulting Inc. records stay in that workspace. A trial asks for a card at signup and starts the paid plan on that card when the 14 days end.",
+    howTo: [
+      "Open Start a workspace and enter the organization, work email, and seats.",
+      "Choose the 14-day trial or the $149 monthly plan. Five seats are included. Each extra seat is $25 per month.",
+      "Enter a card. Nothing is charged on the trial day. Cancel before the trial ends and the paid plan does not start.",
+    ],
+    canDo: ["Explain a new workspace", "Explain the trial and the monthly plan"],
+  },
+  {
     id: "signin",
     title: "Sign in",
     href: "/login",
-    keywords: ["login", "sign in", "sign up", "entra", "microsoft"],
-    summary: "Create an account and sign in with Microsoft Entra using a work email.",
-    howTo: ["Open Create an account and continue with Microsoft.", "Sign in later with the same Microsoft account."],
+    keywords: ["login", "sign in", "sign up", "entra", "microsoft", "gmail", "workspace", "trial"],
+    summary:
+      "Work accounts sign in with Microsoft. Gmail and Googlemail addresses can start a workspace, sign in, and accept an invitation without a Microsoft account.",
+    howTo: [
+      "Open Sign in and enter the email. Work accounts continue with Microsoft. Gmail continues with Sign in.",
+      "Start a workspace with the organization name, seats, a card, and a 14-day trial or the $149 monthly plan.",
+      "The person who confirms is the admin of that empty workspace. Dillon Morgan Consulting Inc. records stay in that firm's workspace.",
+    ],
     canDo: ["Explain sign in and invites"],
   },
 ];
