@@ -47,10 +47,7 @@ export function ProductFrame({
     <div className={clsx("mkt-product", compact && "mkt-product-compact")}>
       <aside className="mkt-product-side" aria-hidden="true">
         <div className="mkt-product-brand">
-          <div>
-            <div className="mkt-product-brand-title">Uhuru</div>
-            <div className="mkt-product-brand-sub">Portfolio</div>
-          </div>
+          <img src="/brand/uhuru-logo.png" alt="Uhuru" className="uhuru-logo" />
         </div>
         <nav>
           {SIDE_ITEMS.map((item) => (

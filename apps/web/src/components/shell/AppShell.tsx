@@ -67,6 +67,7 @@ import { useAppStore } from "@/lib/store";
 import { formatDisplayDate } from "@/lib/seed";
 import { CommandSearch } from "@/components/shell/CommandSearch";
 import { invoiceViewHref, projectTabHref } from "@/lib/project-tabs";
+import { UhuruLogo } from "@/components/brand/UhuruLogo";
 import { HelpSupport, HelpTrigger } from "@/components/help/HelpSupport";
 import { FeedbackDialog } from "@/components/shell/FeedbackDialog";
 import { timerClock } from "@/lib/timesheet-work";
@@ -586,7 +587,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sidebar">
         <div className="brand">
           <Link href="/app/home" className="brand-word" title="Uhuru" onClick={() => setFocusCompanyId(null)}>
-            {collapsed ? "U" : "Uhuru"}
+            <UhuruLogo mark={collapsed} />
           </Link>
           <button
             type="button"
