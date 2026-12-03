@@ -58,7 +58,8 @@ import {
   userInviteBody,
   userInviteSubject,
 } from "./user-invite";
-import { deliverMail } from "./deliver-mail";
+import { deliverMail, type MailDelivery } from "./deliver-mail";
+import { feedbackMail, type FeedbackSender } from "./feedback";
 import {
   seedAllocations,
   seedBenefits,
@@ -614,6 +615,7 @@ type AppState = {
     status?: EmailOutboxItem["status"],
     extras?: { cc?: string; attachments?: import("./deliver-mail").MailAttachment[]; fromName?: string; fromEmail?: string },
   ) => string;
+  sendFeedback: (message: string, sender: FeedbackSender) => Promise<MailDelivery>;
   addEmailDomain: (input: { domain: string; fromName: string; fromEmail: string }) => string | undefined;
   removeEmailDomain: (id: string) => void;
   setPrimaryEmailDomain: (id: string) => void;
@@ -4199,6 +4201,21 @@ export const useAppStore = create<AppState>((set, get) => ({
       );
     });
     return id;
+  },
+
+  sendFeedback: async (message, sender) => {
+    const mail = feedbackMail(message, sender);
+    if (!mail) {
+      const error = "Write your feedback before sending.";
+      get().pushToast(error, "danger");
+      return { delivered: false, error };
+    }
+    const result = await deliverMail(mail);
+    get().pushToast(
+      result.delivered ? "Feedback sent. Thank you." : result.error ?? "Feedback could not be sent.",
+      result.delivered ? "success" : "danger",
+    );
+    return result;
   },
 
   createObjective: (input) => {

@@ -40,7 +40,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: "Workspace shell",
     group: "Overview",
     audience: "internal",
-    keywords: ["nav", "sidebar", "create", "plus", "search", "command", "timer", "notifications", "company selector"],
+    keywords: ["nav", "sidebar", "create", "plus", "search", "command", "timer", "notifications", "company selector", "feedback"],
     summary:
       "The shell is the frame around every internal page: left nav, search, company focus, Create (+), timer, notifications, and your profile.",
     steps: [
@@ -50,11 +50,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Create (+) adds time, tasks, expenses, companies, contacts, projects, tickets, milestones, ideas, portfolios, objectives, and risks, based on your role.",
       "The timer starts a clock. Stop and log writes a timesheet line.",
       "Click the bell to open every notification. Mark all read clears the unread badge.",
+      "Feedback, at the bottom of the nav, opens a note. Send emails that note from your Outlook mailbox.",
     ],
     tips: [
       "Collapsed nav still shows icons. Hover an icon for the module name.",
       "Admins turn packs on or off in Settings, Capabilities, so a customer can run only what they bought.",
     ],
+  },
+  {
+    id: "feedback",
+    title: "Feedback",
+    group: "Overview",
+    audience: "internal",
+    keywords: ["feedback", "suggestion", "bug report", "send feedback", "note"],
+    summary:
+      "Feedback opens a text box. Send emails the note from your Outlook mailbox, including your name, email, role, workspace, and the page you were on.",
+    steps: [
+      "Open Feedback at the bottom of the left nav.",
+      "Type what should change or what broke.",
+      "Choose Send feedback. The note stays on screen if it cannot be emailed.",
+    ],
+    tips: ["Sign in with Microsoft so Uhuru can send the note from your Outlook mailbox."],
   },
   {
     id: "strategy",

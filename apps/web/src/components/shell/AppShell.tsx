@@ -68,6 +68,7 @@ import { formatDisplayDate } from "@/lib/seed";
 import { CommandSearch } from "@/components/shell/CommandSearch";
 import { invoiceViewHref, projectTabHref } from "@/lib/project-tabs";
 import { HelpSupport, HelpTrigger } from "@/components/help/HelpSupport";
+import { FeedbackDialog } from "@/components/shell/FeedbackDialog";
 import { timerClock } from "@/lib/timesheet-work";
 
 const NAV_ICONS: Record<string, typeof Building2> = {
@@ -184,6 +185,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [helpTab, setHelpTab] = useState<"guide" | "chat">("guide");
 
   function openHelp(tab: "guide" | "chat" = "guide") {
@@ -603,9 +605,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="nav-link w-full"
             title="Feedback"
             aria-label="Feedback"
-            onClick={() => {
-              useAppStore.getState().pushToast("Feedback noted. Thank you.", "info");
-            }}
+            onClick={() => setFeedbackOpen(true)}
           >
             <MessageSquare size={18} />
             {!collapsed ? <span>Feedback</span> : null}
@@ -1042,6 +1042,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Drawer>
 
       <HelpSupport open={helpOpen} onClose={() => setHelpOpen(false)} audience="internal" startTab={helpTab} />
+      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} page={pathname} />
     </div>
   );
 }
