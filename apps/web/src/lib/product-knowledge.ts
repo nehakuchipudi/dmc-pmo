@@ -66,7 +66,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     viewCap: "view_companies",
     keywords: ["company", "client", "account", "rowlett", "contacts tab"],
     summary:
-      "Companies are client and partner accounts. Each record has Overview, Stream, Contacts, Work, Tasks, Attachments, Assets, and Billing.",
+      "Companies are client and partner accounts. The roster shows totals, active companies, open projects, and open tickets, plus a kind breakdown. Each record has Overview, Stream, Contacts, Work, Tasks, Attachments, Assets, and Billing.",
     howTo: [
       "Open Companies, then a company name.",
       "Contacts lists people. Work lists projects. Billing lists invoices.",

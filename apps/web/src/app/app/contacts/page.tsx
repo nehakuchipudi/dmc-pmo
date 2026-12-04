@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { ContactActions } from "@/components/contacts/ContactActions";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
-import { Avatar, FilterChips, PageHeader, SideRail, StatusPill, statusTone } from "@/components/ui";
+import { Avatar, FilterChips, PageHeader, SideRail, StatusPill, Tabs, statusTone } from "@/components/ui";
 import { IfCan } from "@/components/auth/IfCan";
 import { contactMatches, formatPhoneDisplay, isPrimaryContact } from "@/lib/contacts";
 import { exportCsv } from "@/lib/pdf";
@@ -14,6 +15,7 @@ import { useAppStore } from "@/lib/store";
 const FILTERS = ["All Contacts", "Primary", "Portal Enabled", "Not Invited"];
 
 export default function ContactsPage() {
+  const router = useRouter();
   const contacts = useAppStore((s) => s.contacts);
   const companies = useAppStore((s) => s.companies);
   const projects = useAppStore((s) => s.projects);
@@ -70,21 +72,13 @@ export default function ContactsPage() {
           </>
         }
       />
-      <div className="mb-3 flex gap-4 text-sm">
-        {["Companies", "Contacts"].map((tab) => (
-          <Link
-            key={tab}
-            href={tab === "Contacts" ? "/app/contacts" : "/app/companies"}
-            className={
-              tab === "Contacts"
-                ? "border-b-2 border-[var(--color-navy)] pb-1 font-semibold text-[var(--color-navy)]"
-                : "text-[var(--color-muted)]"
-            }
-          >
-            {tab}
-          </Link>
-        ))}
-      </div>
+      <Tabs
+        tabs={["Companies", "Contacts"]}
+        active="Contacts"
+        onChange={(value) => {
+          if (value === "Companies") router.push("/app/companies");
+        }}
+      />
       <div className="contacts-toolbar">
         <input
           className="field-input contacts-search"
