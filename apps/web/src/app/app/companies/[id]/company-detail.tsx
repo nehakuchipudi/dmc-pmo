@@ -114,7 +114,7 @@ function SectionHead({
   );
 }
 
-export function CompanyDetail({ id }: { id: string }) {
+export function CompanyDetail({ id, initialTab }: { id: string; initialTab?: string }) {
   const router = useRouter();
   const companies = useAppStore((s) => s.companies);
   const companyAssets = useAppStore((s) => s.companyAssets);
@@ -135,7 +135,10 @@ export function CompanyDetail({ id }: { id: string }) {
   const createCompanyAsset = useAppStore((s) => s.createCompanyAsset);
   const deleteCompanyAsset = useAppStore((s) => s.deleteCompanyAsset);
   const pushToast = useAppStore((s) => s.pushToast);
-  const [tab, setTab] = useState("Overview");
+  const [tab, setTab] = useState(() => (initialTab && TABS.includes(initialTab) ? initialTab : "Overview"));
+  useEffect(() => {
+    if (initialTab && TABS.includes(initialTab)) setTab(initialTab);
+  }, [initialTab]);
   const [createKind, setCreateKind] = useState<CreateKind>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [comment, setComment] = useState("");

@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Boxes,
   Briefcase,
+  Building2,
   Calendar,
   CalendarDays,
   CalendarRange,
@@ -241,6 +242,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   "My Requests": Inbox,
   "My Profile": User,
   Timesheet: Clock,
+  Companies: Building2,
   Reports: FileText,
   Analytics: LineChart,
 };

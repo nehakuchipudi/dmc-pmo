@@ -248,7 +248,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "Companies are client accounts. The company workspace has stream, contacts, work, tasks, files, assets, and billing.",
     steps: [
-      "Open Companies and filter active, prospects, managed by me, or recently created.",
+      "Open Companies and filter active, prospects, managed by me, or recently created. Search, kind, status, and account manager narrow that list.",
       "Click a company to open the workspace.",
       "New Company uses the full create form: profile, addresses, managers, tags, and notes.",
       "Opening the company focuses new records on it until you go back to Home.",
