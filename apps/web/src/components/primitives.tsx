@@ -240,6 +240,8 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   "My Work": Briefcase,
   "My Requests": Inbox,
   "My Profile": User,
+  Reports: FileText,
+  Analytics: LineChart,
 };
 
 export function Tabs({

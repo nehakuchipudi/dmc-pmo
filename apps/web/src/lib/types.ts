@@ -815,6 +815,31 @@ export interface GovernanceGate {
   criteria: string;
 }
 
+export type ReportCategory = "Portfolio" | "Project" | "Financial" | "Resource" | "Custom";
+export type ReportSchedule = "None" | "Daily" | "Weekly" | "Monthly";
+export type ReportSource = "projects" | "milestones" | "time" | "invoices" | "risks" | "tickets" | "resources";
+export type ReportRunAction = "generated" | "downloaded" | "created" | "scheduled";
+
+export interface SavedReport {
+  id: string;
+  name: string;
+  category: ReportCategory;
+  schedule: ReportSchedule;
+  source: ReportSource;
+  createdAt: string;
+  kind: "custom" | "schedule";
+}
+
+export interface ReportRun {
+  id: string;
+  reportId: string;
+  reportName: string;
+  action: ReportRunAction;
+  at: string;
+  actor: string;
+  rows: number;
+}
+
 export interface ResourceAllocation {
   id: string;
   memberId: string;
