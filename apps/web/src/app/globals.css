@@ -2208,9 +2208,14 @@ button, input, select, textarea { font: inherit; }
 
 .page-hero {
   position: relative;
-  margin-bottom: 6px;
+  margin-bottom: 18px;
+  isolation: isolate;
 }
-.page-hero .page-header { position: relative; z-index: 1; }
+.page-hero .page-header {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 0;
+}
 .page-kicker {
   margin: 0 0 4px;
   font-size: 0.68rem;
@@ -2222,11 +2227,24 @@ button, input, select, textarea { font: inherit; }
 .page-hero .page-title { font-size: 1.7rem; letter-spacing: -0.035em; }
 .page-hero-art {
   position: absolute;
-  right: 200px;
-  top: -8px;
-  width: 380px;
-  height: 130px;
+  top: 0;
+  right: 210px;
+  bottom: 0;
+  width: min(340px, 36%);
+  overflow: hidden;
   pointer-events: none;
+  z-index: 0;
+}
+.page-hero-art svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 92px;
+}
+.filter-row {
+  position: relative;
+  z-index: 2;
 }
 .page-header {
   display: flex;
