@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import type { TeamMember } from "@/lib/types";
 
@@ -160,7 +160,7 @@ export function TimesheetToolbar({
         </button>
       </div>
 
-      <div className="ts-toolbar-group">
+      <div className="ts-toolbar-group ts-range">
         {jumpLabel && onJump ? (
           <button type="button" className="ts-toolbar-link" onClick={onJump}>
             {jumpLabel}
@@ -169,6 +169,7 @@ export function TimesheetToolbar({
         <button type="button" className="icon-btn" aria-label={prevLabel} onClick={onPrev}>
           <ChevronLeft size={16} />
         </button>
+        <Calendar size={15} aria-hidden />
         <strong className="ts-date-label">{rangeLabel}</strong>
         <button type="button" className="icon-btn" aria-label={nextLabel} onClick={onNext}>
           <ChevronRight size={16} />

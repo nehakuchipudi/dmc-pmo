@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useMemo, useState } from "react";
-import { Lock, MoreVertical, Plus } from "lucide-react";
+import { Download, Lock, MoreVertical, Plus } from "lucide-react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { RowMenu } from "@/components/RowMenu";
 import {
@@ -74,6 +74,8 @@ export default function ProjectsPage() {
   return (
     <div className="fade-in">
       <PageHeader
+        kicker="Projects"
+        wave
         title="Projects"
         subtitle="Plan delivery, edit schedules, bill clients, and keep files in one place."
         actions={
@@ -100,6 +102,7 @@ export default function ProjectsPage() {
                 )
               }
             >
+              <Download size={15} />
               Export
             </button>
             <IfCan cap="create_project">
@@ -115,7 +118,7 @@ export default function ProjectsPage() {
         active={filter}
         onChange={(v) => startTransition(() => setFilter(v as (typeof PROJECT_LIST_FILTERS)[number]))}
       />
-      <div className="panel table-wrap">
+      <div className="panel table-wrap list-sheet">
         <table className="table">
           <thead>
             <tr>
@@ -178,7 +181,7 @@ export default function ProjectsPage() {
                 <td className="row-actions text-right">
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="icon-btn row-icon"
                     aria-label={`Actions for ${p.name}`}
                     aria-haspopup="menu"
                     aria-expanded={menu?.id === p.id}
