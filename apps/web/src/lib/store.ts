@@ -144,6 +144,9 @@ import type {
   ProjectWorkflow,
   Role,
   ResourceAllocation,
+  ReportRun,
+  ReportRunAction,
+  SavedReport,
   Retainer,
   RetainerPeriod,
   RetainerType,
@@ -374,6 +377,8 @@ type AppState = {
   fieldClocks: FieldClock[];
   workspaceInstances: WorkspaceInstance[];
   promotionalTrial: PromotionalTrial;
+  savedReports: SavedReport[];
+  reportRuns: ReportRun[];
 
   pushToast: (message: string, tone?: Toast["tone"]) => void;
   setPlanError: (error: TimelineError | null) => void;
@@ -673,6 +678,10 @@ type AppState = {
   createInstance: (input: { name: string; owner: string; packs: PackId[]; status?: WorkspaceInstance["status"] }) => string;
   updateInstance: (id: string, patch: Partial<WorkspaceInstance>, quiet?: boolean) => void;
   saveTrial: (patch: Partial<PromotionalTrial>) => void;
+  createSavedReport: (input: Omit<SavedReport, "id" | "createdAt" | "kind">) => string;
+  setReportSchedule: (id: string, schedule: SavedReport["schedule"], builtin?: Omit<SavedReport, "id" | "createdAt" | "kind" | "schedule">) => void;
+  deleteSavedReport: (id: string) => void;
+  recordReportRun: (input: { reportId: string; reportName: string; action: ReportRunAction; actor: string; rows: number }) => void;
   startTrial: () => void;
 };
 
@@ -1041,6 +1050,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   roleGrants: null,
   userGrants: null,
   ...loadServiceRecords(),
+  savedReports: [],
+  reportRuns: [],
 
   pushToast: (message, tone = "success") => {
     const id = uid("toast");
@@ -4658,6 +4669,43 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => ({ promotionalTrial: { ...s.promotionalTrial, ...patch } }));
     persistServiceRecords(get);
     get().pushToast("Trial saved");
+  },
+
+  createSavedReport: (input: Omit<SavedReport, "id" | "createdAt" | "kind">) => {
+    if (!requireCap(get, "view_reports")) return "";
+    const id = uid("rpt");
+    const report: SavedReport = { ...input, id, createdAt: new Date().toISOString(), kind: "custom" };
+    set((s) => ({ savedReports: [report, ...s.savedReports] }));
+    get().pushToast("Report created");
+    return id;
+  },
+
+  setReportSchedule: (id: string, schedule: SavedReport["schedule"], builtin?: Omit<SavedReport, "id" | "createdAt" | "kind" | "schedule">) => {
+    if (!requireCap(get, "view_reports")) return;
+    set((s) => {
+      const existing = s.savedReports.find((row) => row.id === id);
+      if (existing) {
+        return { savedReports: s.savedReports.map((row) => (row.id === id ? { ...row, schedule } : row)) };
+      }
+      if (!builtin) return {};
+      const report: SavedReport = { ...builtin, id, schedule, createdAt: new Date().toISOString(), kind: "schedule" };
+      return { savedReports: [report, ...s.savedReports] };
+    });
+    get().pushToast("Schedule saved");
+  },
+
+  deleteSavedReport: (id: string) => {
+    if (!requireCap(get, "view_reports")) return;
+    const report = get().savedReports.find((row) => row.id === id);
+    if (!report || report.kind !== "custom") return;
+    set((s) => ({ savedReports: s.savedReports.filter((row) => row.id !== id) }));
+    get().pushToast("Report deleted");
+  },
+
+  recordReportRun: (input: { reportId: string; reportName: string; action: ReportRunAction; actor: string; rows: number }) => {
+    if (!requireCap(get, "view_reports")) return;
+    const run: ReportRun = { ...input, id: uid("rr"), at: new Date().toISOString() };
+    set((s) => ({ reportRuns: [run, ...s.reportRuns].slice(0, 40) }));
   },
 
   startTrial: () => {

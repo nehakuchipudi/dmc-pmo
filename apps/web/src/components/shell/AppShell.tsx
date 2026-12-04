@@ -22,7 +22,6 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
-  FileText,
   FolderOpen,
   Gift,
   Layers,
@@ -96,7 +95,7 @@ const NAV_ICONS: Record<string, typeof Building2> = {
   "/app/retainers": ClipboardList,
   "/app/billing": Receipt,
   "/app/quotes": FileSpreadsheet,
-  "/app/reports": FileText,
+  "/app/reports": BarChart3,
   "/app/analytics": BarChart3,
   "/app/instances": Layers,
   "/app/promotional-trial": Gift,
@@ -120,6 +119,7 @@ const SECTION_WORDS: Record<string, string> = {
   "/app/work-schedule": "schedule calendar",
   "/app/scheduling": "schedule calendar",
   "/app/settings": "settings users roles",
+  "/app/reports": "reports analytics portfolio budget utilization milestones risks",
 };
 
 const GROUP_ICONS: Record<string, typeof Building2> = {
@@ -528,6 +528,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     flyoutTimer.current = window.setTimeout(() => setFlyout(null), 160);
   }
 
+  function renderModuleLink(item: (typeof allNavGroups)[number]["items"][number]) {
+    const Icon = NAV_ICONS[item.href] ?? LayoutDashboard;
+    const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={clsx("nav-link", active && "active")}
+        title={item.label}
+        onClick={() => setNavOpen(false)}
+      >
+        <Icon size={17} />
+        {!collapsed ? <span>{item.label}</span> : null}
+      </Link>
+    );
+  }
+
   function renderCategory(group: (typeof allNavGroups)[number]) {
     const Icon = GROUP_ICONS[group.id] ?? Briefcase;
     const hasActive = group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
@@ -612,7 +629,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {!collapsed ? <span>Home</span> : null}
             </Link>
           ) : null}
-          {navGroups.map((group) => renderCategory(group))}
+          {navGroups.map((group) =>
+            group.id === "intelligence" && group.items.length === 1
+              ? renderModuleLink(group.items[0])
+              : renderCategory(group),
+          )}
         </nav>
         <div className="nav-footer space-y-1">
           <HelpTrigger onClick={() => openHelp("guide")} collapsed={collapsed} />

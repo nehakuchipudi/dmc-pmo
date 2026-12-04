@@ -19,7 +19,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   governance: "Governance",
   billing: "Billing",
   benefits: "Benefits",
-  reports: "Reports",
+  reports: "Reports & Analytics",
   profitability: "Profitability",
   ai: "Insights",
   automations: "Automations",

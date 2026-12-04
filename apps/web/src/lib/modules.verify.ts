@@ -28,7 +28,9 @@ assert.equal(NAV_MODULES.filter((item) => item.group === "service_operations").l
 assert.equal(NAV_MODULES.filter((item) => item.group === "business_management").length, 5);
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/contacts"));
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/quotes"));
-assert.ok(NAV_MODULES.some((item) => item.href === "/app/analytics"));
+assert.ok(NAV_MODULES.some((item) => item.href === "/app/reports" && item.label === "Reports & Analytics"));
+assert.equal(NAV_MODULES.filter((item) => item.group === "intelligence").length, 1);
+assert.equal(NAV_MODULES.some((item) => item.href === "/app/analytics"), false);
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/audit"));
 assert.equal(NAV_MODULES.find((item) => item.group === "project_management")?.href, "/app/ideas");
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/automations" && item.group === "settings" && item.firmOnly));

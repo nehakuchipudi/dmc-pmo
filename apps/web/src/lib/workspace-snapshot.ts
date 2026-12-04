@@ -70,6 +70,8 @@ export const WORKSPACE_KEYS = [
   "fieldClocks",
   "workspaceInstances",
   "promotionalTrial",
+  "savedReports",
+  "reportRuns",
 ] as const;
 
 export const EMPTY_WORKSPACE_GENERATION = "empty-v1";
@@ -117,6 +119,8 @@ const RECORD_KEYS = [
   "invoiceTemplates",
   "emailDomains",
   "workspaceInstances",
+  "savedReports",
+  "reportRuns",
 ] as const;
 
 export type WorkspaceSnapshot = {
