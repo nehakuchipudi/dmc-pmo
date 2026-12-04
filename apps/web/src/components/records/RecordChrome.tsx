@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Star } from "lucide-react";
+import { Globe, Pencil, Plus, Star, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { IfCan } from "@/components/auth/IfCan";
 import { StatusPill, statusTone } from "@/components/ui";
@@ -24,12 +24,15 @@ export function RecordActionButtons({
   return (
     <>
       <button type="button" className="btn btn-ghost" onClick={onActivity}>
+        <Timer size={14} />
         Add activity
       </button>
       <button type="button" className="btn btn-ghost" onClick={onEdit}>
+        <Pencil size={14} />
         Edit
       </button>
       <button type="button" className="btn btn-ghost" onClick={onPortal}>
+        <Globe size={14} />
         Portal
       </button>
       <button type="button" className="btn btn-ghost" aria-pressed={favorite} onClick={onFavorite}>
@@ -38,6 +41,7 @@ export function RecordActionButtons({
       </button>
       <IfCan cap="create_project">
         <button type="button" className="btn btn-primary" onClick={onNewProject}>
+          <Plus size={14} />
           New project
         </button>
       </IfCan>
@@ -68,7 +72,7 @@ export function RecordShell({
 }) {
   return (
     <div className="fade-in record-page">
-      <div className="record-crumb sr-only">{breadcrumb}</div>
+      <div className="record-crumb">{breadcrumb}</div>
       <div className="record-head">
         <div>
           <h1 className="page-title">{title}</h1>

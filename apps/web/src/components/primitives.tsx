@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { X } from "lucide-react";
+import { AlertTriangle, Check, Clock, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAppStore } from "@/lib/store";
@@ -13,6 +13,17 @@ function Overlay({ children }: { children: ReactNode }) {
   return createPortal(children, document.body);
 }
 
+function badgeIcon(label: string, tone: "success" | "warning" | "danger" | "info" | "neutral") {
+  const s = label.trim().toLowerCase();
+  if (["paid", "sent", "active", "done", "approved", "completed", "resolved", "healthy", "on track"].includes(s)) return Check;
+  if (["draft", "pending", "in progress", "planning", "scheduled", "watch"].includes(s)) return Clock;
+  if (["overdue", "at risk", "critical", "blocked", "rejected", "cancelled", "urgent"].includes(s)) return AlertTriangle;
+  if (tone === "success") return Check;
+  if (tone === "warning") return Clock;
+  if (tone === "danger") return AlertTriangle;
+  return null;
+}
+
 export function StatusPill({
   tone,
   children,
@@ -20,12 +31,20 @@ export function StatusPill({
   tone: "success" | "warning" | "danger" | "info" | "neutral";
   children: ReactNode;
 }) {
-  return <span className={clsx("pill", `pill-${tone}`)}>{children}</span>;
+  const label = typeof children === "string" ? children : "";
+  const Icon = badgeIcon(label, tone);
+  return (
+    <span className={clsx("pill", `pill-${tone}`)}>
+      {Icon ? <Icon size={12} strokeWidth={2.4} /> : null}
+      {children}
+    </span>
+  );
 }
 
 export function statusTone(status: string): "success" | "warning" | "danger" | "info" | "neutral" {
   const s = status.toLowerCase();
-  if (["active", "on track", "paid", "approved", "resolved", "enabled", "done", "sent", "completed", "opened", "invoiced", "healthy", "achieved", "converted", "verified", "found"].includes(s)) {
+  if (s === "paid") return "info";
+  if (["active", "on track", "approved", "resolved", "enabled", "done", "sent", "completed", "opened", "invoiced", "healthy", "achieved", "converted", "verified", "found"].includes(s)) {
     return "success";
   }
   if (["prospect", "at risk", "in progress", "review", "awaiting your review", "awaiting signoff", "submitted", "draft", "pending", "pending approval", "qualify", "propose", "negotiate", "planned", "planning", "scheduled", "watch", "scoring", "mitigating", "in review", "lagging", "partial"].includes(s)) {

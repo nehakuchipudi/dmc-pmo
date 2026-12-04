@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FileText, Package } from "lucide-react";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { InvoiceEditorModal, InvoiceRowActions } from "@/components/billing/InvoiceRowActions";
@@ -607,7 +608,10 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
           <div className="space-y-4">
             <div className="panel p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold text-[var(--color-navy)]">Materials</h2>
+                <h2 className="panel-title">
+                  <Package size={16} />
+                  Materials
+                </h2>
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -640,8 +644,12 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                   ))}
                   {!project.materials.length ? (
                     <tr>
-                      <td colSpan={6} className="text-[var(--color-muted)]">
-                        No materials yet.
+                      <td colSpan={6}>
+                        <div className="empty-panel">
+                          <Package size={28} strokeWidth={1.5} />
+                          <strong>No materials yet.</strong>
+                          <span>Add materials to track project costs and margins.</span>
+                        </div>
                       </td>
                     </tr>
                   ) : null}
@@ -650,7 +658,10 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
             </div>
             <div className="panel overflow-hidden">
               <div className="p-4 pb-0">
-                <h2 className="font-semibold text-[var(--color-navy)]">Invoices</h2>
+                <h2 className="panel-title">
+                  <FileText size={16} />
+                  Invoices
+                </h2>
               </div>
               <table className="table">
                 <thead>
@@ -687,8 +698,12 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                   ))}
                   {!projectInvoices.length ? (
                     <tr>
-                      <td colSpan={5} className="text-[var(--color-muted)]">
-                        No invoices on this project yet.
+                      <td colSpan={5}>
+                        <div className="empty-panel">
+                          <FileText size={28} strokeWidth={1.5} />
+                          <strong>No invoices yet.</strong>
+                          <span>Invoices for this project will show up here.</span>
+                        </div>
                       </td>
                     </tr>
                   ) : null}
