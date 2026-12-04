@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Briefcase, CalendarDays, CheckSquare, ChevronRight, Clock3, Inbox, ListTodo, LogIn, LogOut, Receipt, Ticket, Timer, Zap, type LucideIcon } from "lucide-react";
+import { Briefcase, CalendarDays, CheckSquare, ChevronRight, Clock3, Inbox, ListTodo, Receipt, Ticket, Timer, Zap, type LucideIcon } from "lucide-react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { Avatar, Field, Modal, PageHeader, StatusPill, Tabs, TextInput, statusTone } from "@/components/ui";
 import { roleLabel, useAuth } from "@/lib/auth";
@@ -134,8 +134,6 @@ export function EmployeePortal() {
   const notifications = useAppStore((s) => s.notifications);
   const team = useAppStore((s) => s.team);
   const fieldClocks = useAppStore((s) => s.fieldClocks);
-  const clockInField = useAppStore((s) => s.clockInField);
-  const clockOutField = useAppStore((s) => s.clockOutField);
   const personalTodos = useAppStore((s) => s.personalTodos);
   const addPersonalTodo = useAppStore((s) => s.addPersonalTodo);
   const setPersonalTodoDone = useAppStore((s) => s.setPersonalTodoDone);
@@ -197,19 +195,6 @@ export function EmployeePortal() {
       <PageHeader
         title="Employee Portal"
         subtitle="Your work, schedule, requests, and key information in one place."
-        actions={
-          openClock ? (
-            <button type="button" className="btn portal-clock" onClick={() => clockOutField(name)}>
-              <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
-              Clock Out
-            </button>
-          ) : (
-            <button type="button" className="btn portal-clock" onClick={() => clockInField(name)}>
-              <LogIn size={15} strokeWidth={1.75} aria-hidden="true" />
-              Clock In
-            </button>
-          )
-        }
       />
 
       <Tabs
@@ -245,13 +230,6 @@ export function EmployeePortal() {
               value={`${timesheetHours}h`}
               hint="Logged this week"
               href="/app/timesheets/?view=Weekly"
-            />
-            <PortalMetric
-              icon={Inbox}
-              label="My Requests"
-              value={pendingRequests}
-              hint={pendingRequests ? `${approvedRequests} approved` : "None pending"}
-              onClick={() => openTab("My Requests")}
             />
             <PortalMetric
               icon={CheckSquare}
