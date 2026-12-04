@@ -367,7 +367,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Employee Portal in the left nav.",
       "Add to-dos on My Overview. The list belongs to the signed-in person, so each login sees a different list.",
-      "This week's schedule lists the open to-dos due Monday to Friday. Clock in from the page header, and submit time off or an expense from My Requests.",
+      "This week's schedule lists the open to-dos due Monday to Friday. The Timesheet tab opens the weekly timesheet. Clock In is on the page header, and time off or an expense starts from My Requests.",
     ],
     canDo: ["Clock in or out", "Request time off", "Open assigned work"],
   },
