@@ -8,7 +8,6 @@ import { MetricCard, MetricGrid } from "@/components/ppm/PpmWidgets";
 import { Avatar, Field, Modal, PageHeader, StatusPill, Tabs, TextInput, statusTone } from "@/components/ui";
 import { roleLabel, useAuth } from "@/lib/auth";
 import {
-  allocationPct,
   firmAnnouncements,
   isPortalTab,
   loggedWeekHours,
@@ -16,6 +15,9 @@ import {
   mineTasks,
   mineTickets,
   mineWorkOrders,
+  openPersonalTodos,
+  personalTodosDueBetween,
+  personalTodosDueOn,
   PORTAL_TABS,
   portalAnnouncements,
   portalAssignments,
@@ -23,6 +25,7 @@ import {
   postedAgo,
   requestLabel,
   saveEmployeeRequest,
+  todosForOwner,
   weekHoursByDay,
   weekHoursTotal,
   type PortalTab,
@@ -55,7 +58,13 @@ export function EmployeePortal() {
   const fieldClocks = useAppStore((s) => s.fieldClocks);
   const clockInField = useAppStore((s) => s.clockInField);
   const clockOutField = useAppStore((s) => s.clockOutField);
+  const personalTodos = useAppStore((s) => s.personalTodos);
+  const addPersonalTodo = useAppStore((s) => s.addPersonalTodo);
+  const setPersonalTodoDone = useAppStore((s) => s.setPersonalTodoDone);
+  const deletePersonalTodo = useAppStore((s) => s.deletePersonalTodo);
   const pushToast = useAppStore((s) => s.pushToast);
+  const [todoTitle, setTodoTitle] = useState("");
+  const [todoDue, setTodoDue] = useState(todayIso());
 
   useEffect(() => {
     if (isPortalTab(requested)) setTab(requested);
@@ -85,9 +94,16 @@ export function EmployeePortal() {
   const pendingRequests = requests.filter((row) => row.status === "Pending").length;
   const approvedRequests = requests.filter((row) => row.status === "Approved").length;
   const announcements = portalAnnouncements(notifications).slice(0, 4);
-  const alloc = allocationPct(allocations, name);
   const manager = memberManager(team, member);
+  const today = todayIso();
   const week = weekDays(weekStart).slice(0, 5);
+  const weekEnd = week[4] ?? weekStart;
+  const mineTodos = useMemo(
+    () => todosForOwner(Array.isArray(personalTodos) ? personalTodos : [], user?.id ?? ""),
+    [personalTodos, user?.id],
+  );
+  const openTodos = openPersonalTodos(mineTodos);
+  const dueThisWeek = personalTodosDueBetween(openTodos, weekStart, weekEnd);
 
   function openTab(next: PortalTab) {
     setTab(next);
@@ -120,13 +136,17 @@ export function EmployeePortal() {
 
       {tab === "My Overview" ? (
         <>
-          <MetricGrid className="metric-grid-fit">
+          <MetricGrid className="metric-grid-fit employee-metrics">
             <MetricCard
               label="My assignments"
               value={assignments.length}
               hint={`${assignments.filter((row) => row.kind === "Project").length} projects · ${assignments.filter((row) => row.kind === "Work order").length} work orders`}
             />
-            <MetricCard label="This week's schedule" value={`${plannedTotal}h`} hint="Monday to Friday" />
+            <MetricCard
+              label="This week's schedule"
+              value={dueThisWeek.length}
+              hint={dueThisWeek.length ? "To-dos due Monday to Friday" : "No to-dos due this week"}
+            />
             <MetricCard
               label="Timesheet"
               value={`${timesheetHours}h`}
@@ -139,14 +159,6 @@ export function EmployeePortal() {
               hint={`${approvedRequests} approved`}
               tone={pendingRequests ? "warn" : "good"}
             />
-          </MetricGrid>
-          <MetricGrid className="metric-grid-fit">
-            <MetricCard
-              label="Clock"
-              value={openClock ? "On the clock" : "Off the clock"}
-              hint={openClock ? "Clock out when you leave the job" : "Clock in when you start a visit"}
-              tone={openClock ? "good" : "default"}
-            />
             <MetricCard
               label="Open tasks"
               value={myTasks.length || assignments.filter((row) => row.kind === "Task").length}
@@ -158,13 +170,70 @@ export function EmployeePortal() {
               hint="Support assigned to you"
               tone={myTickets.length ? "warn" : "good"}
             />
-            <MetricCard
-              label="Allocation"
-              value={alloc ? `${alloc}%` : "-"}
-              hint="Hours reserved on active projects"
-              tone={alloc > 100 ? "bad" : alloc ? "good" : "default"}
-            />
           </MetricGrid>
+
+          <div className="panel mb-4 p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="section-title" style={{ margin: 0 }}>
+                My to-do list
+              </h2>
+              <span className="text-sm text-[var(--color-muted)]">Only you see this list</span>
+            </div>
+            <form
+              className="employee-todo-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!user?.id) return;
+                const id = addPersonalTodo({ ownerId: user.id, title: todoTitle, due: todoDue });
+                if (!id) return;
+                setTodoTitle("");
+                setTodoDue(today);
+              }}
+            >
+              <TextInput
+                aria-label="To-do"
+                placeholder="Add a personal to-do"
+                value={todoTitle}
+                onChange={(event) => setTodoTitle(event.target.value)}
+                required
+              />
+              <TextInput aria-label="Due date" type="date" value={todoDue} onChange={(event) => setTodoDue(event.target.value)} required />
+              <button type="submit" className="btn btn-primary">
+                Add
+              </button>
+            </form>
+            {mineTodos.length ? (
+              <ul className="employee-todos">
+                {[...openTodos].sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title)).concat(mineTodos.filter((row) => row.done)).map((row) => {
+                  const overdue = !row.done && row.due < today;
+                  return (
+                    <li key={row.id} className={row.done ? "is-done" : ""}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={row.done}
+                          aria-label={row.done ? `Reopen ${row.title}` : `Complete ${row.title}`}
+                          onChange={() => user?.id && setPersonalTodoDone(row.id, user.id, !row.done)}
+                        />
+                        <span>
+                          <span className="employee-todo-title">{row.title}</span>
+                          <span className="employee-todo-meta">
+                            {formatDisplayDate(row.due)}
+                            {overdue ? " · Overdue" : ""}
+                          </span>
+                        </span>
+                      </label>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => user?.id && deletePersonalTodo(row.id, user.id)}>
+                        Remove
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-[var(--color-muted)]">Nothing on your list yet. Add a to-do and the day it is due.</p>
+            )}
+          </div>
 
           <div className="split-3">
             <div className="panel p-5">
@@ -205,20 +274,29 @@ export function EmployeePortal() {
                 <h2 className="section-title" style={{ margin: 0 }}>
                   My schedule
                 </h2>
-                <Link href="/app/work-schedule" className="text-sm text-[var(--color-navy)]">
-                  View calendar
-                </Link>
               </div>
-              <p className="mb-3 text-sm text-[var(--color-muted)]">This week ({formatWeekRange(weekStart)})</p>
-              <div className="employee-week">
-                {week.map((day, index) => (
-                  <div key={day} className="journey-step">
-                    <div className="journey-step-label">{new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })}</div>
-                    <div className="journey-step-value">{new Date(`${day}T12:00:00`).getDate()}</div>
-                    <div className="mt-1 text-sm text-[var(--color-muted)]">{planned[index] ? `${planned[index]}h` : "-"}</div>
-                  </div>
-                ))}
-              </div>
+              <p className="mb-3 text-sm text-[var(--color-muted)]">To-dos due this week ({formatWeekRange(weekStart)})</p>
+              <ul className="employee-week-list">
+                {week.map((day) => {
+                  const items = personalTodosDueOn(openTodos, day);
+                  const when = new Date(`${day}T12:00:00`);
+                  return (
+                    <li key={day}>
+                      <div className="employee-week-day">
+                        <span>{when.toLocaleDateString("en-US", { weekday: "short" })}</span>
+                        <strong>{when.getDate()}</strong>
+                      </div>
+                      <div className="employee-week-items">
+                        {items.length ? (
+                          items.map((item) => <span key={item.id}>{item.title}</span>)
+                        ) : (
+                          <span className="is-empty">None</span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
 
             <div className="panel p-5">

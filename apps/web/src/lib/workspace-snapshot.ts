@@ -72,6 +72,7 @@ export const WORKSPACE_KEYS = [
   "promotionalTrial",
   "savedReports",
   "reportRuns",
+  "personalTodos",
 ] as const;
 
 export const EMPTY_WORKSPACE_GENERATION = "empty-v1";
@@ -121,6 +122,7 @@ const RECORD_KEYS = [
   "workspaceInstances",
   "savedReports",
   "reportRuns",
+  "personalTodos",
 ] as const;
 
 export type WorkspaceSnapshot = {

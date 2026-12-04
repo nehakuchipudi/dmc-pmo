@@ -3,7 +3,7 @@ import { addDaysIso } from "./service-ops";
 import type { WorkOrder } from "./service-ops";
 import { formatDisplayDate } from "./seed";
 import { startOfWeek, todayIso, weekDays } from "./timesheet";
-import type { Expense, NotificationItem, Project, ResourceAllocation, Task, TeamMember, Ticket, TimeEntry, User } from "./types";
+import type { Expense, NotificationItem, PersonalTodo, Project, ResourceAllocation, Task, TeamMember, Ticket, TimeEntry, User } from "./types";
 
 export type PortalTab = "My Overview" | "My Work" | "My Requests" | "My Profile";
 
@@ -317,4 +317,31 @@ export function memberManager(team: TeamMember[], member?: TeamMember) {
 
 export function requestLabel(row: PortalRequest) {
   return `${row.kind} · ${formatDisplayDate(row.date)}`;
+}
+
+export function todosForOwner(todos: PersonalTodo[], ownerId: string) {
+  if (!ownerId) return [];
+  return todos.filter((row) => row.ownerId === ownerId);
+}
+
+export function openPersonalTodos(todos: PersonalTodo[]) {
+  return todos.filter((row) => !row.done);
+}
+
+export function personalTodosDueOn(todos: PersonalTodo[], day: string) {
+  return openPersonalTodos(todos)
+    .filter((row) => row.due === day)
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+export function personalTodosDueBetween(todos: PersonalTodo[], start: string, end: string) {
+  return openPersonalTodos(todos)
+    .filter((row) => row.due >= start && row.due <= end)
+    .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
+}
+
+export function overduePersonalTodos(todos: PersonalTodo[], today: string) {
+  return openPersonalTodos(todos)
+    .filter((row) => row.due && row.due < today)
+    .sort((a, b) => a.due.localeCompare(b.due));
 }

@@ -1735,10 +1735,110 @@ button, input, select, textarea { font: inherit; }
   font-weight: 650;
   color: var(--color-ink);
 }
-.employee-week {
+.employee-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.employee-week-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
+}
+.employee-week-list li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.employee-week-day {
+  display: grid;
+  justify-items: center;
+  padding: 6px 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-fog);
+}
+.employee-week-day span {
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--color-muted);
+}
+.employee-week-day strong {
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.employee-week-items {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.employee-week-items span {
+  display: block;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.employee-week-items span.is-empty {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.employee-todo-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.employee-todos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.employee-todos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+.employee-todos label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.employee-todos input {
+  margin-top: 3px;
+}
+.employee-todo-title,
+.employee-todo-meta {
+  display: block;
+}
+.employee-todo-title {
+  font-weight: 700;
+}
+.employee-todo-meta {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.employee-todos li.is-done .employee-todo-title {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+@media (max-width: 900px) {
+  .employee-metrics { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+  .employee-todo-form { grid-template-columns: 1fr; }
 }
 .journey-step-label {
   margin-top: 4px;

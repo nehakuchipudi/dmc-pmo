@@ -55,6 +55,15 @@ export interface User {
   instanceId?: string;
 }
 
+export interface PersonalTodo {
+  id: string;
+  ownerId: string;
+  title: string;
+  due: string;
+  done: boolean;
+  createdAt: string;
+}
+
 export type CompanyAssetKind = "License" | "Hardware" | "Subscription" | "Environment";
 export type CompanyAssetStatus = "Active" | "Expiring" | "Retired";
 
