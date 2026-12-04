@@ -1,7 +1,8 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Pencil, Plus, Star, Timer } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { IfCan } from "@/components/auth/IfCan";
 import { StatusPill, statusTone } from "@/components/ui";
@@ -24,12 +25,15 @@ export function RecordActionButtons({
   return (
     <>
       <button type="button" className="btn btn-ghost" onClick={onActivity}>
+        <Timer size={14} />
         Add activity
       </button>
       <button type="button" className="btn btn-ghost" onClick={onEdit}>
+        <Pencil size={14} />
         Edit
       </button>
       <button type="button" className="btn btn-ghost" onClick={onPortal}>
+        <Globe size={14} />
         Portal
       </button>
       <button type="button" className="btn btn-ghost" aria-pressed={favorite} onClick={onFavorite}>
@@ -38,6 +42,7 @@ export function RecordActionButtons({
       </button>
       <IfCan cap="create_project">
         <button type="button" className="btn btn-primary" onClick={onNewProject}>
+          <Plus size={14} />
           New project
         </button>
       </IfCan>
@@ -45,9 +50,23 @@ export function RecordActionButtons({
   );
 }
 
+export function RecordCrumb({ href, label, current }: { href: string; label: string; current: string }) {
+  return (
+    <>
+      <Link href={href} className="record-back">
+        <ChevronLeft size={14} />
+        {label}
+      </Link>
+      <ChevronRight size={12} className="record-crumb-sep" />
+      <span>{current}</span>
+    </>
+  );
+}
+
 export function RecordShell({
   breadcrumb,
   title,
+  badge,
   subtitle,
   actions,
   stepper,
@@ -58,6 +77,7 @@ export function RecordShell({
 }: {
   breadcrumb: ReactNode;
   title: string;
+  badge?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   stepper?: ReactNode;
@@ -68,10 +88,13 @@ export function RecordShell({
 }) {
   return (
     <div className="fade-in record-page">
-      <div className="record-crumb sr-only">{breadcrumb}</div>
+      <div className="record-crumb">{breadcrumb}</div>
       <div className="record-head">
         <div>
-          <h1 className="page-title">{title}</h1>
+          <div className="record-title-row">
+            <h1 className="page-title">{title}</h1>
+            {badge}
+          </div>
           {subtitle ? <div className="record-sub">{subtitle}</div> : null}
         </div>
         {actions ? <div className="record-actions">{actions}</div> : null}
@@ -86,11 +109,24 @@ export function RecordShell({
   );
 }
 
-export function RecordRailBlock({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function RecordRailBlock({
+  title,
+  icon,
+  action,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="record-rail-block">
       <div className="record-rail-head">
-        <h2>{title}</h2>
+        <h2>
+          {icon}
+          {title}
+        </h2>
         {action}
       </div>
       {children}

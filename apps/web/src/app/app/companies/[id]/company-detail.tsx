@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Mail, X } from "lucide-react";
+import { Building2, FolderKanban, Mail, User, X } from "lucide-react";
 import { IfCan } from "@/components/auth/IfCan";
 import { ContactActions } from "@/components/contacts/ContactActions";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
@@ -13,6 +13,7 @@ import { ActivityHoursChart, monthSeries } from "@/components/records/ActivityHo
 import { ActivityList, ActivityStream } from "@/components/records/ActivityStream";
 import {
   RecordActionButtons,
+  RecordCrumb,
   RecordFact,
   RecordMetric,
   RecordRailBlock,
@@ -264,18 +265,23 @@ export function CompanyDetail({ id }: { id: string }) {
     <>
       <RecordShell
         wide={tab === "Contacts"}
-        breadcrumb={
-          <>
-            <Link href="/app/companies">Companies</Link> / {company.name}
-          </>
-        }
+        breadcrumb={<RecordCrumb href="/app/companies" label="Companies" current={company.name} />}
         title={company.name}
+        badge={<TonePill value={company.status} />}
         subtitle={
           <>
-            <TonePill value={company.status} />
-            <TonePill value={companyKindOf(company)} />
-            <span>{managers.join(", ")}</span>
-            <span>{company.openProjects} open projects</span>
+            <span className="record-meta-item">
+              <Building2 size={14} />
+              {companyKindOf(company)}
+            </span>
+            <span className="record-meta-item">
+              <User size={14} />
+              {managers.join(", ") || "Unassigned"}
+            </span>
+            <span className="record-meta-item">
+              <FolderKanban size={14} />
+              {company.openProjects} open projects
+            </span>
           </>
         }
         actions={

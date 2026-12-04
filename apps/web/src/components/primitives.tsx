@@ -1,7 +1,44 @@
 "use client";
 
 import { clsx } from "clsx";
-import { X } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  Boxes,
+  Briefcase,
+  Calendar,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  CheckCircle2,
+  CircleDot,
+  Clock,
+  Contact,
+  FileStack,
+  FileText,
+  Files,
+  FolderKanban,
+  Globe,
+  Inbox,
+  Layers,
+  LayoutGrid,
+  LifeBuoy,
+  LineChart,
+  ListChecks,
+  Mail,
+  MessagesSquare,
+  Package,
+  Paperclip,
+  Receipt,
+  ShoppingCart,
+  StickyNote,
+  User,
+  Users,
+  Wallet,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAppStore } from "@/lib/store";
@@ -13,6 +50,17 @@ function Overlay({ children }: { children: ReactNode }) {
   return createPortal(children, document.body);
 }
 
+function badgeIcon(label: string, tone: "success" | "warning" | "danger" | "info" | "neutral") {
+  const s = label.trim().toLowerCase();
+  if (["paid", "sent", "active", "done", "approved", "completed", "resolved", "healthy", "on track"].includes(s)) return Check;
+  if (["draft", "pending", "in progress", "planning", "scheduled", "watch"].includes(s)) return Clock;
+  if (["overdue", "at risk", "critical", "blocked", "rejected", "cancelled", "urgent"].includes(s)) return AlertTriangle;
+  if (tone === "success") return Check;
+  if (tone === "warning") return Clock;
+  if (tone === "danger") return AlertTriangle;
+  return null;
+}
+
 export function StatusPill({
   tone,
   children,
@@ -20,12 +68,20 @@ export function StatusPill({
   tone: "success" | "warning" | "danger" | "info" | "neutral";
   children: ReactNode;
 }) {
-  return <span className={clsx("pill", `pill-${tone}`)}>{children}</span>;
+  const label = typeof children === "string" ? children : "";
+  const Icon = badgeIcon(label, tone);
+  return (
+    <span className={clsx("pill", `pill-${tone}`)}>
+      {Icon ? <Icon size={12} strokeWidth={2.4} /> : null}
+      {children}
+    </span>
+  );
 }
 
 export function statusTone(status: string): "success" | "warning" | "danger" | "info" | "neutral" {
   const s = status.toLowerCase();
-  if (["active", "on track", "paid", "approved", "resolved", "enabled", "done", "sent", "completed", "opened", "invoiced", "healthy", "achieved", "converted", "verified", "found"].includes(s)) {
+  if (s === "paid") return "info";
+  if (["active", "on track", "approved", "resolved", "enabled", "done", "sent", "completed", "opened", "invoiced", "healthy", "achieved", "converted", "verified", "found"].includes(s)) {
     return "success";
   }
   if (["prospect", "at risk", "in progress", "review", "awaiting your review", "awaiting signoff", "submitted", "draft", "pending", "pending approval", "qualify", "propose", "negotiate", "planned", "planning", "scheduled", "watch", "scoring", "mitigating", "in review", "lagging", "partial"].includes(s)) {
@@ -126,6 +182,43 @@ export function ProgressBar({ value }: { value: number }) {
   );
 }
 
+const TAB_ICONS: Record<string, LucideIcon> = {
+  Overview: LayoutGrid,
+  Team: Users,
+  Schedule: CalendarRange,
+  Insights: LineChart,
+  Activity: Activity,
+  Attachments: Paperclip,
+  Expenses: Receipt,
+  Billing: Wallet,
+  Stream: MessagesSquare,
+  Contacts: Contact,
+  Work: Briefcase,
+  Tasks: ListChecks,
+  Assets: Boxes,
+  Projects: FolderKanban,
+  Notes: StickyNote,
+  Periods: Calendar,
+  Tickets: LifeBuoy,
+  "Files & Notes": Files,
+  Invoices: FileText,
+  Purchases: ShoppingCart,
+  Materials: Package,
+  Rules: Zap,
+  "Email outbox": Mail,
+  "Email domain": Globe,
+  Templates: FileStack,
+  Open: CircleDot,
+  Resolved: CheckCircle2,
+  All: Layers,
+  Daily: CalendarDays,
+  Weekly: CalendarRange,
+  "My Overview": LayoutGrid,
+  "My Work": Briefcase,
+  "My Requests": Inbox,
+  "My Profile": User,
+};
+
 export function Tabs({
   tabs,
   active,
@@ -139,16 +232,20 @@ export function Tabs({
 }) {
   return (
     <div className={clsx("mb-4 flex flex-nowrap gap-1 overflow-x-auto border-b border-[var(--color-border)]", className)}>
-      {tabs.map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          className={clsx("tab", active === tab && "active")}
-          onClick={() => onChange(tab)}
-        >
-          {tab}
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const Icon = TAB_ICONS[tab];
+        return (
+          <button
+            key={tab}
+            type="button"
+            className={clsx("tab", active === tab && "active")}
+            onClick={() => onChange(tab)}
+          >
+            {Icon ? <Icon size={14} /> : null}
+            {tab}
+          </button>
+        );
+      })}
     </div>
   );
 }

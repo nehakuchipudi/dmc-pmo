@@ -1,5 +1,6 @@
 "use client";
 
+import { Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TonePill } from "@/components/records/RecordChrome";
 import { Avatar, ConfirmModal, Field, Modal, TextInput, TextSelect } from "@/components/ui";
@@ -498,6 +499,7 @@ export function ProjectTeamRail({
       {!cards.length ? <p className="text-sm text-[var(--color-muted)]">No team assigned.</p> : null}
       {compact ? null : (
         <button type="button" className="btn btn-ghost mt-2 w-full" onClick={onManage}>
+          <Users size={14} />
           Manage team
         </button>
       )}

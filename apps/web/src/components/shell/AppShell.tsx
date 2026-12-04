@@ -586,8 +586,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {navOpen ? <button type="button" className="shell-scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} /> : null}
       <aside className="sidebar">
         <div className="brand">
-          <Link href="/app/home" className="brand-word" title="Uhuru" onClick={() => setFocusCompanyId(null)}>
-            <UhuruLogo mark={collapsed} />
+          <Link href="/app/home" className="brand-word" title="Uhuru PPM" onClick={() => setFocusCompanyId(null)}>
+            <UhuruLogo mark />
+            {!collapsed ? <span className="brand-name">Uhuru PPM</span> : null}
           </Link>
           <button
             type="button"
@@ -626,6 +627,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!collapsed ? <span>Feedback</span> : null}
           </button>
           {settingsGroup.items.length ? renderCategory(settingsGroup) : null}
+          {!collapsed ? (
+            <div className="sidebar-credit">
+              <UhuruLogo mark />
+              <div>
+                <strong>Uhuru PPM</strong>
+                <span>Powered by Dillon Morgan Consulting</span>
+              </div>
+            </div>
+          ) : null}
         </div>
       </aside>
       {flyoutGroup && flyout ? (
@@ -666,9 +676,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button type="button" className="search text-left text-[var(--color-muted)]" onClick={() => setSearchOpen(true)}>
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Search size={15} />
-                <span className="truncate">Search</span>
+                <span className="truncate">Search projects, activities, invoices...</span>
               </span>
-              <kbd className="search-kbd">⌘K</kbd>
+              <kbd className="search-kbd">Ctrl K</kbd>
             </button>
           </div>
           <div className="topbar-actions">

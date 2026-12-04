@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Mail, Phone, Star } from "lucide-react";
+import { Briefcase, Building2, Mail, Phone, Star } from "lucide-react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { ActivityList, ActivityStream } from "@/components/records/ActivityStream";
-import { RecordFact, RecordMetric, RecordRailBlock, RecordShell, TonePill } from "@/components/records/RecordChrome";
+import { RecordCrumb, RecordFact, RecordMetric, RecordRailBlock, RecordShell, TonePill } from "@/components/records/RecordChrome";
 import { Avatar, Field, Modal, ProgressBar, Tabs, TextInput, TextSelect } from "@/components/ui";
 import { composeContactFeed, formatRecordStamp } from "@/lib/activity";
 import { contactProjects, isPrimaryContact } from "@/lib/contacts";
@@ -85,24 +85,32 @@ export function ContactDetail({ id }: { id: string }) {
   return (
     <>
       <RecordShell
-        breadcrumb={
-          <>
-            <Link href="/app/contacts">Contacts</Link> / {contact.name}
-          </>
-        }
+        breadcrumb={<RecordCrumb href="/app/contacts" label="Contacts" current={contact.name} />}
         title={contact.name}
-        subtitle={
+        badge={
           <>
             {primary ? <TonePill value="Primary" /> : null}
             <TonePill value={contact.portal} />
-            <span>{contact.title}</span>
-            {company ? (
-              <Link href={`/app/companies/view/?id=${company.id}`} className="font-semibold text-[var(--color-navy)]">
-                {company.name}
-              </Link>
-            ) : (
-              <span>{contact.companyName}</span>
-            )}
+          </>
+        }
+        subtitle={
+          <>
+            {contact.title ? (
+              <span className="record-meta-item">
+                <Briefcase size={14} />
+                {contact.title}
+              </span>
+            ) : null}
+            <span className="record-meta-item">
+              <Building2 size={14} />
+              {company ? (
+                <Link href={`/app/companies/view/?id=${company.id}`} className="font-semibold text-[var(--color-navy)]">
+                  {company.name}
+                </Link>
+              ) : (
+                contact.companyName
+              )}
+            </span>
           </>
         }
         actions={
