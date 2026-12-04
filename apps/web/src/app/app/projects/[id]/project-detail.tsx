@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Package } from "lucide-react";
+import { Building2, Calendar, FileText, Monitor, Package, User, Users } from "lucide-react";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { InvoiceEditorModal, InvoiceRowActions } from "@/components/billing/InvoiceRowActions";
@@ -17,6 +17,7 @@ import { ProjectInsights } from "@/components/records/ProjectInsights";
 import { ProjectTeamPanel, ProjectTeamRail } from "@/components/records/ProjectTeamPanel";
 import {
   RecordActionButtons,
+  RecordCrumb,
   RecordFact,
   RecordRailBlock,
   RecordShell,
@@ -211,22 +212,26 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
     <>
       <RecordShell
         wide={tab === "Schedule"}
-        breadcrumb={
-          <>
-            <Link href="/app/companies">Companies</Link> /{" "}
-            <Link href={`/app/companies/view/?id=${project.companyId}`}>{project.companyName}</Link> / {project.name}
-          </>
-        }
+        breadcrumb={<RecordCrumb href="/app/projects" label="Projects" current={project.name} />}
         title={project.name}
+        badge={<TonePill value={project.status} />}
         subtitle={
           <>
-            <TonePill value={project.status} />
-            <TonePill value={health} />
-            <span>Owner {project.manager}</span>
-            <span>{project.companyName}</span>
-            <span>{project.projectType}</span>
-            <span>
-              {formatDisplayDate(project.start)} to {formatDisplayDate(project.due)}
+            <span className="record-meta-item">
+              <User size={14} />
+              Owner {project.manager}
+            </span>
+            <span className="record-meta-item">
+              <Building2 size={14} />
+              {project.companyName}
+            </span>
+            <span className="record-meta-item">
+              <Monitor size={14} />
+              {project.projectType}
+            </span>
+            <span className="record-meta-item">
+              <Calendar size={14} />
+              {formatDisplayDate(project.start)} - {formatDisplayDate(project.due)}
             </span>
           </>
         }
@@ -259,7 +264,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
         rail={
           tab === "Overview" ? (
             <>
-              <RecordRailBlock title="Project details">
+              <RecordRailBlock title="Project details" icon={<FileText size={16} />}>
                 <dl className="space-y-2">
                   <RecordFact label="Company">
                     <Link href={`/app/companies/view/?id=${project.companyId}`} className="font-semibold text-[var(--color-navy)]">
@@ -274,11 +279,17 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                     </RecordFact>
                   ) : null}
                   <RecordFact label="Manager">{project.manager || "Unassigned"}</RecordFact>
-                  <RecordFact label="Type">{project.projectType}</RecordFact>
+                  <RecordFact label="Type">
+                    <span className="pill pill-info">{project.projectType}</span>
+                  </RecordFact>
+                  <RecordFact label="Health">
+                    <TonePill value={health} />
+                  </RecordFact>
                 </dl>
               </RecordRailBlock>
               <RecordRailBlock
                 title="Team"
+                icon={<Users size={16} />}
                 action={
                   <button type="button" className="text-sm font-semibold text-[var(--color-navy)]" onClick={() => goTab("Team")}>
                     Add
@@ -351,7 +362,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
             </>
           ) : (
             <>
-              <RecordRailBlock title="Project details">
+              <RecordRailBlock title="Project details" icon={<FileText size={16} />}>
                 <dl className="space-y-2">
                   <RecordFact label="Company">
                     <Link href={`/app/companies/view/?id=${project.companyId}`} className="font-semibold text-[var(--color-navy)]">
@@ -366,15 +377,30 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                     </RecordFact>
                   ) : null}
                   <RecordFact label="Manager">{project.manager}</RecordFact>
-                  <RecordFact label="Type">{project.projectType}</RecordFact>
+                  <RecordFact label="Type">
+                    <span className="pill pill-info">{project.projectType}</span>
+                  </RecordFact>
+                  <RecordFact label="Health">
+                    <TonePill value={health} />
+                  </RecordFact>
                   {project.requestId ? <RecordFact label="Request">{project.requestId}</RecordFact> : null}
                   {project.location ? <RecordFact label="Location">{project.location}</RecordFact> : null}
                   {project.sponsor ? <RecordFact label="Sponsor">{project.sponsor}</RecordFact> : null}
-                  <RecordFact label="Start">{formatDisplayDate(project.start)}</RecordFact>
-                  <RecordFact label="Deadline">{formatDisplayDate(project.due)}</RecordFact>
+                  <RecordFact label="Start">
+                    <span className="record-meta-item">
+                      <Calendar size={14} />
+                      {formatDisplayDate(project.start)}
+                    </span>
+                  </RecordFact>
+                  <RecordFact label="Deadline">
+                    <span className="record-meta-item">
+                      <Calendar size={14} />
+                      {formatDisplayDate(project.due)}
+                    </span>
+                  </RecordFact>
                 </dl>
               </RecordRailBlock>
-              <RecordRailBlock title="Team">
+              <RecordRailBlock title="Team" icon={<Users size={16} />}>
                 <ProjectTeamRail projectId={project.id} onManage={() => goTab("Team")} />
               </RecordRailBlock>
               <RecordRailBlock title="Comments">
@@ -606,7 +632,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
 
         {tab === "Billing" ? (
           <div className="space-y-4">
-            <div className="panel p-4">
+            <div className="panel panel-wash p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="panel-title">
                   <Package size={16} />
@@ -614,7 +640,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                 </h2>
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-sm"
                   onClick={() => addMaterial(project.id, "New material", 500)}
                 >
                   + Add materials

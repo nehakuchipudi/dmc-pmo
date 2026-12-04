@@ -629,8 +629,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {settingsGroup.items.length ? renderCategory(settingsGroup) : null}
           {!collapsed ? (
             <div className="sidebar-credit">
-              <strong>Uhuru PPM</strong>
-              <span>Powered by Dillon Morgan Consulting</span>
+              <UhuruLogo mark />
+              <div>
+                <strong>Uhuru PPM</strong>
+                <span>Powered by Dillon Morgan Consulting</span>
+              </div>
             </div>
           ) : null}
         </div>
@@ -675,7 +678,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Search size={15} />
                 <span className="truncate">Search projects, activities, invoices...</span>
               </span>
-              <kbd className="search-kbd">⌘K</kbd>
+              <kbd className="search-kbd">Ctrl K</kbd>
             </button>
           </div>
           <div className="topbar-actions">

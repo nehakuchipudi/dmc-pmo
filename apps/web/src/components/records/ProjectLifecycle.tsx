@@ -64,9 +64,9 @@ export function ProjectLifecycleBar({
         })}
       </div>
       {!canChange ? (
-        <p className="lifecycle-hint">Status changes are limited to PMs, admins, and leadership.</p>
+        <p className="lifecycle-hint sr-only">Status changes are limited to PMs, admins, and leadership.</p>
       ) : (
-        <p className="lifecycle-hint">Only allowed transitions can be selected.</p>
+        <p className="lifecycle-hint sr-only">Only allowed transitions can be selected.</p>
       )}
     </div>
   );

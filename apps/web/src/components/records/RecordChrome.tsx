@@ -1,7 +1,8 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Globe, Pencil, Plus, Star, Timer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Pencil, Plus, Star, Timer } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { IfCan } from "@/components/auth/IfCan";
 import { StatusPill, statusTone } from "@/components/ui";
@@ -49,9 +50,23 @@ export function RecordActionButtons({
   );
 }
 
+export function RecordCrumb({ href, label, current }: { href: string; label: string; current: string }) {
+  return (
+    <>
+      <Link href={href} className="record-back">
+        <ChevronLeft size={14} />
+        {label}
+      </Link>
+      <ChevronRight size={12} className="record-crumb-sep" />
+      <span>{current}</span>
+    </>
+  );
+}
+
 export function RecordShell({
   breadcrumb,
   title,
+  badge,
   subtitle,
   actions,
   stepper,
@@ -62,6 +77,7 @@ export function RecordShell({
 }: {
   breadcrumb: ReactNode;
   title: string;
+  badge?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   stepper?: ReactNode;
@@ -75,7 +91,10 @@ export function RecordShell({
       <div className="record-crumb">{breadcrumb}</div>
       <div className="record-head">
         <div>
-          <h1 className="page-title">{title}</h1>
+          <div className="record-title-row">
+            <h1 className="page-title">{title}</h1>
+            {badge}
+          </div>
           {subtitle ? <div className="record-sub">{subtitle}</div> : null}
         </div>
         {actions ? <div className="record-actions">{actions}</div> : null}
@@ -90,11 +109,24 @@ export function RecordShell({
   );
 }
 
-export function RecordRailBlock({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function RecordRailBlock({
+  title,
+  icon,
+  action,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="record-rail-block">
       <div className="record-rail-head">
-        <h2>{title}</h2>
+        <h2>
+          {icon}
+          {title}
+        </h2>
         {action}
       </div>
       {children}

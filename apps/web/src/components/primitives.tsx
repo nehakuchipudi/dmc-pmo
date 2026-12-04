@@ -1,7 +1,44 @@
 "use client";
 
 import { clsx } from "clsx";
-import { AlertTriangle, Check, Clock, X } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  Boxes,
+  Briefcase,
+  Calendar,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  CheckCircle2,
+  CircleDot,
+  Clock,
+  Contact,
+  FileStack,
+  FileText,
+  Files,
+  FolderKanban,
+  Globe,
+  Inbox,
+  Layers,
+  LayoutGrid,
+  LifeBuoy,
+  LineChart,
+  ListChecks,
+  Mail,
+  MessagesSquare,
+  Package,
+  Paperclip,
+  Receipt,
+  ShoppingCart,
+  StickyNote,
+  User,
+  Users,
+  Wallet,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAppStore } from "@/lib/store";
@@ -145,6 +182,43 @@ export function ProgressBar({ value }: { value: number }) {
   );
 }
 
+const TAB_ICONS: Record<string, LucideIcon> = {
+  Overview: LayoutGrid,
+  Team: Users,
+  Schedule: CalendarRange,
+  Insights: LineChart,
+  Activity: Activity,
+  Attachments: Paperclip,
+  Expenses: Receipt,
+  Billing: Wallet,
+  Stream: MessagesSquare,
+  Contacts: Contact,
+  Work: Briefcase,
+  Tasks: ListChecks,
+  Assets: Boxes,
+  Projects: FolderKanban,
+  Notes: StickyNote,
+  Periods: Calendar,
+  Tickets: LifeBuoy,
+  "Files & Notes": Files,
+  Invoices: FileText,
+  Purchases: ShoppingCart,
+  Materials: Package,
+  Rules: Zap,
+  "Email outbox": Mail,
+  "Email domain": Globe,
+  Templates: FileStack,
+  Open: CircleDot,
+  Resolved: CheckCircle2,
+  All: Layers,
+  Daily: CalendarDays,
+  Weekly: CalendarRange,
+  "My Overview": LayoutGrid,
+  "My Work": Briefcase,
+  "My Requests": Inbox,
+  "My Profile": User,
+};
+
 export function Tabs({
   tabs,
   active,
@@ -158,16 +232,20 @@ export function Tabs({
 }) {
   return (
     <div className={clsx("mb-4 flex flex-nowrap gap-1 overflow-x-auto border-b border-[var(--color-border)]", className)}>
-      {tabs.map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          className={clsx("tab", active === tab && "active")}
-          onClick={() => onChange(tab)}
-        >
-          {tab}
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const Icon = TAB_ICONS[tab];
+        return (
+          <button
+            key={tab}
+            type="button"
+            className={clsx("tab", active === tab && "active")}
+            onClick={() => onChange(tab)}
+          >
+            {Icon ? <Icon size={14} /> : null}
+            {tab}
+          </button>
+        );
+      })}
     </div>
   );
 }
