@@ -2,6 +2,7 @@ export type PackId = "project_management" | "project_delivery" | "service_operat
 
 export type NavGroupId =
   | "project_management"
+  | "employee_portal"
   | "resource_management"
   | "service_operations"
   | "business_management"
@@ -29,6 +30,7 @@ export const PACKS: { id: PackId; label: string; summary: string }[] = [
 
 export const NAV_GROUPS: { id: NavGroupId; label: string; shortLabel: string; summary: string }[] = [
   { id: "project_management", label: "Project Management", shortLabel: "Projects", summary: "Plan, execute, and track projects." },
+  { id: "employee_portal", label: "Employee Portal", shortLabel: "Employee Portal", summary: "Assignments, hours, requests, and clock in or out." },
   { id: "resource_management", label: "Resource Management", shortLabel: "Resources", summary: "Manage people, capacity, and teams." },
   { id: "service_operations", label: "Service Operations", shortLabel: "Services", summary: "End-to-end service and field operations." },
   { id: "business_management", label: "Business Management", shortLabel: "Business", summary: "Contracts, billing, and client relationships." },
@@ -46,6 +48,7 @@ export type NavModule = {
   group: NavGroupId;
   exact?: boolean;
   firmOnly?: boolean;
+  hidden?: boolean;
 };
 
 export const NAV_MODULES: NavModule[] = [
@@ -54,10 +57,10 @@ export const NAV_MODULES: NavModule[] = [
   { href: "/app/work", label: "Work", pack: "project_delivery", group: "project_management" },
   { href: "/app/tickets", label: "Tickets", pack: "project_delivery", group: "project_management" },
   { href: "/app/timesheets", label: "Timesheets", pack: "project_delivery", group: "project_management" },
-  { href: "/app/resources", label: "Resources", pack: "project_delivery", group: "resource_management" },
-  { href: "/app/team", label: "Team Management", pack: "service_operations", group: "resource_management" },
-  { href: "/app/employee", label: "Employee Portal", pack: "service_operations", group: "resource_management" },
-  { href: "/app/roles", label: "Role Management", pack: "service_operations", group: "resource_management" },
+  { href: "/app/resources", label: "Resources", pack: "project_delivery", group: "resource_management", hidden: true },
+  { href: "/app/employee", label: "Employee Portal", pack: "service_operations", group: "employee_portal" },
+  { href: "/app/team", label: "Team Management", pack: "service_operations", group: "service_operations" },
+  { href: "/app/roles", label: "Role Management", pack: "service_operations", group: "service_operations" },
   { href: "/app/work-journey", label: "Work Journey", pack: "service_operations", group: "service_operations" },
   { href: "/app/work-orders", label: "Work Orders", pack: "service_operations", group: "service_operations" },
   { href: "/app/recurring-services", label: "Recurring Services", pack: "service_operations", group: "service_operations" },
@@ -80,6 +83,7 @@ export const NAV_MODULES: NavModule[] = [
 
 export const NAV_GROUP_ORDER: NavGroupId[] = [
   "project_management",
+  "employee_portal",
   "resource_management",
   "service_operations",
   "business_management",

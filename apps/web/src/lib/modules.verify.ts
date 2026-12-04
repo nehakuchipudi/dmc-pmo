@@ -3,7 +3,7 @@ import { DEFAULT_PACKS, NAV_GROUPS, NAV_MODULES, PACKS, customerModuleVisible, h
 import { canUsePack, DEFAULT_ROLE_PACKS, packsForRole } from "./service-ops";
 
 assert.equal(PACKS.length, 3);
-assert.equal(NAV_GROUPS.length, 7);
+assert.equal(NAV_GROUPS.length, 8);
 assert.ok(NAV_MODULES.every((item) => !item.pack || PACKS.some((pack) => pack.id === item.pack)));
 assert.ok(NAV_MODULES.every((item) => NAV_GROUPS.some((group) => group.id === item.group)));
 assert.equal(packForHref("/app/work-orders"), "service_operations");
@@ -24,7 +24,9 @@ assert.equal(isModuleEnabled("/app/ideas", ["project_delivery"], []), false);
 assert.equal(homeSectionOn("ideas", DEFAULT_PACKS, ["/app/ideas"]), false);
 assert.equal(homeSectionOn("ideas", DEFAULT_PACKS), true);
 assert.deepEqual(packsForRole("staff", DEFAULT_ROLE_PACKS), ["project_delivery", "service_operations"]);
-assert.equal(NAV_MODULES.filter((item) => item.group === "service_operations").length, 7);
+assert.equal(NAV_MODULES.filter((item) => item.group === "service_operations").length, 9);
+assert.equal(NAV_MODULES.filter((item) => item.group === "employee_portal" && !item.hidden).length, 1);
+assert.equal(NAV_MODULES.find((item) => item.href === "/app/resources")?.hidden, true);
 assert.equal(NAV_MODULES.filter((item) => item.group === "business_management").length, 5);
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/contacts"));
 assert.ok(NAV_MODULES.some((item) => item.href === "/app/quotes"));
@@ -41,6 +43,7 @@ assert.deepEqual(
   NAV_GROUPS.map((group) => group.id),
   [
     "project_management",
+    "employee_portal",
     "resource_management",
     "service_operations",
     "business_management",
@@ -53,6 +56,7 @@ assert.deepEqual(
   NAV_GROUPS.map((group) => group.label),
   [
     "Project Management",
+    "Employee Portal",
     "Resource Management",
     "Service Operations",
     "Business Management",
@@ -63,7 +67,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   NAV_GROUPS.map((group) => group.shortLabel),
-  ["Projects", "Resources", "Services", "Business", "Analytics", "Admin", "Settings"],
+  ["Projects", "Employee Portal", "Resources", "Services", "Business", "Analytics", "Admin", "Settings"],
 );
 
 assert.equal(homeSectionOn("work_orders", ["project_delivery"]), false);
