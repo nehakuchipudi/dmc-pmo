@@ -45,7 +45,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary:
       "The shell is the frame around every internal page: left nav, search, Create (+), timer, notifications, and your profile.",
     steps: [
-      "Use the left nav groups: Projects, Resources, Services, Business, Analytics, and Admin. Items you cannot access stay hidden.",
+      "Use the left nav: Projects, Employee Portal, Services, Business, Reports & Analytics, and Admin. Items you cannot access stay hidden.",
       "Press Command-K or click Search to jump to sections, companies, projects, people, and invoices.",
       "Opening a company, contact, or project focuses new records on that company until you return to Home.",
       "Create (+) adds a company, contact, project, ticket, milestone, idea, or expense, based on your role.",

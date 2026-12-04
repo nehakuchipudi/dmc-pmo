@@ -124,6 +124,7 @@ const SECTION_WORDS: Record<string, string> = {
 
 const GROUP_ICONS: Record<string, typeof Building2> = {
   project_management: Briefcase,
+  employee_portal: UserRound,
   resource_management: Users,
   service_operations: Wrench,
   business_management: Building2,
@@ -320,6 +321,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : [];
     const modules = NAV_MODULES.filter(
       (item) =>
+        !item.hidden &&
         (item.href !== "/app/instances" || isSuperAdminEmail(user?.email)) &&
         canAccessHref(user?.role, item.href, user?.id) &&
         canUsePack(item.pack ?? null, enabledPacks, user?.role, rolePacks) &&
@@ -401,6 +403,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       items: NAV_MODULES.filter(
         (item) =>
           (item.href !== "/app/instances" || isSuperAdminEmail(user.email)) &&
+          !item.hidden &&
           item.group === group &&
           customerModuleVisible(item.href, dmcWorkspace) &&
           canAccessHref(user.role, item.href, user.id) &&
@@ -629,11 +632,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {!collapsed ? <span>Home</span> : null}
             </Link>
           ) : null}
-          {navGroups.map((group) =>
-            group.id === "intelligence" && group.items.length === 1
-              ? renderModuleLink(group.items[0])
-              : renderCategory(group),
-          )}
+          {navGroups.map((group) => (group.items.length === 1 ? renderModuleLink(group.items[0]) : renderCategory(group)))}
         </nav>
         <div className="nav-footer space-y-1">
           <HelpTrigger onClick={() => openHelp("guide")} collapsed={collapsed} />

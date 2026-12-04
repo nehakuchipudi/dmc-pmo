@@ -365,7 +365,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     summary:
       "Employee Portal is the crew view: assignments, this week's hours, requests, announcements, and clock in or out.",
     howTo: [
-      "Open Employee Portal from Resource Management.",
+      "Open Employee Portal in the left nav.",
       "Use My Overview for assignments, the week grid, and quick actions.",
       "Clock in when you start a visit. Submit time off or an expense from My Requests.",
     ],

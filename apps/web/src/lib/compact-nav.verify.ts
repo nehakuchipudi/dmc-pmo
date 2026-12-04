@@ -38,6 +38,7 @@ assert.match(help, /\{!collapsed \? <span>Help<\/span> : null\}/);
 assert.doesNotMatch(help, /<span>Help & Support<\/span>/);
 
 assert.equal(NAV_GROUPS.find((group) => group.id === "project_management")?.shortLabel, "Projects");
+assert.equal(NAV_GROUPS.find((group) => group.id === "employee_portal")?.shortLabel, "Employee Portal");
 assert.equal(NAV_GROUPS.find((group) => group.id === "resource_management")?.shortLabel, "Resources");
 assert.equal(NAV_GROUPS.find((group) => group.id === "service_operations")?.shortLabel, "Services");
 assert.equal(NAV_GROUPS.find((group) => group.id === "business_management")?.shortLabel, "Business");
