@@ -54,8 +54,8 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Home in the left nav.",
       "Click a number to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity, project status, and milestones. Status counts active, planning, and on hold on open projects. Recent activity uses saved notes and emails, not generated time-entry lines.",
-      "Open projects, open tickets, and overdue invoices stay on the current records. This month, this quarter, and all time change recent activity, milestones, and invoiced amounts.",
+      "Read Recent activity, project status, and milestones. Status uses the status stored on each open project. Recent activity uses saved notes and emails, not generated time-entry lines. Milestone rows show the milestone status.",
+      "Open projects, open tickets, overdue invoices, and overdue milestones stay on the current records. This month, this quarter, and all time change recent activity, upcoming milestones, and invoiced amounts. Budget and earned come from the open projects.",
     ],
     canDo: ["Open Projects, Tickets, Ideas, or Billing from Home", "Read recent activity"],
   },
