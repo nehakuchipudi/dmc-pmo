@@ -16,7 +16,6 @@ import {
   mineTickets,
   mineWorkOrders,
   openPersonalTodos,
-  overduePersonalTodos,
   personalTodosDueBetween,
   personalTodosDueOn,
   PORTAL_TABS,
@@ -104,9 +103,7 @@ export function EmployeePortal() {
     [personalTodos, user?.id],
   );
   const openTodos = openPersonalTodos(mineTodos);
-  const dueToday = personalTodosDueOn(openTodos, today);
   const dueThisWeek = personalTodosDueBetween(openTodos, weekStart, weekEnd);
-  const overdueTodos = overduePersonalTodos(openTodos, today);
 
   function openTab(next: PortalTab) {
     setTab(next);
@@ -139,7 +136,7 @@ export function EmployeePortal() {
 
       {tab === "My Overview" ? (
         <>
-          <MetricGrid className="metric-grid-fit">
+          <MetricGrid className="metric-grid-fit employee-metrics">
             <MetricCard
               label="My assignments"
               value={assignments.length}
@@ -162,8 +159,6 @@ export function EmployeePortal() {
               hint={`${approvedRequests} approved`}
               tone={pendingRequests ? "warn" : "good"}
             />
-          </MetricGrid>
-          <MetricGrid className="metric-grid-fit">
             <MetricCard
               label="Open tasks"
               value={myTasks.length || assignments.filter((row) => row.kind === "Task").length}
@@ -174,17 +169,6 @@ export function EmployeePortal() {
               value={myTickets.length || assignments.filter((row) => row.kind === "Ticket").length}
               hint="Support assigned to you"
               tone={myTickets.length ? "warn" : "good"}
-            />
-            <MetricCard
-              label="My to-dos"
-              value={openTodos.length}
-              hint={dueThisWeek.length ? `${dueThisWeek.length} due this week` : "None due this week"}
-            />
-            <MetricCard
-              label="Due today"
-              value={dueToday.length}
-              hint={overdueTodos.length ? `${overdueTodos.length} overdue` : "None overdue"}
-              tone={overdueTodos.length ? "bad" : dueToday.length ? "warn" : "good"}
             />
           </MetricGrid>
 
@@ -292,26 +276,27 @@ export function EmployeePortal() {
                 </h2>
               </div>
               <p className="mb-3 text-sm text-[var(--color-muted)]">To-dos due this week ({formatWeekRange(weekStart)})</p>
-              <div className="employee-week">
+              <ul className="employee-week-list">
                 {week.map((day) => {
                   const items = personalTodosDueOn(openTodos, day);
+                  const when = new Date(`${day}T12:00:00`);
                   return (
-                    <div key={day} className="journey-step">
-                      <div className="journey-step-label">{new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })}</div>
-                      <div className="journey-step-value">{new Date(`${day}T12:00:00`).getDate()}</div>
-                      {items.length ? (
-                        <ul className="employee-day-items">
-                          {items.map((item) => (
-                            <li key={item.id}>{item.title}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <div className="mt-1 text-sm text-[var(--color-muted)]">None</div>
-                      )}
-                    </div>
+                    <li key={day}>
+                      <div className="employee-week-day">
+                        <span>{when.toLocaleDateString("en-US", { weekday: "short" })}</span>
+                        <strong>{when.getDate()}</strong>
+                      </div>
+                      <div className="employee-week-items">
+                        {items.length ? (
+                          items.map((item) => <span key={item.id}>{item.title}</span>)
+                        ) : (
+                          <span className="is-empty">None</span>
+                        )}
+                      </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
 
             <div className="panel p-5">
