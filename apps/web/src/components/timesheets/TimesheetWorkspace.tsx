@@ -345,6 +345,8 @@ export function TimesheetWorkspace() {
   return (
     <div className="fade-in">
       <PageHeader
+        kicker="Timesheet"
+        wave
         title={view === "Overview" ? "Timesheet overview" : view === "Daily" ? "Daily timesheet" : "Weekly timesheet"}
         subtitle="Search work, click a day to log or edit, and keep extra tools in the menu."
         actions={
@@ -462,8 +464,8 @@ export function TimesheetWorkspace() {
             prevLabel="Previous range"
             nextLabel="Next range"
           />
-          <div className="panel overflow-auto">
-            <table className="table">
+          <div className="panel table-wrap list-sheet">
+            <table className="table ts-overview">
               <thead>
                 <tr>
                   <th>Work logged against</th>
@@ -482,7 +484,7 @@ export function TimesheetWorkspace() {
                     const open = openCompanies[company.companyId] ?? true;
                     return (
                       <Fragment key={company.companyId}>
-                        <tr>
+                        <tr className="ts-company">
                           <td>
                             <button
                               type="button"
@@ -500,7 +502,8 @@ export function TimesheetWorkspace() {
                             <div className="ts-total-cell">
                               <span className="tabular-nums">{formatDuration(company.total)}</span>
                               <span className="ts-overview-bar" aria-hidden>
-                                <span style={{ width: `${company.total ? (company.billable / company.total) * 100 : 0}%` }} />
+                                <span className="is-hours" style={{ width: company.total ? "100%" : "0%" }} />
+                                <span className="is-billable" style={{ width: `${company.total ? (company.billable / company.total) * 100 : 0}%` }} />
                               </span>
                             </div>
                           </td>
@@ -523,12 +526,20 @@ export function TimesheetWorkspace() {
                       </Fragment>
                     );
                   })}
-                <tr>
-                  <td className="font-semibold">Total</td>
-                  <td className="font-semibold">{reportTotals.activities}</td>
-                  <td className="font-semibold tabular-nums">{formatDuration(reportTotals.nonbillable)}</td>
-                  <td className="font-semibold tabular-nums">{formatDuration(reportTotals.billable)}</td>
-                  <td className="font-semibold tabular-nums">{formatDuration(reportTotals.total)}</td>
+                <tr className="ts-total">
+                  <td>Total</td>
+                  <td>{reportTotals.activities}</td>
+                  <td className="tabular-nums">{formatDuration(reportTotals.nonbillable)}</td>
+                  <td className="tabular-nums">{formatDuration(reportTotals.billable)}</td>
+                  <td>
+                    <div className="ts-total-cell">
+                      <span className="tabular-nums">{formatDuration(reportTotals.total)}</span>
+                      <span className="ts-overview-bar" aria-hidden>
+                        <span className="is-hours" style={{ width: reportTotals.total ? "100%" : "0%" }} />
+                        <span className="is-billable" style={{ width: `${reportTotals.total ? (reportTotals.billable / reportTotals.total) * 100 : 0}%` }} />
+                      </span>
+                    </div>
+                  </td>
                   <td className="font-semibold tabular-nums">{money(reportTotals.amount)}</td>
                   <td className="font-semibold tabular-nums">{money(reportTotals.cost)}</td>
                 </tr>
@@ -560,7 +571,7 @@ export function TimesheetWorkspace() {
             jumpLabel="Weekly timesheet"
             onJump={() => changeView("Weekly")}
           />
-          <div className="panel ts-timeline-panel">
+          <div className="panel ts-timeline-panel list-sheet">
             <div className="ts-timeline">
               <button type="button" className="btn btn-ghost" onClick={() => setHorizon((h) => Math.max(5, h - 2))}>
                 Earlier
@@ -607,7 +618,7 @@ export function TimesheetWorkspace() {
             </div>
           </div>
           <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
-            <div className="panel ts-day-list">
+            <div className="panel ts-day-list list-sheet">
               {dailyMode === "Grouped"
                 ? Object.entries(
                     dayEntries.reduce<Record<string, typeof dayEntries>>((acc, entry) => {
@@ -651,7 +662,7 @@ export function TimesheetWorkspace() {
                   ))}
               {!dayEntries.length ? <p className="p-6 text-sm text-[var(--color-muted)]">No time on this day yet.</p> : null}
             </div>
-            <aside className="panel p-4">
+            <aside className="panel list-sheet p-4">
               <h3 className="mb-2 text-sm font-semibold text-[var(--color-navy)]">My work</h3>
               <div className="mb-3 flex flex-wrap gap-2">
                 {(["Committed", "Overdue", "All"] as const).map((item) => (
@@ -762,7 +773,7 @@ export function TimesheetWorkspace() {
               </ul>
             ) : null}
           </div>
-          <div className="panel overflow-auto">
+          <div className="panel table-wrap list-sheet">
             <div className="timesheet-week">
               <div className="timesheet-week-head">
                 <div />
