@@ -30,7 +30,7 @@ export const PACKS: { id: PackId; label: string; summary: string }[] = [
 
 export const NAV_GROUPS: { id: NavGroupId; label: string; shortLabel: string; summary: string }[] = [
   { id: "project_management", label: "Project Management", shortLabel: "Projects", summary: "Plan, execute, and track projects." },
-  { id: "employee_portal", label: "Employee Portal", shortLabel: "Employee Portal", summary: "Assignments, hours, requests, and clock in or out." },
+  { id: "employee_portal", label: "Employee Portal", shortLabel: "Employee Portal", summary: "Assignments, hours, requests, and the weekly timesheet." },
   { id: "resource_management", label: "Resource Management", shortLabel: "Resources", summary: "Manage people, capacity, and teams." },
   { id: "service_operations", label: "Service Operations", shortLabel: "Services", summary: "End-to-end service and field operations." },
   { id: "business_management", label: "Business Management", shortLabel: "Business", summary: "Contracts, billing, and client relationships." },

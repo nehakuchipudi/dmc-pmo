@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Briefcase, CalendarDays, CheckSquare, ChevronRight, Clock3, Inbox, ListTodo, Receipt, Ticket, Timer, Zap, type LucideIcon } from "lucide-react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
-import { MetricCard, MetricGrid } from "@/components/ppm/PpmWidgets";
 import { Avatar, Field, Modal, PageHeader, StatusPill, Tabs, TextInput, statusTone } from "@/components/ui";
 import { roleLabel, useAuth } from "@/lib/auth";
 import {
@@ -35,6 +35,84 @@ import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 import { formatWeekRange, startOfWeek, todayIso, weekDays } from "@/lib/timesheet";
 
+function PortalMetric({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  href,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string | number;
+  hint: string;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="portal-metric-icon" aria-hidden="true">
+        <Icon size={16} strokeWidth={1.75} />
+      </span>
+      <span className="portal-metric-copy">
+        <span className="portal-metric-label">{label}</span>
+        <span className="portal-metric-value">{value}</span>
+        <span className="portal-metric-hint">{hint}</span>
+      </span>
+    </>
+  );
+  if (href) return <Link href={href} className="portal-metric">{body}</Link>;
+  if (onClick) {
+    return (
+      <button type="button" className="portal-metric" onClick={onClick}>
+        {body}
+      </button>
+    );
+  }
+  return <div className="portal-metric">{body}</div>;
+}
+
+function PortalHead({ icon: Icon, title, action }: { icon: LucideIcon; title: string; action?: ReactNode }) {
+  return (
+    <div className="portal-head">
+      <h2>
+        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+        {title}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
+function PortalAction({
+  icon: Icon,
+  label,
+  href,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="portal-action-icon" aria-hidden="true">
+        <Icon size={15} strokeWidth={1.75} />
+      </span>
+      <span>{label}</span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </>
+  );
+  if (href) return <Link href={href} className="portal-action">{body}</Link>;
+  return (
+    <button type="button" className="portal-action" onClick={onClick}>
+      {body}
+    </button>
+  );
+}
+
 export function EmployeePortal() {
   const { user, can, canSeeFinancials } = useAuth();
   const router = useRouter();
@@ -56,8 +134,6 @@ export function EmployeePortal() {
   const notifications = useAppStore((s) => s.notifications);
   const team = useAppStore((s) => s.team);
   const fieldClocks = useAppStore((s) => s.fieldClocks);
-  const clockInField = useAppStore((s) => s.clockInField);
-  const clockOutField = useAppStore((s) => s.clockOutField);
   const personalTodos = useAppStore((s) => s.personalTodos);
   const addPersonalTodo = useAppStore((s) => s.addPersonalTodo);
   const setPersonalTodoDone = useAppStore((s) => s.setPersonalTodoDone);
@@ -115,70 +191,66 @@ export function EmployeePortal() {
   }
 
   return (
-    <div className="fade-in">
+    <div className="employee-portal fade-in">
       <PageHeader
         title="Employee Portal"
         subtitle="Your work, schedule, requests, and key information in one place."
-        actions={
-          openClock ? (
-            <button type="button" className="btn btn-primary" onClick={() => clockOutField(name)}>
-              Clock out
-            </button>
-          ) : (
-            <button type="button" className="btn btn-primary" onClick={() => clockInField(name)}>
-              Clock in
-            </button>
-          )
-        }
       />
 
-      <Tabs tabs={[...PORTAL_TABS]} active={tab} onChange={(value) => openTab(value as PortalTab)} />
+      <Tabs
+        tabs={[...PORTAL_TABS, "Timesheet"]}
+        active={tab}
+        onChange={(value) => {
+          if (value === "Timesheet") {
+            router.push("/app/timesheets/?view=Weekly");
+            return;
+          }
+          openTab(value as PortalTab);
+        }}
+      />
 
       {tab === "My Overview" ? (
         <>
-          <MetricGrid className="metric-grid-fit employee-metrics">
-            <MetricCard
-              label="My assignments"
+          <div className="employee-metrics">
+            <PortalMetric
+              icon={Briefcase}
+              label="My Assignments"
               value={assignments.length}
               hint={`${assignments.filter((row) => row.kind === "Project").length} projects · ${assignments.filter((row) => row.kind === "Work order").length} work orders`}
             />
-            <MetricCard
-              label="This week's schedule"
+            <PortalMetric
+              icon={CalendarDays}
+              label="This Week's Schedule"
               value={dueThisWeek.length}
               hint={dueThisWeek.length ? "To-dos due Monday to Friday" : "No to-dos due this week"}
             />
-            <MetricCard
+            <PortalMetric
+              icon={Clock3}
               label="Timesheet"
               value={`${timesheetHours}h`}
               hint="Logged this week"
-              tone={timesheetHours >= plannedTotal && plannedTotal ? "good" : "warn"}
+              href="/app/timesheets/?view=Weekly"
             />
-            <MetricCard
-              label="My requests"
-              value={pendingRequests ? `${pendingRequests} pending` : "None pending"}
-              hint={`${approvedRequests} approved`}
-              tone={pendingRequests ? "warn" : "good"}
-            />
-            <MetricCard
-              label="Open tasks"
+            <PortalMetric
+              icon={CheckSquare}
+              label="Open Tasks"
               value={myTasks.length || assignments.filter((row) => row.kind === "Task").length}
               hint="Assigned work still open"
             />
-            <MetricCard
+            <PortalMetric
+              icon={Ticket}
               label="Tickets"
               value={myTickets.length || assignments.filter((row) => row.kind === "Ticket").length}
               hint="Support assigned to you"
-              tone={myTickets.length ? "warn" : "good"}
             />
-          </MetricGrid>
+          </div>
 
-          <div className="panel mb-4 p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="section-title" style={{ margin: 0 }}>
-                My to-do list
-              </h2>
-              <span className="text-sm text-[var(--color-muted)]">Only you see this list</span>
-            </div>
+          <div className="panel portal-card mb-4">
+            <PortalHead
+              icon={ListTodo}
+              title="My To-Do List"
+              action={<span className="portal-note">Only you see this list</span>}
+            />
             <form
               className="employee-todo-form"
               onSubmit={(event) => {
@@ -192,7 +264,7 @@ export function EmployeePortal() {
             >
               <TextInput
                 aria-label="To-do"
-                placeholder="Add a personal to-do"
+                placeholder="Add a personal to-do..."
                 value={todoTitle}
                 onChange={(event) => setTodoTitle(event.target.value)}
                 required
@@ -236,15 +308,16 @@ export function EmployeePortal() {
           </div>
 
           <div className="split-3">
-            <div className="panel p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="section-title" style={{ margin: 0 }}>
-                  My assignments
-                </h2>
-                <button type="button" className="text-sm text-[var(--color-navy)]" onClick={() => openTab("My Work")}>
-                  View all
-                </button>
-              </div>
+            <div className="panel portal-card">
+              <PortalHead
+                icon={Briefcase}
+                title="My Assignments"
+                action={
+                  <button type="button" className="portal-link" onClick={() => openTab("My Work")}>
+                    View all <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                }
+              />
               {assignments.length ? (
                 assignments.slice(0, 5).map((row) => (
                   <Link key={row.id} href={row.href} className="insight-card block">
@@ -269,13 +342,9 @@ export function EmployeePortal() {
               )}
             </div>
 
-            <div className="panel p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="section-title" style={{ margin: 0 }}>
-                  My schedule
-                </h2>
-              </div>
-              <p className="mb-3 text-sm text-[var(--color-muted)]">To-dos due this week ({formatWeekRange(weekStart)})</p>
+            <div className="panel portal-card">
+              <PortalHead icon={CalendarDays} title="My Schedule" />
+              <p className="portal-note mb-3">To-dos due this week ({formatWeekRange(weekStart)})</p>
               <ul className="employee-week-list">
                 {week.map((day) => {
                   const items = personalTodosDueOn(openTodos, day);
@@ -299,55 +368,27 @@ export function EmployeePortal() {
               </ul>
             </div>
 
-            <div className="panel p-5">
-              <h2 className="section-title">Quick actions</h2>
-              <Link href="/app/timesheets/?view=Daily" className="insight-card block">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium">Log timesheet</span>
-                  <span className="text-[var(--color-muted)]">→</span>
-                </div>
-              </Link>
-              <Link href="/app/work-schedule" className="insight-card block">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium">View schedule</span>
-                  <span className="text-[var(--color-muted)]">→</span>
-                </div>
-              </Link>
-              <button type="button" className="insight-card block w-full text-left" onClick={() => setTimeOffOpen(true)}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium">Request time off</span>
-                  <span className="text-[var(--color-muted)]">→</span>
-                </div>
-              </button>
-              {can("create_expense") ? (
-                <button type="button" className="insight-card block w-full text-left" onClick={() => setCreateKind("expense")}>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium">Submit expense</span>
-                    <span className="text-[var(--color-muted)]">→</span>
-                  </div>
-                </button>
-              ) : null}
-              {can("log_time") ? (
-                <button type="button" className="insight-card block w-full text-left" onClick={() => setCreateKind("time")}>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium">Log hours</span>
-                    <span className="text-[var(--color-muted)]">→</span>
-                  </div>
-                </button>
-              ) : null}
+            <div className="panel portal-card">
+              <PortalHead icon={Zap} title="Quick Actions" />
+              <PortalAction icon={Clock3} label="Log timesheet" href="/app/timesheets/?view=Weekly" />
+              <PortalAction icon={CalendarDays} label="View schedule" href="/app/work-schedule" />
+              <PortalAction icon={Inbox} label="Request time off" onClick={() => setTimeOffOpen(true)} />
+              {can("create_expense") ? <PortalAction icon={Receipt} label="Submit expense" onClick={() => setCreateKind("expense")} /> : null}
+              {can("log_time") ? <PortalAction icon={Timer} label="Log hours" onClick={() => setCreateKind("time")} /> : null}
             </div>
           </div>
 
           <div className="mt-4 split-2">
-            <div className="panel p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="section-title" style={{ margin: 0 }}>
-                  My requests
-                </h2>
-                <button type="button" className="text-sm text-[var(--color-navy)]" onClick={() => openTab("My Requests")}>
-                  View all
-                </button>
-              </div>
+            <div className="panel portal-card">
+              <PortalHead
+                icon={Inbox}
+                title="My Requests"
+                action={
+                  <button type="button" className="portal-link" onClick={() => openTab("My Requests")}>
+                    View all <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                }
+              />
               {requests.length ? (
                 requests.slice(0, 4).map((row) => (
                   <div key={row.id} className="insight-card">
@@ -364,15 +405,16 @@ export function EmployeePortal() {
                 <p className="text-sm text-[var(--color-muted)]">No time off or expenses on file.</p>
               )}
             </div>
-            <div className="panel p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="section-title" style={{ margin: 0 }}>
-                  Announcements
-                </h2>
-                <Link href="/app/documents" className="text-sm text-[var(--color-navy)]">
-                  View all
-                </Link>
-              </div>
+            <div className="panel portal-card">
+              <PortalHead
+                icon={ListTodo}
+                title="Announcements"
+                action={
+                  <Link href="/app/documents" className="portal-link">
+                    View all <ChevronRight size={14} aria-hidden="true" />
+                  </Link>
+                }
+              />
               {(announcements.length ? announcements : firmAnnouncements()).map((row) => (
                 <Link key={row.id} href={row.href || "/app/employee"} className="insight-card block">
                   <div className="flex items-center justify-between gap-3">
@@ -391,10 +433,8 @@ export function EmployeePortal() {
 
       {tab === "My Work" ? (
         <div className="space-y-4">
-          <div className="panel overflow-hidden">
-            <div className="p-4 pb-0">
-              <h2 className="section-title">Assignments</h2>
-            </div>
+          <div className="panel portal-card portal-table overflow-hidden">
+            <PortalHead icon={Briefcase} title="Assignments" />
             <table className="table">
               <thead>
                 <tr>
@@ -432,8 +472,8 @@ export function EmployeePortal() {
             </table>
           </div>
           <div className="split-2">
-            <div className="panel p-5">
-              <h2 className="section-title">Jobs today</h2>
+            <div className="panel portal-card">
+              <PortalHead icon={CalendarDays} title="Jobs today" />
               {myJobs.filter((row) => row.scheduled === todayIso()).length ? (
                 myJobs
                   .filter((row) => row.scheduled === todayIso())
@@ -449,9 +489,9 @@ export function EmployeePortal() {
                 <p className="text-sm text-[var(--color-muted)]">No field jobs scheduled today.</p>
               )}
             </div>
-            <div className="panel p-5">
-              <h2 className="section-title">Hours this week</h2>
-              <div className="space-y-2 text-sm">
+            <div className="panel portal-card">
+              <PortalHead icon={Clock3} title="Hours this week" />
+              <div className="portal-stats">
                 <div className="flex justify-between">
                   <span>Scheduled</span>
                   <span className="font-semibold">{plannedTotal}h</span>
@@ -472,7 +512,7 @@ export function EmployeePortal() {
 
       {tab === "My Requests" ? (
         <div className="space-y-4">
-          <div className="page-header-actions">
+          <div className="portal-toolbar">
             <button type="button" className="btn btn-ghost" onClick={() => setTimeOffOpen(true)}>
               Request time off
             </button>
@@ -482,7 +522,8 @@ export function EmployeePortal() {
               </button>
             ) : null}
           </div>
-          <div className="panel overflow-hidden">
+          <div className="panel portal-card portal-table overflow-hidden">
+            <PortalHead icon={Inbox} title="Requests" />
             <table className="table">
               <thead>
                 <tr>
@@ -518,8 +559,8 @@ export function EmployeePortal() {
 
       {tab === "My Profile" ? (
         <div className="split-2">
-          <div className="panel p-5">
-            <h2 className="section-title">Profile</h2>
+          <div className="panel portal-card">
+            <PortalHead icon={Briefcase} title="Profile" />
             <div className="flex items-center gap-3">
               <Avatar initials={member?.initials || user?.initials || ""} name={name} size={48} />
               <div>
@@ -527,7 +568,7 @@ export function EmployeePortal() {
                 <div className="text-sm text-[var(--color-muted)]">{member?.title || (user?.role ? roleLabel(user.role) : "Staff")}</div>
               </div>
             </div>
-            <div className="mt-4 space-y-2 text-sm">
+            <div className="portal-stats mt-4">
               <div className="flex justify-between gap-3">
                 <span>Email</span>
                 <span className="font-medium">{member?.email || user?.email || "None"}</span>
@@ -556,9 +597,9 @@ export function EmployeePortal() {
               </div>
             </div>
           </div>
-          <div className="panel p-5">
-            <h2 className="section-title">This week</h2>
-            <div className="space-y-2 text-sm">
+          <div className="panel portal-card">
+            <PortalHead icon={CalendarDays} title="This week" />
+            <div className="portal-stats">
               <div className="flex justify-between">
                 <span>Assignments</span>
                 <span className="font-semibold">{assignments.length}</span>

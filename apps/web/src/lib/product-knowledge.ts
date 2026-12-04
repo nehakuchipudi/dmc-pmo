@@ -352,7 +352,7 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Turn on Service operations in Settings, Capabilities.",
       "Create a work order, start it, then submit it for approval.",
-      "Generate the next visit from Recurring Services, or clock in from Employee Portal.",
+      "Generate the next visit from Recurring Services.",
     ],
     canDo: ["Create a work order", "Approve or send back a job", "Start a service operations trial"],
   },
@@ -367,9 +367,9 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     howTo: [
       "Open Employee Portal in the left nav.",
       "Add to-dos on My Overview. The list belongs to the signed-in person, so each login sees a different list.",
-      "This week's schedule lists the open to-dos due Monday to Friday. Clock in from the page header, and submit time off or an expense from My Requests.",
+      "This week's schedule lists the open to-dos due Monday to Friday. The Timesheet tab opens the weekly timesheet. Time off or an expense starts from My Requests.",
     ],
-    canDo: ["Clock in or out", "Request time off", "Open assigned work"],
+    canDo: ["Open the weekly timesheet", "Request time off", "Open assigned work"],
   },
   {
     id: "portal",
