@@ -361,13 +361,13 @@ export const PRODUCT_TOPICS: ProductTopic[] = [
     title: "Employee Portal",
     href: "/app/employee",
     viewCap: "view_service_ops",
-    keywords: ["employee portal", "clock in", "my schedule", "time off", "timesheet", "my assignments"],
+    keywords: ["employee portal", "clock in", "my schedule", "time off", "timesheet", "my assignments", "to-do", "todo"],
     summary:
-      "Employee Portal is the crew view: assignments, this week's hours, requests, announcements, and clock in or out.",
+      "Employee Portal is the crew view: a personal to-do list, assignments, this week's due items, requests, and announcements.",
     howTo: [
       "Open Employee Portal in the left nav.",
-      "Use My Overview for assignments, the week grid, and quick actions.",
-      "Clock in when you start a visit. Submit time off or an expense from My Requests.",
+      "Add to-dos on My Overview. The list belongs to the signed-in person, so each login sees a different list.",
+      "This week's schedule lists the open to-dos due Monday to Friday. Clock in from the page header, and submit time off or an expense from My Requests.",
     ],
     canDo: ["Clock in or out", "Request time off", "Open assigned work"],
   },

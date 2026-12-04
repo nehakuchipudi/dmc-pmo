@@ -144,6 +144,7 @@ import type {
   ProjectWorkflow,
   Role,
   ResourceAllocation,
+  PersonalTodo,
   ReportRun,
   ReportRunAction,
   SavedReport,
@@ -379,6 +380,7 @@ type AppState = {
   promotionalTrial: PromotionalTrial;
   savedReports: SavedReport[];
   reportRuns: ReportRun[];
+  personalTodos: PersonalTodo[];
 
   pushToast: (message: string, tone?: Toast["tone"]) => void;
   setPlanError: (error: TimelineError | null) => void;
@@ -682,6 +684,9 @@ type AppState = {
   setReportSchedule: (id: string, schedule: SavedReport["schedule"], builtin?: Omit<SavedReport, "id" | "createdAt" | "kind" | "schedule">) => void;
   deleteSavedReport: (id: string) => void;
   recordReportRun: (input: { reportId: string; reportName: string; action: ReportRunAction; actor: string; rows: number }) => void;
+  addPersonalTodo: (input: { ownerId: string; title: string; due: string }) => string;
+  setPersonalTodoDone: (id: string, ownerId: string, done: boolean) => void;
+  deletePersonalTodo: (id: string, ownerId: string) => void;
   startTrial: () => void;
 };
 
@@ -1052,6 +1057,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   ...loadServiceRecords(),
   savedReports: [],
   reportRuns: [],
+  personalTodos: [],
 
   pushToast: (message, tone = "success") => {
     const id = uid("toast");
@@ -4706,6 +4712,31 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!requireCap(get, "view_reports")) return;
     const run: ReportRun = { ...input, id: uid("rr"), at: new Date().toISOString() };
     set((s) => ({ reportRuns: [run, ...s.reportRuns].slice(0, 40) }));
+  },
+
+  addPersonalTodo: ({ ownerId, title, due }) => {
+    const text = title.trim();
+    if (!ownerId || !text || !due) return "";
+    const id = uid("todo");
+    const row: PersonalTodo = { id, ownerId, title: text, due, done: false, createdAt: new Date().toISOString() };
+    set((s) => ({ personalTodos: [row, ...s.personalTodos] }));
+    get().pushToast("To-do added");
+    return id;
+  },
+
+  setPersonalTodoDone: (id, ownerId, done) => {
+    if (!ownerId) return;
+    const row = get().personalTodos.find((item) => item.id === id);
+    if (!row || row.ownerId !== ownerId) return;
+    set((s) => ({ personalTodos: s.personalTodos.map((item) => (item.id === id ? { ...item, done } : item)) }));
+  },
+
+  deletePersonalTodo: (id, ownerId) => {
+    if (!ownerId) return;
+    const row = get().personalTodos.find((item) => item.id === id);
+    if (!row || row.ownerId !== ownerId) return;
+    set((s) => ({ personalTodos: s.personalTodos.filter((item) => item.id !== id) }));
+    get().pushToast("To-do removed");
   },
 
   startTrial: () => {
