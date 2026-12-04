@@ -26,7 +26,7 @@ import { homeSectionOn } from "@/lib/modules";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 import { todayIso } from "@/lib/timesheet";
-import type { ActivityItem, ActivityType, Invoice } from "@/lib/types";
+import type { ActivityItem, ActivityType, Invoice, ProjectStatus } from "@/lib/types";
 import { isSampleRecord } from "@/lib/workspace-sample";
 
 function firstName(name?: string) {
@@ -49,24 +49,47 @@ function periodPhrase(period: HomePeriod) {
   return "this quarter";
 }
 
-function projectHint(active: number, planning: number, onHold: number) {
-  const parts = [
-    active ? `${active} active` : "",
-    planning ? `${planning} planning` : "",
-    onHold ? `${onHold} on hold` : "",
-  ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "None open";
+type StatusCount = { status: ProjectStatus; count: number };
+
+const STATUS_TONE: Record<ProjectStatus, string> = {
+  Draft: "is-draft",
+  Planning: "is-risk",
+  Active: "is-track",
+  "On Hold": "is-behind",
+  "At Risk": "is-watch",
+  Completed: "is-track",
+  Cancelled: "is-draft",
+};
+
+const STATUS_COLOR: Record<ProjectStatus, string> = {
+  Draft: "#94a3b8",
+  Planning: "var(--color-warning)",
+  Active: "var(--color-success)",
+  "On Hold": "var(--color-danger)",
+  "At Risk": "#c2410c",
+  Completed: "var(--color-success)",
+  Cancelled: "#94a3b8",
+};
+
+function statusLabel(status: ProjectStatus, sentence: boolean) {
+  if (sentence && status === "Planning") return "in planning";
+  if (sentence && status === "Draft") return "in draft";
+  return status.toLowerCase();
 }
 
-function statusNote(active: number, planning: number, onHold: number) {
-  const total = active + planning + onHold;
-  if (!total) return "No open projects.";
-  const parts = [
-    active ? `${active} active` : "",
-    planning ? `${planning} in planning` : "",
-    onHold ? `${onHold} on hold` : "",
+function projectHint(rows: StatusCount[]) {
+  if (!rows.length) return "None open";
+  return rows.map((row) => `${row.count} ${statusLabel(row.status, false)}`).join(" · ");
+}
+
+function statusNote(rows: StatusCount[], progress: number, pastDue: number) {
+  if (!rows.length) return "No open projects.";
+  const parts = rows.map((row) => `${row.count} ${statusLabel(row.status, true)}`);
+  const extra = [
+    progress > 0 ? `Average progress ${progress}%.` : "",
+    pastDue ? `${pastDue} past due.` : "",
   ].filter(Boolean);
-  return `${parts.join(", ")}.`;
+  return `${parts.join(", ")}.${extra.length ? ` ${extra.join(" ")}` : ""}`;
 }
 
 function activityBadge(item: ActivityItem) {
@@ -114,12 +137,7 @@ function invoiceTrend(invoices: Invoice[], period: HomePeriod, today: string) {
   return [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([, value]) => value);
 }
 
-function Donut({ active, planning, onHold }: { active: number; planning: number; onHold: number }) {
-  const parts = [
-    { value: active, color: "var(--color-success)" },
-    { value: planning, color: "var(--color-warning)" },
-    { value: onHold, color: "var(--color-danger)" },
-  ];
+function Donut({ parts }: { parts: { value: number; color: string }[] }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -295,7 +313,7 @@ function WorkspaceHome() {
           href: "/app/projects",
           label: "Active projects",
           value: snapshot.activeProjects,
-          hint: projectHint(snapshot.active, snapshot.planning, snapshot.onHold),
+          hint: projectHint(snapshot.statuses),
           tone: "is-projects",
           icon: FolderKanban,
         }
@@ -332,8 +350,9 @@ function WorkspaceHome() {
       : null,
   ].filter((row): row is { href: string; label: string; value: number; hint: string; tone: string; icon: LucideIcon } => Boolean(row));
 
-  const totalOpen = snapshot.active + snapshot.planning + snapshot.onHold;
+  const totalOpen = snapshot.statuses.reduce((sum, row) => sum + row.count, 0);
   const spendLabel = snapshot.spendBasis === "earned" ? "Earned" : "Spent";
+  const budgetShare = snapshot.budgeted ? Math.min(100, Math.round((snapshot.actual / snapshot.budgeted) * 100)) : 0;
 
   return (
     <div className="fade-in">
@@ -344,7 +363,7 @@ function WorkspaceHome() {
             <p className="home-kicker">Dashboard</p>
             <h1>Welcome back, {firstName(user?.name)}</h1>
             <p>
-              Open projects, tickets, and overdue invoices. Activity, milestones, and new invoices follow {periodPhrase(period)}.
+              Open projects, tickets, and overdue invoices stay current. Activity and new invoices follow {periodPhrase(period)}.
             </p>
           </div>
           <label className="home-period-btn">
@@ -389,30 +408,27 @@ function WorkspaceHome() {
               </Link>
             </div>
             <div className="home-status-card">
-              <Donut active={snapshot.active} planning={snapshot.planning} onHold={snapshot.onHold} />
+              <Donut
+                parts={snapshot.statuses.map((row) => ({ value: row.count, color: STATUS_COLOR[row.status] }))}
+              />
               <ul className="home-status">
-                {(
-                  [
-                    ["Active", snapshot.active, "is-track"],
-                    ["Planning", snapshot.planning, "is-risk"],
-                    ["On hold", snapshot.onHold, "is-behind"],
-                  ] as const
-                ).map(([label, count, tone]) => {
-                  const width = totalOpen ? Math.round((count / totalOpen) * 100) : 0;
+                {snapshot.statuses.map((row) => {
+                  const width = totalOpen ? Math.round((row.count / totalOpen) * 100) : 0;
+                  const tone = STATUS_TONE[row.status];
                   return (
-                    <li key={label}>
+                    <li key={row.status}>
                       <span className={`home-legend ${tone}`} />
-                      <span>{label}</span>
+                      <span>{row.status}</span>
                       <span className="home-status-track" aria-hidden="true">
-                        <i className={tone} style={{ width: count ? `max(${width}%, 8px)` : "0%" }} />
+                        <i className={tone} style={{ width: row.count ? `max(${width}%, 8px)` : "0%" }} />
                       </span>
-                      <span>{count}</span>
+                      <span>{row.count}</span>
                     </li>
                   );
                 })}
               </ul>
             </div>
-            <p className="home-status-note">{statusNote(snapshot.active, snapshot.planning, snapshot.onHold)}</p>
+            <p className="home-status-note">{statusNote(snapshot.statuses, snapshot.progress, snapshot.pastDue)}</p>
           </section>
         ) : null}
 
@@ -468,6 +484,7 @@ function WorkspaceHome() {
               <h2 className="home-panel-title">
                 <Flag size={16} />
                 {snapshot.milestoneMode === "overdue" ? "Overdue milestones" : "Upcoming milestones"}
+                {snapshot.milestoneTotal ? <span className="home-count">{snapshot.milestoneTotal}</span> : null}
               </h2>
               <Link href="/app/projects">
                 View all <ChevronRight size={14} />
@@ -486,9 +503,10 @@ function WorkspaceHome() {
                           <span className="home-milestone-name">{row.name}</span>
                           <span className="home-milestone-meta">
                             {project?.name ?? "Project"} · {formatDisplayDate(row.due)}
+                            {overdue ? "" : ` · ${dueIn(row.due, today)}`}
                           </span>
                         </span>
-                        <span className={overdue ? "pill pill-danger" : "pill pill-info"}>{dueIn(row.due, today)}</span>
+                        <span className={overdue ? "pill pill-danger" : "pill pill-info"}>{row.status}</span>
                       </Link>
                     </li>
                   );
@@ -496,7 +514,11 @@ function WorkspaceHome() {
               </ul>
             ) : (
               <p className="text-sm text-[var(--color-muted)]">
-                {period === "all" ? "No open milestones." : `No milestones due ${periodPhrase(period)}.`}
+                {snapshot.milestoneMode === "overdue"
+                  ? "No overdue milestones."
+                  : period === "all"
+                    ? "No open milestones."
+                    : `No milestones due ${periodPhrase(period)}.`}
               </p>
             )}
           </section>
@@ -528,6 +550,11 @@ function WorkspaceHome() {
                     <strong>{money(snapshot.actual)}</strong>
                   </div>
                 </div>
+                {snapshot.budgeted ? (
+                  <div className="home-money-track" role="img" aria-label={`${spendLabel} is ${budgetShare}% of budget`}>
+                    <i style={{ width: `${budgetShare}%` }} />
+                  </div>
+                ) : null}
                 <p className="home-money-extra">Invoiced {money(snapshot.invoiced)}</p>
               </div>
               {trend.length > 1 ? <Sparkline points={trend} /> : <p className="home-money-extra">No invoice trend in this period.</p>}

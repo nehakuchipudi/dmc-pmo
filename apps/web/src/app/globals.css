@@ -1543,7 +1543,7 @@ button, input, select, textarea { font: inherit; }
 }
 .home-status li {
   display: grid;
-  grid-template-columns: 14px 78px minmax(0, 1fr) 28px;
+  grid-template-columns: 14px 88px minmax(0, 1fr) 28px;
   gap: 8px;
   align-items: center;
   font-size: 0.86rem;
@@ -1561,6 +1561,8 @@ button, input, select, textarea { font: inherit; }
 .home-legend.is-track { background: var(--color-success); }
 .home-legend.is-risk { background: var(--color-warning); }
 .home-legend.is-behind { background: var(--color-danger); }
+.home-legend.is-watch { background: #c2410c; }
+.home-legend.is-draft { background: #94a3b8; }
 .home-status-track {
   height: 8px;
   border-radius: 99px;
@@ -1575,6 +1577,26 @@ button, input, select, textarea { font: inherit; }
 .home-status-track i.is-track { background: var(--color-success); }
 .home-status-track i.is-risk { background: var(--color-warning); }
 .home-status-track i.is-behind { background: var(--color-danger); }
+.home-status-track i.is-watch { background: #c2410c; }
+.home-status-track i.is-draft { background: #94a3b8; }
+.home-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.home-money-track {
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 99px;
+  background: #eef3f8;
+  overflow: hidden;
+}
+.home-money-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-success);
+}
 .home-status-note {
   margin: 12px 0 0;
   font-size: 0.8rem;

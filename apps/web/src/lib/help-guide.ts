@@ -31,8 +31,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       "Open Home in the left nav.",
       "Use the four numbers to open Projects, Tickets, Ideas, or Billing.",
-      "Read Recent activity. It lists saved notes and emails, and it leaves out generated time-entry lines. Project status counts active, planning, and on hold from the open project records.",
-      "Open projects, open tickets, and overdue invoices match the current records. This month, this quarter, and all time change recent activity, milestones, and invoiced amounts.",
+      "Read Recent activity. It lists saved notes and emails, and it leaves out generated time-entry lines. Project status uses the status stored on each open project, including Draft, Planning, Active, On Hold, and At Risk.",
+      "Open projects, open tickets, overdue invoices, and overdue milestones match the current records. This month, this quarter, and all time change recent activity, upcoming milestones, and invoiced amounts. Money shows budget and earned from the open projects.",
     ],
     tips: ["Each number opens the page where you can change it."],
   },

@@ -121,8 +121,11 @@ assert.equal(snapshot.actual, 20 * 50 + 80);
 assert.equal(snapshot.utilBasis, "logged");
 assert.equal(snapshot.loggedHours, 20);
 assert.equal(snapshot.upcoming.length, 1);
-assert.equal(snapshot.upcoming[0]?.id, "open-ms");
-assert.equal(snapshot.milestoneMode, "upcoming");
+assert.equal(snapshot.upcoming[0]?.id, "old-ms");
+assert.equal(snapshot.milestoneMode, "overdue");
+assert.equal(snapshot.milestoneTotal, 1);
+assert.equal(snapshot.pastDue, 1);
+assert.deepEqual(snapshot.statuses.map((row) => row.status), ["Active"]);
 assert.equal(snapshot.invoicing, 3);
 
 const allTime = buildHomeSnapshot(
@@ -179,7 +182,8 @@ assert.equal(thisMonth.activeProjects, 2);
 assert.equal(thisMonth.overdueCount, 1);
 assert.equal(thisMonth.invoiced, 0);
 assert.equal(thisMonth.tickets, 2);
-assert.equal(thisMonth.upcoming[0]?.id, "open-ms");
+assert.equal(thisMonth.milestoneMode, "overdue");
+assert.equal(thisMonth.upcoming[0]?.id, "old-ms");
 
 const onlyPast = buildHomeSnapshot(
   base({
@@ -233,6 +237,11 @@ assert.equal(imported.activeProjects, 3);
 assert.equal(imported.active, 1);
 assert.equal(imported.planning, 1);
 assert.equal(imported.onHold, 1);
+assert.deepEqual(
+  imported.statuses.map((row) => `${row.status}:${row.count}`),
+  ["Planning:1", "Active:1", "On Hold:1"],
+);
+assert.equal(imported.pastDue, 2);
 assert.equal(imported.budgeted, 11000);
 assert.equal(imported.actual, 3200);
 assert.equal(imported.spendBasis, "earned");
@@ -271,5 +280,35 @@ const feed = homeActivityItems([
   { id: "accelo-act-2", type: "comment", actor: "Avery", action: "Met with James", text: "Met with James", entityLabel: "Kickoff notes", at: "2026-11-20T12:00:00", when: "Nov 20, 2026", projectId: "accelo-job-1" },
 ] as ActivityItem[]);
 assert.deepEqual(feed.map((item) => item.id), ["accelo-act-2"]);
+
+const split = buildHomeSnapshot(
+  base({
+    projects: [
+      project({ id: "draft", status: "Draft", budgetAmount: 1000, due: "2026-12-20" }),
+      project({ id: "risk", status: "At Risk", budgetAmount: 4000, earnedAmount: 900, due: "2026-11-01" }),
+      project({ id: "plan", status: "Planning", budgetAmount: 2000, due: "2026-12-30" }),
+    ],
+    milestones: [
+      milestone({ id: "soon", projectId: "plan", due: "2026-12-18", status: "Awaiting Signoff" }),
+      milestone({ id: "late-ms", projectId: "risk", due: "2026-10-16", status: "In Progress" }),
+    ],
+    team: [member("Ada", 50)],
+    timeEntries: [
+      { id: "t-risk", userName: "Ada", projectId: "risk", projectName: "risk", date: "2026-11-15", hours: 10, billable: true, note: "", status: "Approved" } as TimeEntry,
+    ],
+  }),
+);
+assert.equal(split.active, 0);
+assert.equal(split.planning, 1);
+assert.deepEqual(
+  split.statuses.map((row) => row.status),
+  ["Draft", "Planning", "At Risk"],
+);
+assert.equal(split.spendBasis, "earned");
+assert.equal(split.actual, 900);
+assert.equal(split.pastDue, 1);
+assert.equal(split.milestoneMode, "overdue");
+assert.equal(split.upcoming[0]?.id, "late-ms");
+assert.equal(split.upcoming[0]?.status, "In Progress");
 
 console.log("home snapshot ok");
