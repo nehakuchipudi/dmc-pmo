@@ -7228,3 +7228,91 @@ button.roster-metric:hover, a.roster-metric:hover { border-color: #c5d4e4; }
   .roster-pager { align-items: flex-start; }
   .roster-pager-controls { flex-wrap: wrap; }
 }
+
+.projects-roster .companies-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.projects-roster .companies-filters { flex: 1 1 560px; flex-wrap: wrap; }
+.projects-roster .roster-search { flex: 1 1 200px; max-width: 240px; margin-left: auto; }
+.projects-roster .roster-filter select { max-width: 96px; }
+.projects-roster .roster-metric.is-late .roster-metric-icon {
+  background: #f6ecec;
+  color: #8d4e4e;
+}
+.projects-roster .pill-success { background: #e8f1fb; color: #152942; }
+.projects-roster .pill-warning,
+.projects-roster .pill-info { background: #eef3f8; color: #326086; }
+.projects-roster .pill-danger { background: #f6ecec; color: #8d4e4e; }
+.projects-roster .pill-neutral { background: #F6F7F8; color: #152942; }
+.projects-roster .progress { background: #e8f1fb; min-width: 72px; }
+.projects-roster .progress > span { background: #326086; }
+.projects-roster .companies-sheet .table-wrap { overflow-x: auto; }
+.projects-table { width: 100%; min-width: 1120px; }
+.projects-table th,
+.projects-table td {
+  padding: 9px 10px;
+  vertical-align: middle;
+}
+.projects-table th:last-child,
+.projects-table td.row-actions {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  box-shadow: -8px 0 10px rgba(21, 41, 66, 0.04);
+  z-index: 1;
+}
+.projects-table td { white-space: nowrap; }
+.roster-project,
+.roster-manager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
+  color: #152942;
+  font-weight: 650;
+}
+.roster-manager { font-weight: 550; max-width: 180px; }
+.roster-project span:last-child,
+.roster-manager span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster-project-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: #e8f1fb;
+  color: #1a4b86;
+}
+.projects-progress { min-width: 140px; }
+.projects-roster .roster-pages button.is-current {
+  background: #152942;
+  border-color: #152942;
+  color: #fff;
+}
+.projects-roster .roster-pages .roster-gap {
+  background: transparent;
+  color: #6d7c8d;
+  min-width: 16px;
+  font-weight: 650;
+}
+.projects-roster .roster-metric:focus-visible,
+.projects-roster .roster-sort:focus-visible,
+.projects-roster .roster-links a:focus-visible,
+.projects-roster .roster-links button:focus-visible,
+.projects-roster .roster-pages button:focus-visible {
+  outline: 2px solid #326086;
+  outline-offset: 2px;
+}
+@media (max-width: 1180px) {
+  .projects-table { min-width: 1180px; }
+}

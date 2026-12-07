@@ -195,10 +195,10 @@ assert.equal(filterProjectList(listSample, "Recently Created", { today: "2026-11
 
 const projectsPage = readFileSync(join(root, "../app/app/projects/page.tsx"), "utf8");
 assert.match(projectsPage, /PROJECT_LIST_FILTERS/);
-assert.match(projectsPage, />Id</);
-assert.match(projectsPage, />Type</);
-assert.match(projectsPage, />Earned</);
-assert.match(projectsPage, />Last contact</);
+assert.match(projectsPage, /label="Id"/);
+assert.match(projectsPage, /label="Type"/);
+assert.match(projectsPage, /label="Earned"/);
+assert.match(projectsPage, /label="Last contact"/);
 assert.match(projectsPage, /table-wrap/);
 assert.match(store, /nextProjectNumber\(get\(\)\.projects\)/);
 
