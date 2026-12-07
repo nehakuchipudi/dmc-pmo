@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { TextSelect } from "@/components/ui";
-import { ACTIVITY_TYPES, activityTime, homeActivityItems } from "@/lib/activity";
+import { activityTime, homeActivityItems } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { buildHomeSnapshot, homePeriodIncludes, type HomePeriod } from "@/lib/home-snapshot";
 import { homeSectionOn } from "@/lib/modules";
@@ -51,24 +51,14 @@ function periodPhrase(period: HomePeriod) {
 
 type StatusCount = { status: ProjectStatus; count: number };
 
-const STATUS_TONE: Record<ProjectStatus, string> = {
-  Draft: "is-draft",
-  Planning: "is-risk",
-  Active: "is-track",
-  "On Hold": "is-behind",
-  "At Risk": "is-watch",
-  Completed: "is-track",
-  Cancelled: "is-draft",
-};
-
 const STATUS_COLOR: Record<ProjectStatus, string> = {
-  Draft: "#94a3b8",
-  Planning: "var(--color-warning)",
-  Active: "var(--color-success)",
-  "On Hold": "var(--color-danger)",
-  "At Risk": "#c2410c",
-  Completed: "var(--color-success)",
-  Cancelled: "#94a3b8",
+  Draft: "#c5d4e4",
+  Planning: "#8eabc8",
+  Active: "#326086",
+  "On Hold": "#152942",
+  "At Risk": "#5c7490",
+  Completed: "#1a4b86",
+  Cancelled: "#b7c5d4",
 };
 
 function statusLabel(status: ProjectStatus, sentence: boolean) {
@@ -92,27 +82,35 @@ function statusNote(rows: StatusCount[], progress: number, pastDue: number) {
   return `${parts.join(", ")}.${extra.length ? ` ${extra.join(" ")}` : ""}`;
 }
 
-function activityBadge(item: ActivityItem) {
-  const blob = `${item.action ?? ""} ${item.text ?? ""}`.toLowerCase();
-  if (blob.includes("sent")) return { label: "Sent", tone: "pill-success" };
-  if (blob.includes("completed") || blob.includes("approved")) return { label: "Completed", tone: "pill-success" };
-  if (blob.includes("updated") || blob.includes("changed")) return { label: "Updated", tone: "pill-info" };
-  const known = ACTIVITY_TYPES.find((row) => row.id === item.type);
-  return { label: known?.label ?? "Update", tone: "pill-neutral" };
+function activityIcon(type?: ActivityType): LucideIcon {
+  if (type === "milestone" || type === "approval") return CheckCircle2;
+  if (type === "budget") return Wallet;
+  if (type === "project" || type === "task") return Users;
+  return FileText;
 }
 
-function activityIcon(type?: ActivityType): { icon: LucideIcon; tone: string } {
-  if (type === "milestone" || type === "approval") return { icon: CheckCircle2, tone: "is-success" };
-  if (type === "budget") return { icon: Wallet, tone: "is-warning" };
-  if (type === "project" || type === "task") return { icon: Users, tone: "" };
-  return { icon: FileText, tone: "" };
+function shiftIso(iso: string, days: number) {
+  const date = new Date(`${iso}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function activityWhen(item: ActivityItem) {
-  const raw = item.at || item.when;
-  if (!raw) return "";
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return formatDisplayDate(raw.slice(0, 10));
-  return item.when;
+function activityWhen(item: ActivityItem, today: string) {
+  const raw = item.at || item.when || "";
+  if (!/^\d{4}-\d{2}-\d{2}/.test(raw)) return item.when || "";
+  const day = raw.slice(0, 10);
+  const clock = raw.match(/T(\d{2}):(\d{2})/);
+  if (!clock) return formatDisplayDate(day);
+  const parsed = new Date(raw);
+  const time = Number.isNaN(parsed.getTime())
+    ? ""
+    : parsed.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (!time) return formatDisplayDate(day);
+  if (day === today) return `Today at ${time}`;
+  if (day === shiftIso(today, -1)) return `Yesterday at ${time}`;
+  return `${formatDisplayDate(day)} at ${time}`;
 }
 
 function invoiceAmount(item: ActivityItem, invoices: Invoice[]) {
@@ -143,8 +141,8 @@ function Donut({ parts }: { parts: { value: number; color: string }[] }) {
   const circumference = 2 * Math.PI * radius;
   let cursor = 0;
   return (
-    <svg viewBox="0 0 100 100" className="home-donut" role="img" aria-label={`${total} open projects`}>
-      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e7eef5" strokeWidth="12" />
+    <svg viewBox="0 0 100 100" className="home-ring" role="img" aria-label={`${total} open projects`}>
+      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e8f1fb" strokeWidth="12" />
       {parts.map((part) => {
         if (!total || !part.value) return null;
         const length = (part.value / total) * circumference;
@@ -165,10 +163,10 @@ function Donut({ parts }: { parts: { value: number; color: string }[] }) {
         cursor += length;
         return node;
       })}
-      <text x="50" y="48" textAnchor="middle" className="home-donut-value">
+      <text x="50" y="48" textAnchor="middle" className="home-ring-value">
         {total}
       </text>
-      <text x="50" y="62" textAnchor="middle" className="home-donut-label">
+      <text x="50" y="62" textAnchor="middle" className="home-ring-label">
         Projects
       </text>
     </svg>
@@ -184,15 +182,13 @@ function Sparkline({ points }: { points: number[] }) {
   const span = max - min || 1;
   const coords = points.map((value, index) => {
     const x = (index / (points.length - 1)) * (width - 8) + 4;
-    const y = height - 10 - ((value - min) / span) * (height - 18);
+    const y = height - 12 - ((value - min) / span) * (height - 20);
     return [x, y] as const;
   });
   const line = coords.map((point, index) => `${index ? "L" : "M"}${point[0].toFixed(1)},${point[1].toFixed(1)}`).join(" ");
-  const area = `${line} L${coords[coords.length - 1][0].toFixed(1)},${height} L${coords[0][0].toFixed(1)},${height} Z`;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="home-spark" role="img" aria-label="Invoice trend">
-      <path d={area} fill="rgba(61, 143, 212, 0.18)" />
-      <path d={line} fill="none" stroke="#3d8fd4" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="#326086" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
@@ -200,9 +196,7 @@ function Sparkline({ points }: { points: number[] }) {
 function HeroArt() {
   return (
     <svg className="home-hero-art" viewBox="0 0 320 150" aria-hidden="true">
-      <path d="M0 92 C40 78, 70 108, 120 96 S190 70, 240 92 300 110, 320 88 V150 H0 Z" fill="#e7f2fb" />
-      <path d="M0 112 C50 98, 90 124, 150 112 S230 96, 320 118 V150 H0 Z" fill="#d7e8f6" />
-      <g fill="#d5e6f4" stroke="#c5d8ea" strokeWidth="1">
+      <g fill="#d7e5f2" stroke="#c5d6e8" strokeWidth="1">
         <rect x="168" y="38" width="36" height="78" rx="3" />
         <rect x="210" y="18" width="48" height="98" rx="3" />
         <rect x="264" y="48" width="32" height="68" rx="3" />
@@ -266,7 +260,7 @@ function WorkspaceHome() {
   const snapshot = useMemo(() => {
     const activity = homeActivityItems(activities)
       .filter((item) => homePeriodIncludes(activityTime(item), period, today))
-      .slice(0, 5);
+      .slice(0, 4);
     return {
       ...buildHomeSnapshot({
         today,
@@ -314,7 +308,7 @@ function WorkspaceHome() {
           label: "Active projects",
           value: snapshot.activeProjects,
           hint: projectHint(snapshot.statuses),
-          tone: "is-projects",
+          tone: "",
           icon: FolderKanban,
         }
       : null,
@@ -324,7 +318,7 @@ function WorkspaceHome() {
           label: "Open tickets",
           value: snapshot.tickets,
           hint: snapshot.tickets ? "Still open" : "None open",
-          tone: "is-tickets",
+          tone: "",
           icon: Ticket,
         }
       : null,
@@ -334,7 +328,7 @@ function WorkspaceHome() {
           label: "Ideas",
           value: snapshot.ideas,
           hint: snapshot.ideas ? "Not yet a project" : "None waiting",
-          tone: "is-ideas",
+          tone: "",
           icon: Lightbulb,
         }
       : null,
@@ -352,10 +346,11 @@ function WorkspaceHome() {
 
   const totalOpen = snapshot.statuses.reduce((sum, row) => sum + row.count, 0);
   const spendLabel = snapshot.spendBasis === "earned" ? "Earned" : "Spent";
-  const budgetShare = snapshot.budgeted ? Math.min(100, Math.round((snapshot.actual / snapshot.budgeted) * 100)) : 0;
+  const moneyScale = Math.max(snapshot.budgeted, snapshot.actual, 1);
+  const earnedWidth = snapshot.actual ? Math.round((snapshot.actual / moneyScale) * 100) : 0;
 
   return (
-    <div className="fade-in">
+    <div className="home-dashboard fade-in">
       <section className="home-hero">
         <HeroArt />
         <div className="home-hero-top">
@@ -412,20 +407,22 @@ function WorkspaceHome() {
                 parts={snapshot.statuses.map((row) => ({ value: row.count, color: STATUS_COLOR[row.status] }))}
               />
               <ul className="home-status">
-                {snapshot.statuses.map((row) => {
+                {snapshot.statuses.length ? snapshot.statuses.map((row) => {
                   const width = totalOpen ? Math.round((row.count / totalOpen) * 100) : 0;
-                  const tone = STATUS_TONE[row.status];
+                  const color = STATUS_COLOR[row.status];
                   return (
                     <li key={row.status}>
-                      <span className={`home-legend ${tone}`} />
+                      <span className="home-legend" style={{ background: color }} />
                       <span>{row.status}</span>
                       <span className="home-status-track" aria-hidden="true">
-                        <i className={tone} style={{ width: row.count ? `max(${width}%, 8px)` : "0%" }} />
+                        <i style={{ width: row.count ? `max(${width}%, 8px)` : "0%", background: color }} />
                       </span>
                       <span>{row.count}</span>
                     </li>
                   );
-                })}
+                }) : (
+                  <li className="home-status-empty">No open projects.</li>
+                )}
               </ul>
             </div>
             <p className="home-status-note">{statusNote(snapshot.statuses, snapshot.progress, snapshot.pastDue)}</p>
@@ -446,25 +443,22 @@ function WorkspaceHome() {
             {snapshot.activity.length ? (
               <ul className="home-activity">
                 {snapshot.activity.map((item) => {
-                  const badge = activityBadge(item);
-                  const visual = activityIcon(item.type);
-                  const Icon = visual.icon;
+                  const Icon = activityIcon(item.type);
                   const amount = invoiceAmount(item, invoices);
                   const title = (item.text || `${item.actor ?? ""} ${item.action ?? ""}`).replace(/\.$/, "");
                   return (
                     <li key={item.id}>
                       <Link href={item.href || "/app/audit"}>
-                        <span className={`home-activity-icon ${visual.tone}`}>
+                        <span className="home-activity-icon">
                           <Icon size={16} />
                         </span>
                         <span>
                           <span className="home-activity-title">{title}</span>
                           <span className="home-activity-meta">
-                            {activityWhen(item)}
+                            {activityWhen(item, today)}
                             {amount ? ` · ${money(amount)}` : ""}
                           </span>
                         </span>
-                        <span className={`pill ${badge.tone}`}>{badge.label}</span>
                       </Link>
                     </li>
                   );
@@ -506,7 +500,7 @@ function WorkspaceHome() {
                             {overdue ? "" : ` · ${dueIn(row.due, today)}`}
                           </span>
                         </span>
-                        <span className={overdue ? "pill pill-danger" : "pill pill-info"}>{row.status}</span>
+                        <span className={overdue ? "home-quiet-badge is-late" : "home-quiet-badge"}>{row.status}</span>
                       </Link>
                     </li>
                   );
@@ -550,11 +544,13 @@ function WorkspaceHome() {
                     <strong>{money(snapshot.actual)}</strong>
                   </div>
                 </div>
-                {snapshot.budgeted ? (
-                  <div className="home-money-track" role="img" aria-label={`${spendLabel} is ${budgetShare}% of budget`}>
-                    <i style={{ width: `${budgetShare}%` }} />
-                  </div>
-                ) : null}
+                <div
+                  className="home-money-track"
+                  role="img"
+                  aria-label={`${spendLabel} ${money(snapshot.actual)} of ${money(snapshot.budgeted)} budgeted`}
+                >
+                  <i className="is-earned" style={{ width: `${earnedWidth}%` }} />
+                </div>
                 <p className="home-money-extra">Invoiced {money(snapshot.invoiced)}</p>
               </div>
               {trend.length > 1 ? <Sparkline points={trend} /> : <p className="home-money-extra">No invoice trend in this period.</p>}
