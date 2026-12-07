@@ -1,6 +1,8 @@
 "use client";
 
+import { ChevronDown, ChevronRight, Folder, Search } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
+import { MilestoneRoadmap } from "@/components/projects/MilestoneRoadmap";
 import { TonePill } from "@/components/records/RecordChrome";
 import { useAuth } from "@/lib/auth";
 import { formatShortDate } from "@/lib/seed";
@@ -82,7 +84,17 @@ export function ProjectOverviewBoard({
   const { can } = useAuth();
   const canAssign = can("manage_plan");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
+  const today = new Date().toISOString().slice(0, 10);
+
+  function selectMilestone(id: string) {
+    setSelectedId(id);
+    setCollapsed((prev) => ({ ...prev, [id]: false }));
+    requestAnimationFrame(() => {
+      document.getElementById(`plan-${id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
 
   const looseTasks = useMemo(() => {
     const known = new Set(milestones.map((row) => row.id));
@@ -107,8 +119,10 @@ export function ProjectOverviewBoard({
         return { phase, phaseTasks };
       })
       .filter(({ phase, phaseTasks }) => {
-        if (assigneeFilter === "All") return true;
-        return phase.assignee === assigneeFilter || phaseTasks.length > 0;
+        const statusOk = statusFilter === "All" || phase.status === statusFilter || phaseTasks.length > 0;
+        const assigneeOk = assigneeFilter === "All" || phase.assignee === assigneeFilter || phaseTasks.length > 0;
+        const queryOk = !q || phase.name.toLowerCase().includes(q) || phaseTasks.length > 0;
+        return statusOk && assigneeOk && queryOk;
       });
   }, [assigneeFilter, milestones, phases, q, statusFilter, tasks]);
 
@@ -132,6 +146,15 @@ export function ProjectOverviewBoard({
 
   return (
     <div className="overview-plan">
+      <MilestoneRoadmap
+        phases={phases}
+        milestones={milestones}
+        tasks={tasks}
+        today={today}
+        selectedId={selectedId}
+        onSelect={selectMilestone}
+        onViewAll={onEditPlan}
+      />
       <div className="overview-plan-toolbar">
         <select className="field-input" value={statusFilter} onChange={(e) => onStatusFilter(e.target.value)}>
           {["All", "Not Started", "In Progress", "Review", "Done"].map((status) => (
@@ -153,12 +176,16 @@ export function ProjectOverviewBoard({
         <button type="button" className="btn btn-ghost" onClick={onAddTask}>
           Add task
         </button>
-        <input
-          className="field-input overview-plan-search"
-          placeholder="Search"
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-        />
+        <label className="overview-plan-find">
+          <Search size={14} />
+          <input
+            className="field-input overview-plan-search"
+            placeholder="Search"
+            value={query}
+            aria-label="Search milestones and tasks"
+            onChange={(e) => onQuery(e.target.value)}
+          />
+        </label>
       </div>
       <div className="panel overview-plan-table-wrap">
         <table className="table overview-plan-table">
@@ -174,7 +201,14 @@ export function ProjectOverviewBoard({
           <tbody>
             {project ? (
               <tr>
-                <td className="font-medium">{project.name}</td>
+                <td>
+                  <span className="overview-plan-project">
+                    <span className="overview-plan-folder" aria-hidden="true">
+                      <Folder size={14} />
+                    </span>
+                    {project.name}
+                  </span>
+                </td>
                 <td>
                   <TonePill value={project.status} />
                 </td>
@@ -207,7 +241,7 @@ export function ProjectOverviewBoard({
               );
               return (
                 <Fragment key={phase.id}>
-                  <tr>
+                  <tr id={`plan-${phase.id}`} className={selectedId === phase.id ? "is-current" : undefined}>
                     <td>
                       <button
                         type="button"
@@ -215,7 +249,8 @@ export function ProjectOverviewBoard({
                         onClick={() => setCollapsed((prev) => ({ ...prev, [phase.id]: !prev[phase.id] }))}
                         aria-expanded={open}
                       >
-                        {open ? "▾" : "▸"} {phase.name}
+                        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        {phase.name}
                       </button>
                     </td>
                     <td>

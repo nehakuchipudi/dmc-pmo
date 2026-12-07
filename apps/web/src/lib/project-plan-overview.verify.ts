@@ -112,6 +112,7 @@ assert.doesNotMatch(schedule, /setView/);
 
 const overview = readFileSync(join(root, "../components/projects/ProjectOverviewBoard.tsx"), "utf8");
 assert.match(overview, /overview-plan-toolbar/);
+assert.match(overview, /MilestoneRoadmap/);
 assert.match(overview, /Edit plan/);
 assert.match(overview, /Add task/);
 assert.match(overview, /Milestones and tasks/);
