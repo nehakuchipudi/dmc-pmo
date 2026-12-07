@@ -66,15 +66,15 @@ export function firmAnnouncements(): PortalAnnouncement[] {
   return [
     {
       id: "ann-safety",
-      title: "Q3 Safety training",
-      body: "Complete the required training by Nov 15.",
+      title: "Safety training",
+      body: "Complete the required safety training this month.",
       posted: addDaysIso(today, -2),
       href: "/app/documents",
     },
     {
       id: "ann-holiday",
-      title: "Holiday schedule update",
-      body: "Office will be closed on Nov 27-28.",
+      title: "Office schedule",
+      body: "Check Work Schedule for upcoming office closures.",
       posted: addDaysIso(today, -5),
       href: "/app/work-schedule",
     },
@@ -105,7 +105,7 @@ function defaultRequests(name: string): PortalRequest[] {
 }
 
 function defaultAssignments(name: string): PortalAssignment[] {
-  if (!isDemoEmployee(name)) return [];
+  if (name !== "Dillon Morgan") return [];
   const today = todayIso();
   const start = weekStart();
   return [
@@ -137,11 +137,6 @@ function defaultAssignments(name: string): PortalAssignment[] {
       date: addDaysIso(start, 4),
     },
   ];
-}
-
-function defaultWeekHours(name: string) {
-  if (!isDemoEmployee(name)) return [0, 0, 0, 0, 0];
-  return [8, 8, 6, 8, 8];
 }
 
 export function loadEmployeeRequests(name: string): PortalRequest[] {
@@ -250,9 +245,7 @@ export function portalAssignments(input: {
 export function weekHoursByDay(entries: TimeEntry[], name: string, start = weekStart()) {
   const days = weekDays(start).slice(0, 5);
   const mine = entries.filter((row) => row.userName === name);
-  const logged = days.map((day) => mine.filter((row) => row.date === day).reduce((sum, row) => sum + row.hours, 0));
-  if (logged.some((value) => value > 0)) return logged;
-  return defaultWeekHours(name);
+  return days.map((day) => mine.filter((row) => row.date === day).reduce((sum, row) => sum + row.hours, 0));
 }
 
 export function weekHoursTotal(hours: number[]) {
@@ -264,8 +257,7 @@ export function loggedWeekHours(entries: TimeEntry[], name: string, start = week
   const total = entries
     .filter((row) => row.userName === name && row.date >= start && row.date <= end)
     .reduce((sum, row) => sum + row.hours, 0);
-  if (total) return Math.round(total * 10) / 10;
-  return isDemoEmployee(name) ? 28 : 0;
+  return Math.round(total * 10) / 10;
 }
 
 export function portalRequests(input: { name: string; expenses: Expense[] }): PortalRequest[] {

@@ -46,6 +46,8 @@ assert.ok(live.some((row) => row.title === "Warehouse"));
 assert.ok(live.some((row) => row.title === "Pump check"));
 
 assert.equal(loggedWeekHours([{ userName: "Dillon Morgan", date: "2099-01-01", hours: 2 } as TimeEntry], "Dillon Morgan", "2099-01-01"), 2);
+assert.equal(loggedWeekHours([], "Aishwarya Phalak", "2026-12-07"), 0);
+assert.equal(firmAnnouncements().some((row) => /Nov 15|Nov 27/.test(row.body)), false);
 assert.equal(
   portalRequests({
     name: "Dillon Morgan",

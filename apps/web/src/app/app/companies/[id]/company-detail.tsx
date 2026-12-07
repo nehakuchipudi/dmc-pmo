@@ -283,7 +283,7 @@ export function CompanyDetail({ id, initialTab }: { id: string; initialTab?: str
             </span>
             <span className="record-meta-item">
               <FolderKanban size={14} />
-              {company.openProjects} open projects
+              {company.openProjects} open {company.openProjects === 1 ? "project" : "projects"}
             </span>
           </>
         }
@@ -531,7 +531,7 @@ export function CompanyDetail({ id, initialTab }: { id: string; initialTab?: str
                 <div>
                   <div className="metric-label">Open work</div>
                   <div className="text-sm font-medium">
-                    {company.openProjects} projects · {openTasks.length} tasks
+                    {company.openProjects} {company.openProjects === 1 ? "project" : "projects"} · {openTasks.length} {openTasks.length === 1 ? "task" : "tasks"}
                   </div>
                 </div>
                 <div>

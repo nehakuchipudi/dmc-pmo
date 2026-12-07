@@ -17,6 +17,7 @@ import {
   invoiceOwingTip,
   invoiceOwingView,
   invoiceSubject,
+  paidTimingLabel,
   dueFromTerms,
   emptyInvoiceLine,
   INVOICE_TERMS,
@@ -51,6 +52,11 @@ assert.equal(
 );
 assert.equal(invoiceSubject({ title: "Strategic Planning", number: "INV-144" } as never), "Strategic Planning");
 assert.equal(calendarDaysBetween("2026-10-22", "2026-10-24"), 2);
+assert.equal(paidTimingLabel(null), "Paid");
+assert.equal(paidTimingLabel(0), "Paid on the due date");
+assert.equal(paidTimingLabel(-21), "Paid 21 days early");
+assert.equal(paidTimingLabel(2), "Paid 2 days late");
+assert.equal(paidTimingLabel(-1), "Paid 1 day early");
 assert.equal(invoiceOwingView({ status: "Paid", amount: 21000, due: "2026-10-22", payments: [{ date: "2026-10-01", amount: 21000 }] } as never, "2026-11-19").kind, "paid");
 assert.equal(
   (invoiceOwingView({ status: "Paid", amount: 21000, due: "2026-10-22", payments: [{ date: "2026-10-01", amount: 21000 }] } as never, "2026-11-19") as { daysAfterDue: number }).daysAfterDue,

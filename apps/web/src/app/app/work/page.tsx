@@ -9,6 +9,7 @@ import { Avatar, FilterChips, PageHeader, StatusPill, statusTone } from "@/compo
 import type { TaskStatus } from "@/lib/types";
 import { formatDisplayDate } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
+import { DEADLINE_COLUMNS, deadlineColumnKey } from "@/lib/work-board";
 
 const BOARDS = ["Status Board", "Assignee Board", "Deadline Board"];
 const STATUS_COLS: TaskStatus[] = ["Not Started", "In Progress", "Review", "Done"];
@@ -30,15 +31,10 @@ export default function WorkPage() {
       }));
     }
     if (board === "Deadline Board") {
-      const buckets = [
-        { key: "This week", title: "Due this week", test: (d: string) => d <= "2026-08-12" },
-        { key: "Next week", title: "Due next week", test: (d: string) => d > "2026-08-12" && d <= "2026-08-19" },
-        { key: "Later", title: "Later", test: (d: string) => d > "2026-08-19" },
-      ];
-      return buckets.map((b) => ({
-        key: b.key,
-        title: b.title,
-        items: tasks.filter((t) => b.test(t.due)),
+      return DEADLINE_COLUMNS.map((column) => ({
+        key: column.key,
+        title: column.title,
+        items: tasks.filter((task) => deadlineColumnKey(task.due, task.status === "Done") === column.key),
       }));
     }
     return STATUS_COLS.map((status) => ({

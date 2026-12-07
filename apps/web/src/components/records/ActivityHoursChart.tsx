@@ -2,8 +2,7 @@
 
 export type MonthPoint = { key: string; label: string; activities: number; hours: number };
 
-export function monthSeries(dates: { date: string; hours?: number; activity?: boolean }[]): MonthPoint[] {
-  const now = new Date("2026-09-01T12:00:00");
+export function monthSeries(dates: { date: string; hours?: number; activity?: boolean }[], now = new Date()): MonthPoint[] {
   const keys: string[] = [];
   for (let i = 5; i >= 0; i -= 1) {
     const d = new Date(now);
