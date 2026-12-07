@@ -13,7 +13,7 @@ import { PurchaseCreateForm } from "@/components/billing/PurchaseCreateForm";
 import { InvoiceCreateForm } from "@/components/InvoiceCreateForm";
 import type { Invoice } from "@/lib/types";
 import { FilterChips, Modal, PageHeader, StatusPill, Tabs, statusTone } from "@/components/ui";
-import { invoiceOwingTip, invoiceOwingView, invoiceSubject } from "@/lib/invoice";
+import { invoiceOwingTip, invoiceOwingView, invoiceSubject, paidTimingLabel } from "@/lib/invoice";
 import { formatDisplayDate, formatShortDate, money } from "@/lib/seed";
 import { exportCsv } from "@/lib/pdf";
 import { useAppStore } from "@/lib/store";
@@ -420,8 +420,8 @@ function OwingCell({ invoice }: { invoice: Invoice }) {
   if (view.kind === "paid") {
     return (
       <div className="billing-owing">
-        <span className="billing-owing-days is-ok">
-          {view.daysAfterDue === null ? "Paid" : `Paid after ${view.daysAfterDue} days`}
+        <span className={`billing-owing-days ${view.daysAfterDue !== null && view.daysAfterDue > 0 ? "is-overdue" : "is-ok"}`}>
+          {paidTimingLabel(view.daysAfterDue)}
         </span>
       </div>
     );

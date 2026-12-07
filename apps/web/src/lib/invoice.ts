@@ -389,6 +389,14 @@ export function invoiceOwingView(invoice: Invoice, today: string): InvoiceOwingV
   };
 }
 
+export function paidTimingLabel(daysAfterDue: number | null) {
+  if (daysAfterDue === null) return "Paid";
+  if (daysAfterDue === 0) return "Paid on the due date";
+  const days = Math.abs(daysAfterDue);
+  const unit = days === 1 ? "day" : "days";
+  return daysAfterDue < 0 ? `Paid ${days} ${unit} early` : `Paid ${days} ${unit} late`;
+}
+
 export function invoiceOwingTip(view: InvoiceOwingView): string | undefined {
   if (view.kind !== "owing") return undefined;
   const unit = view.days === 1 ? "day" : "days";
