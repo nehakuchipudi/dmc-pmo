@@ -1,4 +1,5 @@
 import { isOpenProjectStatus } from "./project-lifecycle";
+import { projectWorkspaceHref } from "./project-tabs";
 import type {
   Expense,
   Invoice,
@@ -335,7 +336,7 @@ export function buildReportsSnapshot(input: ReportsInput) {
         title: row.title,
         level: levelOf(row.impact),
         detail: projects.find((project) => project.id === row.projectId)?.name || "Portfolio",
-        href: row.projectId ? `/app/projects/${row.projectId}` : "/app/risks",
+        href: row.projectId ? projectWorkspaceHref(row.projectId) : "/app/risks",
       })),
     ...input.issues
       .filter((row) => row.status !== "Resolved" && ids.has(row.projectId))
@@ -344,7 +345,7 @@ export function buildReportsSnapshot(input: ReportsInput) {
         title: row.title,
         level: levelOf(row.severity),
         detail: projects.find((project) => project.id === row.projectId)?.name || "Project",
-        href: `/app/projects/${row.projectId}`,
+        href: projectWorkspaceHref(row.projectId),
       })),
   ].sort((a, b) => ["High", "Medium", "Low"].indexOf(a.level) - ["High", "Medium", "Low"].indexOf(b.level));
 

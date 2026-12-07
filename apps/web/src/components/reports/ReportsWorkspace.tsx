@@ -45,6 +45,7 @@ import {
   type PortfolioBucket,
   type ReportsSnapshot,
 } from "@/lib/reports-analytics";
+import { projectWorkspaceHref } from "@/lib/project-tabs";
 import { money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 import { todayIso } from "@/lib/timesheet";
@@ -943,7 +944,7 @@ function AnalyticsTables({ snapshot, showMoney, today }: { snapshot: ReportsSnap
             {visible.map((project) => (
               <tr key={project.id}>
                 <td>
-                  <Link href={`/app/projects/${project.id}`} className="report-project-name">
+                  <Link href={projectWorkspaceHref(project.id)} className="report-project-name">
                     <FolderKanban size={15} />
                     {project.name}
                   </Link>
@@ -970,7 +971,7 @@ function AnalyticsTables({ snapshot, showMoney, today }: { snapshot: ReportsSnap
                     <MoreHorizontal size={16} />
                   </button>
                   <RowMenu open={menu?.id === project.id} anchor={menu?.anchor ?? null} onClose={() => setMenu(null)}>
-                    <button type="button" role="menuitem" onClick={() => { setMenu(null); router.push(`/app/projects/${project.id}`); }}>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(null); router.push(projectWorkspaceHref(project.id)); }}>
                       Open project
                     </button>
                   </RowMenu>
@@ -1047,7 +1048,7 @@ function DetailBody({ detail, snapshot, showMoney }: { detail: Detail; snapshot:
       <ul className="space-y-2 text-sm">
         {rows.map((row) => (
           <li key={row.id} className="flex justify-between gap-3">
-            <Link href={`/app/projects/${row.projectId}`} className="text-[var(--color-navy)]">{row.name}</Link>
+            <Link href={projectWorkspaceHref(row.projectId)} className="text-[var(--color-navy)]">{row.name}</Link>
             <span>{row.bucket}{row.due ? ` · ${row.due}` : ""}</span>
           </li>
         ))}
@@ -1072,7 +1073,7 @@ function DetailBody({ detail, snapshot, showMoney }: { detail: Detail; snapshot:
     <ul className="space-y-2 text-sm">
       {projects.map((project) => (
         <li key={project.id} className="flex justify-between gap-3">
-          <Link href={`/app/projects/${project.id}`} className="text-[var(--color-navy)]">{project.name}</Link>
+          <Link href={projectWorkspaceHref(project.id)} className="text-[var(--color-navy)]">{project.name}</Link>
           <span>
             {project.status}
             {showMoney ? ` · ${money(project.budgetAmount || 0)}` : ""}
