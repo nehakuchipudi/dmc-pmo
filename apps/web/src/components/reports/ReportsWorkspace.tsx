@@ -4,14 +4,20 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Building2,
   Calendar,
+  ChevronRight,
   Download,
   FolderKanban,
+  Layers,
   Play,
   Plus,
   RefreshCw,
   Search,
   Users,
+  Wallet,
 } from "lucide-react";
 import { RowMenu } from "@/components/RowMenu";
 import { Field, Modal, PageHeader, Tabs, TextInput, TextSelect } from "@/components/ui";
@@ -23,6 +29,8 @@ import {
   REPORT_CATEGORIES,
   buildReportsSnapshot,
   formatReportRange,
+  periodDelta,
+  previousRange,
   reportExportRows,
   portfolioBucket,
   reportIsDue,
@@ -37,18 +45,18 @@ import { todayIso } from "@/lib/timesheet";
 import type { ReportCategory, ReportSchedule, ReportSource } from "@/lib/types";
 
 const PORTFOLIO_COLOR: Record<string, string> = {
-  "On Track": "#3cba6e",
-  "On Hold": "#5b8def",
-  Completed: "#b7c3d0",
-  "Not Started": "#e2b340",
-  Overdue: "#e15b5b",
+  "On Track": "#3d7eb8",
+  "On Hold": "#e09a3e",
+  Completed: "#2f9d62",
+  "Not Started": "#d4b04a",
+  Overdue: "#d15b5b",
   Other: "#8ea0b3",
 };
 const MILESTONE_COLOR: Record<string, string> = {
-  Completed: "#3cba6e",
-  "In Progress": "#5b8def",
-  "At Risk": "#e2b340",
-  Overdue: "#e15b5b",
+  Completed: "#3d7eb8",
+  "In Progress": "#e09a3e",
+  "At Risk": "#d4b04a",
+  Overdue: "#d15b5b",
   "Not Started": "#b7c3d0",
 };
 const SCHEDULES: ReportSchedule[] = ["None", "Daily", "Weekly", "Monthly"];
@@ -138,6 +146,29 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
       }),
     [today, from, to, projectId, companyId, projectType, projects, milestones, timeEntries, expenses, invoices, tickets, risks, issues, allocations, team],
   );
+  const priorBounds = useMemo(() => previousRange(from, to), [from, to]);
+  const prior = useMemo(
+    () =>
+      buildReportsSnapshot({
+        today: priorBounds.to,
+        from: priorBounds.from,
+        to: priorBounds.to,
+        projectId,
+        companyId,
+        projectType,
+        projects,
+        milestones,
+        timeEntries,
+        expenses,
+        invoices,
+        tickets,
+        risks,
+        issues,
+        allocations,
+        team,
+      }),
+    [priorBounds, projectId, companyId, projectType, projects, milestones, timeEntries, expenses, invoices, tickets, risks, issues, allocations, team],
+  );
 
   const types = useMemo(() => {
     const values = new Set(projects.map((project) => project.projectType || "Unset"));
@@ -208,10 +239,9 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
   const moneyText = (value: number) => hiddenMoney(canSeeFinancials, money(value));
 
   return (
-    <div className="fade-in">
+    <div className="fade-in reports-board">
       <PageHeader
         kicker="Analytics & Reports"
-        wave
         title="Reports & Analytics"
         subtitle="Portfolio insights, performance, and reporting for all projects."
         actions={
@@ -257,24 +287,33 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             </div>
           ) : null}
         </div>
-        <select className="report-select" aria-label="Projects" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-          <option value="all">All Projects</option>
-          {projectOptions.map((project) => (
-            <option key={project.id} value={project.id}>{project.name}</option>
-          ))}
-        </select>
-        <select className="report-select" aria-label="Companies" value={companyId} onChange={(event) => { setCompanyId(event.target.value); setProjectId("all"); }}>
-          <option value="all">All Companies</option>
-          {companies.map((company) => (
-            <option key={company.id} value={company.id}>{company.name}</option>
-          ))}
-        </select>
-        <select className="report-select" aria-label="Project types" value={projectType} onChange={(event) => { setProjectType(event.target.value); setProjectId("all"); }}>
-          <option value="all">All Project Types</option>
-          {types.map((type) => (
-            <option key={type} value={type}>{type}</option>
-          ))}
-        </select>
+        <label className="report-filter">
+          <FolderKanban size={15} />
+          <select className="report-select" aria-label="Projects" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+            <option value="all">All Projects</option>
+            {projectOptions.map((project) => (
+              <option key={project.id} value={project.id}>{project.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="report-filter">
+          <Building2 size={15} />
+          <select className="report-select" aria-label="Companies" value={companyId} onChange={(event) => { setCompanyId(event.target.value); setProjectId("all"); }}>
+            <option value="all">All Companies</option>
+            {companies.map((company) => (
+              <option key={company.id} value={company.id}>{company.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="report-filter">
+          <Layers size={15} />
+          <select className="report-select" aria-label="Project types" value={projectType} onChange={(event) => { setProjectType(event.target.value); setProjectId("all"); }}>
+            <option value="all">All Project Types</option>
+            {types.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           className="icon-btn"
@@ -294,15 +333,15 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
               icon={<FolderKanban size={18} />}
               label="Total Projects"
               value={String(snapshot.totalProjects)}
-              hint={`${snapshot.onTrack} On Track · ${snapshot.completed} Completed · ${snapshot.other} Other`}
+              delta={<PeriodDelta current={snapshot.totalProjects} prior={prior.totalProjects} />}
               onClick={() => setDetail({ title: "Total projects", kind: "projects" })}
             />
             <Kpi
               tone="budget"
-              icon={<span>$</span>}
+              icon={<Wallet size={18} />}
               label="Total Budget"
               value={moneyText(snapshot.budget)}
-              hint={canSeeFinancials ? `${snapshot.spentPct}% ${spendLabel.toLowerCase()} · ${money(snapshot.remaining)} remaining` : "Budgets are hidden for this role"}
+              delta={canSeeFinancials ? <PeriodDelta current={snapshot.budget} prior={prior.budget} /> : <span className="report-delta">Budgets are hidden for this role</span>}
               onClick={() => setDetail({ title: "Budget", kind: "budget" })}
             />
             <Kpi
@@ -310,7 +349,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
               icon={<Users size={18} />}
               label="Active Resources"
               value={String(snapshot.activeResources)}
-              hint={snapshot.utilBasis === "empty" ? "No time or allocations in this range" : `${snapshot.utilization}% utilization`}
+              delta={<PeriodDelta current={snapshot.activeResources} prior={prior.activeResources} />}
               onClick={() => setDetail({ title: "Active resources", kind: "resources" })}
             />
             <Kpi
@@ -318,7 +357,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
               icon={<AlertTriangle size={18} />}
               label="Overdue Milestones"
               value={String(snapshot.overdueMilestones)}
-              hint={`Across ${snapshot.overdueProjects} projects`}
+              delta={<PeriodDelta current={snapshot.overdueMilestones} prior={prior.overdueMilestones} invert />}
               onClick={() => setDetail({ title: "Overdue milestones", kind: "milestones", bucket: "Overdue" })}
             />
           </section>
@@ -327,7 +366,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             <article className="report-card">
               <div className="report-card-head">
                 <h2>Portfolio Performance</h2>
-                <button type="button" className="report-link" onClick={() => setDetail({ title: "Portfolio performance", kind: "projects" })}>View details</button>
+                <button type="button" className="report-link" onClick={() => setDetail({ title: "Portfolio performance", kind: "projects" })}>View details <ChevronRight size={14} /></button>
               </div>
               {snapshot.totalProjects ? (
                 <div className="report-split">
@@ -356,7 +395,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             <article className="report-card">
               <div className="report-card-head">
                 <h2>Budget Performance</h2>
-                <button type="button" className="report-link" onClick={() => setDetail({ title: "Budget performance", kind: "budget" })}>View details</button>
+                <button type="button" className="report-link" onClick={() => setDetail({ title: "Budget performance", kind: "budget" })}>View details <ChevronRight size={14} /></button>
               </div>
               <div className="report-budget-figures">
                 <div>
@@ -368,19 +407,26 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
                   <span>{spendLabel} ({snapshot.spentPct}%)</span>
                 </div>
               </div>
-              <div className="report-bar" title={`${snapshot.spentPct}% ${spendLabel.toLowerCase()}`}>
-                <span style={{ width: `${Math.min(100, Math.max(0, snapshot.spentPct))}%` }} />
+              <div className="report-budget-meter">
+                <div className="report-bar" title={`${snapshot.spentPct}% ${spendLabel.toLowerCase()}`}>
+                  <span style={{ width: `${Math.min(100, Math.max(0, snapshot.spentPct))}%` }} />
+                </div>
+                <strong>{snapshot.spentPct}%</strong>
               </div>
             </article>
 
             <article className="report-card">
               <div className="report-card-head">
                 <h2>Resource Utilization</h2>
-                <button type="button" className="report-link" onClick={() => setDetail({ title: "Resource utilization", kind: "resources" })}>View details</button>
+                <button type="button" className="report-link" onClick={() => setDetail({ title: "Resource utilization", kind: "resources" })}>View details <ChevronRight size={14} /></button>
               </div>
-              <div className="report-kpi-value">{snapshot.utilization}%</div>
-              <p className="report-kpi-hint">{snapshot.utilBasis === "allocated" ? "From allocations. No time logged in this range." : snapshot.utilBasis === "logged" ? "Logged hours against weekly capacity." : "No time or allocations in this range."}</p>
-              <Trend points={snapshot.trend} />
+              <div className="report-util">
+                <div>
+                  <div className="report-kpi-value">{snapshot.utilization}%</div>
+                  <p className="report-kpi-hint">Utilization</p>
+                </div>
+                <Trend points={snapshot.trend} />
+              </div>
             </article>
           </section>
 
@@ -388,15 +434,15 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             <article className="report-card">
               <div className="report-card-head"><h2>Project Health</h2></div>
               <div className="report-health">
-                <HealthBar label="Schedule" pct={snapshot.schedulePct} color="#3cba6e" onClick={() => setDetail({ title: "Schedule health", kind: "health", metric: "schedule" })} />
-                <HealthBar label="Budget" pct={canSeeFinancials ? snapshot.spentPct : 0} color="#5b8def" onClick={() => setDetail({ title: "Budget health", kind: "health", metric: "budget" })} />
-                <HealthBar label="Scope" pct={snapshot.scopePct} color="#8b6cc1" onClick={() => setDetail({ title: "Scope health", kind: "health", metric: "scope" })} />
+                <HealthBar label="Schedule" pct={snapshot.schedulePct} color="#152942" onClick={() => setDetail({ title: "Schedule health", kind: "health", metric: "schedule" })} />
+                <HealthBar label="Budget" pct={canSeeFinancials ? snapshot.spentPct : 0} color="#326086" onClick={() => setDetail({ title: "Budget health", kind: "health", metric: "budget" })} />
+                <HealthBar label="Scope" pct={snapshot.scopePct} color="#8eabc8" onClick={() => setDetail({ title: "Scope health", kind: "health", metric: "scope" })} />
               </div>
             </article>
             <article className="report-card">
               <div className="report-card-head">
                 <h2>Milestone Insights</h2>
-                <button type="button" className="report-link" onClick={() => setDetail({ title: "Milestones", kind: "milestones" })}>View details</button>
+                <button type="button" className="report-link" onClick={() => setDetail({ title: "Milestones", kind: "milestones" })}>View details <ChevronRight size={14} /></button>
               </div>
               {snapshot.milestoneTotal ? (
                 <div className="report-split">
@@ -424,13 +470,14 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             <article className="report-card">
               <div className="report-card-head">
                 <h2>Top Issues & Risks</h2>
-                <Link href="/app/risks" className="report-link">View all</Link>
+                <Link href="/app/risks" className="report-link">View all <ChevronRight size={14} /></Link>
               </div>
               {snapshot.risks.length ? (
                 <ul className="report-risks">
                   {snapshot.risks.slice(0, 4).map((risk) => (
                     <li key={risk.id}>
                       <Link href={risk.href}>
+                        <AlertTriangle size={16} className={`report-risk-icon is-${risk.level.toLowerCase()}`} />
                         <span>
                           <strong>{risk.title}</strong>
                           <span className="report-kpi-hint">{risk.detail}</span>
@@ -481,7 +528,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
                             {report.id === "profitability" ? <Link href="/app/reports/profitability" className="font-semibold text-[var(--color-navy)]">{report.name}</Link> : <span className="font-semibold">{report.name}</span>}
                             {due ? <span className="report-kpi-hint"> Due</span> : null}
                           </td>
-                          <td><span className="report-type">{report.category}</span></td>
+                          <td><span className={`report-type is-${report.category.toLowerCase()}`}>{report.category}</span></td>
                           <td>{report.schedule === "None" ? "Not scheduled" : report.schedule}</td>
                           <td>{last ? formatRun(last.at) : "Not run yet"}</td>
                           <td>
@@ -528,7 +575,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             <article className="report-card">
               <div className="report-card-head">
                 <h2>Recent Activity</h2>
-                {reportRuns.length > 4 ? <button type="button" className="report-link" onClick={() => setActivityOpen(true)}>View all</button> : null}
+                <button type="button" className="report-link" onClick={() => setActivityOpen(true)}>View all <ChevronRight size={14} /></button>
               </div>
               <ActivityList runs={reportRuns.slice(0, 4)} />
             </article>
@@ -583,15 +630,26 @@ function exportSnapshot(snapshot: ReportsSnapshot, showMoney: boolean) {
   ]);
 }
 
-function Kpi({ tone, icon, label, value, hint, onClick }: { tone: string; icon: ReactNode; label: string; value: string; hint: string; onClick: () => void }) {
+function PeriodDelta({ current, prior, invert = false }: { current: number; prior: number; invert?: boolean }) {
+  const delta = periodDelta(current, prior);
+  if (delta === null) return <span className="report-delta">No earlier period</span>;
+  const better = invert ? delta < 0 : delta > 0;
+  const worse = invert ? delta > 0 : delta < 0;
+  return (
+    <span className={`report-delta${better ? " is-better" : ""}${worse ? " is-worse" : ""}`}>
+      {delta > 0 ? <ArrowUp size={13} /> : delta < 0 ? <ArrowDown size={13} /> : null}
+      {Math.abs(delta)}% vs. prior period
+    </span>
+  );
+}
+
+function Kpi({ tone, icon, label, value, delta, onClick }: { tone: string; icon: ReactNode; label: string; value: string; delta: ReactNode; onClick: () => void }) {
   return (
     <button type="button" className={`report-card report-kpi is-${tone}`} onClick={onClick}>
       <span className="report-kpi-icon">{icon}</span>
-      <span className="report-kpi-copy">
-        <span className="report-kpi-label">{label}</span>
-        <span className="report-kpi-value">{value}</span>
-        <span className="report-kpi-hint">{hint}</span>
-      </span>
+      <span className="report-kpi-label">{label}</span>
+      <span className="report-kpi-value">{value}</span>
+      {delta}
     </button>
   );
 }
@@ -634,25 +692,41 @@ function Donut({ total, label, parts, onPick }: { total: number; label: string; 
 }
 
 function Trend({ points }: { points: { label: string; pct: number; hours: number }[] }) {
-  if (points.length < 2 || points.every((point) => point.hours === 0)) return null;
-  const width = 260;
-  const height = 88;
-  const max = Math.max(...points.map((point) => point.pct), 1);
+  if (!points.length) return <p className="report-empty">No months in this range.</p>;
+  const width = 280;
+  const height = 120;
+  const padL = 32;
+  const padR = 8;
+  const padT = 8;
+  const padB = 18;
+  const max = Math.max(100, ...points.map((point) => point.pct));
+  const innerW = width - padL - padR;
+  const innerH = height - padT - padB;
   const coords = points.map((point, index) => {
-    const x = (index / (points.length - 1)) * (width - 12) + 6;
-    const y = height - 16 - (point.pct / max) * (height - 28);
+    const x = padL + (points.length === 1 ? innerW / 2 : (index / (points.length - 1)) * innerW);
+    const y = padT + innerH - (point.pct / max) * innerH;
     return { ...point, x, y };
   });
   const line = coords.map((point) => `${point.x},${point.y}`).join(" ");
+  const ticks = [max, Math.round(max / 2), 0];
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="report-line" role="img" aria-label="Utilization by month">
-      <polyline fill="none" stroke="#7eb6ea" strokeWidth="2.5" points={line} />
+      {ticks.map((tick) => {
+        const y = padT + innerH - (tick / max) * innerH;
+        return (
+          <g key={tick}>
+            <line x1={padL} x2={width - padR} y1={y} y2={y} stroke="#e7eef5" />
+            <text x={padL - 4} y={y + 3} textAnchor="end" fontSize="8" fill="#8ea0b3">{tick}%</text>
+          </g>
+        );
+      })}
+      {coords.length > 1 ? <polyline fill="none" stroke="#326086" strokeWidth="2" points={line} /> : null}
       {coords.map((point) => (
-        <g key={point.label}>
-          <circle cx={point.x} cy={point.y} r="3.5" fill="#1a4b86">
-            <title>{`${point.label}: ${point.pct}% · ${point.hours}h`}</title>
+        <g key={`${point.label}-${point.x}`}>
+          <circle cx={point.x} cy={point.y} r="3" fill="#326086">
+            <title>{`${point.label}: ${point.pct}%, ${point.hours}h`}</title>
           </circle>
-          <text x={point.x} y={height - 2} textAnchor="middle" fontSize="9" fill="#6d7d90">{point.label}</text>
+          <text x={point.x} y={height - 4} textAnchor="middle" fontSize="8" fill="#6d7c8d">{point.label}</text>
         </g>
       ))}
     </svg>

@@ -167,6 +167,31 @@ export function reportRangePresets(today: string) {
   ];
 }
 
+function isoDate(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const dayOfMonth = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${dayOfMonth}`;
+}
+
+export function previousRange(from: string, to: string) {
+  const start = new Date(`${from}T12:00:00`);
+  const end = new Date(`${to}T12:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return { from, to };
+  }
+  const days = Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+  const priorEnd = new Date(start);
+  priorEnd.setDate(priorEnd.getDate() - 1);
+  const priorStart = new Date(priorEnd);
+  priorStart.setDate(priorStart.getDate() - (days - 1));
+  return { from: isoDate(priorStart), to: isoDate(priorEnd) };
+}
+
+export function periodDelta(current: number, prior: number) {
+  if (prior <= 0) return current === 0 ? 0 : null;
+  return Math.round(((current - prior) / prior) * 100);
+}
+
 export function formatReportRange(from: string, to: string) {
   const label = (iso: string) => {
     const date = new Date(`${iso}T12:00:00`);

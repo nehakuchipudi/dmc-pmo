@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildReportsSnapshot, portfolioBucket, reportExportRows, reportIsDue, reportRangePresets } from "./reports-analytics";
+import { buildReportsSnapshot, periodDelta, portfolioBucket, previousRange, reportExportRows, reportIsDue, reportRangePresets } from "./reports-analytics";
 import type { Project } from "./types";
 
 const today = "2026-12-04";
@@ -73,6 +73,11 @@ assert.equal("budget" in rows[0], false);
 assert.equal(reportIsDue("Weekly", undefined, today), true);
 assert.equal(reportIsDue("Weekly", "2026-12-04T00:00:00.000Z", today), false);
 assert.equal(reportRangePresets(today).find((row) => row.id === "year")?.from, "2026-01-01");
+assert.deepEqual(previousRange("2026-01-01", "2026-12-31"), { from: "2025-01-01", to: "2025-12-31" });
+assert.equal(periodDelta(112, 100), 12);
+assert.equal(periodDelta(80, 100), -20);
+assert.equal(periodDelta(0, 0), 0);
+assert.equal(periodDelta(4, 0), null);
 const old = buildReportsSnapshot({
   today,
   from: "2026-01-01",
