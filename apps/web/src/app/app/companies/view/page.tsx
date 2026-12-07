@@ -7,7 +7,7 @@ import { CompanyDetail } from "../[id]/company-detail";
 function Inner() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  return <CompanyDetail id={id} />;
+  return <CompanyDetail id={id} initialTab={params.get("tab") ?? undefined} />;
 }
 
 export default function CompanyViewPage() {
