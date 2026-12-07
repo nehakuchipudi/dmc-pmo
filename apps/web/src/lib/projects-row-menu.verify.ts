@@ -42,7 +42,7 @@ assert.doesNotMatch(page, /Create booking/i);
 assert.doesNotMatch(page, /onMouseLeave/);
 assert.match(page, /setCreateKind\("time"\)/);
 assert.match(page, /setCreateKind\("task"\)/);
-assert.match(page, /projectWorkspaceHref\(p\.id, "Schedule"\)/);
+assert.match(page, /projectWorkspaceHref\(project\.id, "Schedule"\)/);
 
 const menu = readFileSync(join(root, "../components/RowMenu.tsx"), "utf8");
 assert.match(menu, /createPortal/);
