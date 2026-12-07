@@ -7428,15 +7428,16 @@ button.roster-metric:hover, a.roster-metric:hover { border-color: #c5d4e4; }
   .roster-pager-controls { flex-wrap: wrap; }
 }
 
+.projects-roster .companies-layout { grid-template-columns: minmax(0, 1fr); }
 .projects-roster .companies-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  overflow-x: auto;
 }
-.projects-roster .companies-filters { flex: 1 1 560px; flex-wrap: wrap; }
-.projects-roster .roster-search { flex: 1 1 200px; max-width: 240px; margin-left: auto; }
+.projects-roster .companies-filters { flex: 0 0 auto; flex-wrap: nowrap; }
+.projects-roster .roster-search { flex: 0 0 240px; max-width: 240px; margin-left: 0; }
 .projects-roster .roster-filter select { max-width: 96px; }
 .projects-roster .roster-metric.is-late .roster-metric-icon {
   background: #f6ecec;

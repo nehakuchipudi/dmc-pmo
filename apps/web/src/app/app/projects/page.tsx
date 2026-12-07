@@ -7,7 +7,6 @@ import {
   ArrowDown,
   ArrowUp,
   Briefcase,
-  CalendarRange,
   CheckCircle2,
   ChevronRight,
   Download,
@@ -19,8 +18,6 @@ import {
   RotateCcw,
   Search,
   TriangleAlert,
-  UserRound,
-  Wallet,
 } from "lucide-react";
 import { CreateForms, type CreateKind } from "@/components/CreateForms";
 import { RowMenu } from "@/components/RowMenu";
@@ -50,7 +47,6 @@ import {
 import {
   filterProjectRoster,
   projectCompanies,
-  projectInsights,
   projectManagers,
   projectRosterMetrics,
   projectStatusOptions,
@@ -75,7 +71,6 @@ export default function ProjectsPage() {
   const timeEntries = useAppStore((s) => s.timeEntries);
   const team = useAppStore((s) => s.team);
   const contacts = useAppStore((s) => s.contacts);
-  const recentlyViewed = useAppStore((s) => s.recentlyViewed);
   const updateProject = useAppStore((s) => s.updateProject);
   const [scope, setScope] = useState<"chip" | "book">("chip");
   const [filter, setFilter] = useState<ProjectListFilter>(PROJECT_LIST_FILTERS[0]);
@@ -98,7 +93,6 @@ export default function ProjectsPage() {
 
   const today = todayIso();
   const metrics = useMemo(() => projectRosterMetrics(projects, today), [projects, today]);
-  const insights = useMemo(() => projectInsights(projects, today), [projects, today]);
   const companiesInBook = useMemo(() => projectCompanies(projects), [projects]);
   const types = useMemo(() => projectTypes(projects), [projects]);
   const managers = useMemo(() => projectManagers(projects), [projects]);
@@ -128,10 +122,6 @@ export default function ProjectsPage() {
 
   const pager = rosterPage(rows.length, page, pageSize);
   const visible = rows.slice(pager.start, pager.end);
-  const recentProjects = recentlyViewed
-    .filter((item) => item.type === "project" && projects.some((project) => project.id === item.id))
-    .slice(0, 5);
-  const shortcutProject = recentProjects[0] ?? (rows[0] ? { id: rows[0].id, label: rows[0].name } : null);
   const editing = projects.find((project) => project.id === editId);
 
   function chooseChip(next: ProjectListFilter) {
@@ -247,6 +237,18 @@ export default function ProjectsPage() {
             onChange={(value) => startTransition(() => chooseChip(value as ProjectListFilter))}
           />
           <div className="companies-toolbar">
+            <label className="roster-search">
+              <Search size={15} aria-hidden="true" />
+              <span className="sr-only">Search projects</span>
+              <input
+                value={search}
+                placeholder="Search projects..."
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
             <div className="companies-filters">
               <FilterSelect label="Company" value={companyId} onChange={(value) => { setCompanyId(value); setPage(1); }}>
                 <option value="all">All</option>
@@ -276,18 +278,6 @@ export default function ProjectsPage() {
                 <RotateCcw size={15} />
               </button>
             </div>
-            <label className="roster-search">
-              <Search size={15} aria-hidden="true" />
-              <span className="sr-only">Search projects</span>
-              <input
-                value={search}
-                placeholder="Search projects..."
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
           </div>
           <div className="panel companies-sheet">
             <div className="table-wrap">
@@ -529,78 +519,6 @@ export default function ProjectsPage() {
             </div>
           </div>
         </div>
-        <aside className="companies-rail">
-          <section className="panel roster-card">
-            <h2>Recently Viewed</h2>
-            {recentProjects.length ? (
-              <ul className="roster-links">
-                {recentProjects.map((item) => (
-                  <li key={item.id}>
-                    <Link href={`/app/projects/view/?id=${item.id}`}>
-                      <span className="roster-project-icon" aria-hidden="true"><Folder size={14} /></span>
-                      <span>{item.label}</span>
-                      <ChevronRight size={14} aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="roster-note">Projects you open show up here.</p>
-            )}
-          </section>
-          <section className="panel roster-card">
-            <h2>Shortcuts</h2>
-            <ul className="roster-links">
-              <li>
-                <Link href={shortcutProject ? projectWorkspaceHref(shortcutProject.id, "Schedule") : "/app/projects"}>
-                  <ShortcutIcon icon={CalendarRange} />
-                  <span>Project schedule</span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href={shortcutProject ? projectWorkspaceHref(shortcutProject.id, "Billing") : "/app/billing"}>
-                  <ShortcutIcon icon={Wallet} />
-                  <span>Project invoices</span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href={shortcutProject ? projectWorkspaceHref(shortcutProject.id, "Insights") : "/app/reports"}>
-                  <ShortcutIcon icon={Briefcase} />
-                  <span>Project budget</span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <button type="button" onClick={() => chooseChip("Managed By Me")}>
-                  <ShortcutIcon icon={UserRound} />
-                  <span>Managed by me</span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </button>
-              </li>
-            </ul>
-          </section>
-          <section className="panel roster-card">
-            <h2>Project Insights</h2>
-            {insights.length ? (
-              <div className="roster-insights">
-                <ProjectDonut total={projects.length} parts={insights} />
-                <ul className="roster-legend">
-                  {insights.map((part) => (
-                    <li key={part.label}>
-                      <span className="roster-dot" style={{ background: part.color }} />
-                      <span>{part.label}</span>
-                      <span className="roster-pct">{part.pct}%</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="roster-note">Project mix shows up once the book has projects.</p>
-            )}
-          </section>
-        </aside>
       </div>
 
       <CreateForms
@@ -741,52 +659,5 @@ function SortHeader({
         {active ? (sort.dir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : null}
       </button>
     </th>
-  );
-}
-
-function ShortcutIcon({ icon: Icon }: { icon: typeof Briefcase }) {
-  return (
-    <span className="roster-shortcut-icon">
-      <Icon size={15} />
-    </span>
-  );
-}
-
-function ProjectDonut({
-  total,
-  parts,
-}: {
-  total: number;
-  parts: Array<{ label: string; value: number; color: string }>;
-}) {
-  const radius = 36;
-  const circumference = 2 * Math.PI * radius;
-  let cursor = 0;
-  return (
-    <svg viewBox="0 0 100 100" className="roster-donut" role="img" aria-label={`${total} projects by status`}>
-      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e8f1fb" strokeWidth="12" />
-      {parts.map((part) => {
-        if (!total || !part.value) return null;
-        const length = (part.value / total) * circumference;
-        const node = (
-          <circle
-            key={part.label}
-            cx="50"
-            cy="50"
-            r={radius}
-            fill="none"
-            stroke={part.color}
-            strokeWidth="12"
-            strokeDasharray={`${length} ${circumference - length}`}
-            strokeDashoffset={-cursor}
-            transform="rotate(-90 50 50)"
-          />
-        );
-        cursor += length;
-        return node;
-      })}
-      <text x="50" y="48" textAnchor="middle" className="roster-donut-value">{total}</text>
-      <text x="50" y="62" textAnchor="middle" className="roster-donut-label">Projects</text>
-    </svg>
   );
 }
