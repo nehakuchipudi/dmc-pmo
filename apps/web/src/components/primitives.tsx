@@ -21,6 +21,7 @@ import {
   FolderKanban,
   Globe,
   Inbox,
+  BarChart3,
   Layers,
   LayoutGrid,
   LifeBuoy,
@@ -243,7 +244,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   "My Profile": User,
   Timesheet: Clock,
   Companies: Building2,
-  Reports: FileText,
+  Reports: BarChart3,
   Analytics: LineChart,
 };
 

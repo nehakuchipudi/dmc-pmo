@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
@@ -8,16 +9,21 @@ import {
   ArrowUp,
   Building2,
   Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  Coins,
   Download,
   FolderKanban,
   Layers,
+  MoreHorizontal,
   Play,
   Plus,
   RefreshCw,
   Search,
   Users,
-  Wallet,
+  X,
 } from "lucide-react";
 import { RowMenu } from "@/components/RowMenu";
 import { Field, Modal, PageHeader, Tabs, TextInput, TextSelect } from "@/components/ui";
@@ -42,21 +48,21 @@ import {
 import { money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 import { todayIso } from "@/lib/timesheet";
-import type { ReportCategory, ReportSchedule, ReportSource } from "@/lib/types";
+import type { Project, ReportCategory, ReportSchedule, ReportSource } from "@/lib/types";
 
 const PORTFOLIO_COLOR: Record<string, string> = {
-  "On Track": "#3d7eb8",
-  "On Hold": "#e09a3e",
-  Completed: "#2f9d62",
-  "Not Started": "#d4b04a",
-  Overdue: "#d15b5b",
+  "On Track": "#2f78b0",
+  "On Hold": "#fcb088",
+  Completed: "#3cb56e",
+  "Not Started": "#f8d088",
+  Overdue: "#e83830",
   Other: "#8ea0b3",
 };
 const MILESTONE_COLOR: Record<string, string> = {
-  Completed: "#3d7eb8",
-  "In Progress": "#e09a3e",
-  "At Risk": "#d4b04a",
-  Overdue: "#d15b5b",
+  Completed: "#2f78b0",
+  "In Progress": "#f0a04b",
+  "At Risk": "#f8c878",
+  Overdue: "#e83830",
   "Not Started": "#b7c3d0",
 };
 const SCHEDULES: ReportSchedule[] = ["None", "Daily", "Weekly", "Monthly"];
@@ -258,10 +264,27 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
       <Tabs tabs={["Reports", "Analytics"]} active={tab} onChange={(next) => onTab(next as "Reports" | "Analytics")} />
       <div className="report-filters">
         <div className="report-range">
-          <button type="button" className="report-range-btn" aria-expanded={rangeOpen} onClick={() => setRangeOpen((open) => !open)}>
-            <Calendar size={15} />
-            {formatReportRange(from, to)}
-          </button>
+          <div className="report-range-btn">
+            <button type="button" className="report-range-toggle" aria-expanded={rangeOpen} onClick={() => setRangeOpen((open) => !open)}>
+              <Calendar size={15} />
+              <span>{formatReportRange(from, to)}</span>
+              <ChevronDown size={14} />
+            </button>
+            <button
+              type="button"
+              className="report-range-clear"
+              aria-label="Reset date range"
+              onClick={() => {
+                if (year) {
+                  setFrom(year.from);
+                  setTo(year.to);
+                }
+                setRangeOpen(false);
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
           {rangeOpen ? (
             <div className="report-range-panel">
               {reportRangePresets(today).map((preset) => (
@@ -325,43 +348,43 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
         </button>
       </div>
 
+      <section className="report-kpis">
+        <Kpi
+          tone="projects"
+          icon={<FolderKanban size={18} />}
+          label="Total Projects"
+          value={String(snapshot.totalProjects)}
+          delta={<PeriodDelta current={snapshot.totalProjects} prior={prior.totalProjects} />}
+          onClick={() => setDetail({ title: "Total projects", kind: "projects" })}
+        />
+        <Kpi
+          tone="budget"
+          icon={<Coins size={18} />}
+          label="Total Budget"
+          value={moneyText(snapshot.budget)}
+          delta={canSeeFinancials ? <PeriodDelta current={snapshot.budget} prior={prior.budget} /> : <span className="report-delta">Budgets are hidden for this role</span>}
+          onClick={() => setDetail({ title: "Budget", kind: "budget" })}
+        />
+        <Kpi
+          tone="resources"
+          icon={<Users size={18} />}
+          label="Active Resources"
+          value={String(snapshot.activeResources)}
+          delta={<PeriodDelta current={snapshot.activeResources} prior={prior.activeResources} />}
+          onClick={() => setDetail({ title: "Active resources", kind: "resources" })}
+        />
+        <Kpi
+          tone="overdue"
+          icon={<AlertTriangle size={18} />}
+          label="Overdue Milestones"
+          value={String(snapshot.overdueMilestones)}
+          delta={<PeriodDelta current={snapshot.overdueMilestones} prior={prior.overdueMilestones} invert />}
+          onClick={() => setDetail({ title: "Overdue milestones", kind: "milestones", bucket: "Overdue" })}
+        />
+      </section>
+
       {tab === "Reports" ? (
         <>
-          <section className="report-kpis">
-            <Kpi
-              tone="projects"
-              icon={<FolderKanban size={18} />}
-              label="Total Projects"
-              value={String(snapshot.totalProjects)}
-              delta={<PeriodDelta current={snapshot.totalProjects} prior={prior.totalProjects} />}
-              onClick={() => setDetail({ title: "Total projects", kind: "projects" })}
-            />
-            <Kpi
-              tone="budget"
-              icon={<Wallet size={18} />}
-              label="Total Budget"
-              value={moneyText(snapshot.budget)}
-              delta={canSeeFinancials ? <PeriodDelta current={snapshot.budget} prior={prior.budget} /> : <span className="report-delta">Budgets are hidden for this role</span>}
-              onClick={() => setDetail({ title: "Budget", kind: "budget" })}
-            />
-            <Kpi
-              tone="resources"
-              icon={<Users size={18} />}
-              label="Active Resources"
-              value={String(snapshot.activeResources)}
-              delta={<PeriodDelta current={snapshot.activeResources} prior={prior.activeResources} />}
-              onClick={() => setDetail({ title: "Active resources", kind: "resources" })}
-            />
-            <Kpi
-              tone="overdue"
-              icon={<AlertTriangle size={18} />}
-              label="Overdue Milestones"
-              value={String(snapshot.overdueMilestones)}
-              delta={<PeriodDelta current={snapshot.overdueMilestones} prior={prior.overdueMilestones} invert />}
-              onClick={() => setDetail({ title: "Overdue milestones", kind: "milestones", bucket: "Overdue" })}
-            />
-          </section>
-
           <section className="report-charts">
             <article className="report-card">
               <div className="report-card-head">
@@ -434,9 +457,9 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
             <article className="report-card">
               <div className="report-card-head"><h2>Project Health</h2></div>
               <div className="report-health">
-                <HealthBar label="Schedule" pct={snapshot.schedulePct} color="#152942" onClick={() => setDetail({ title: "Schedule health", kind: "health", metric: "schedule" })} />
-                <HealthBar label="Budget" pct={canSeeFinancials ? snapshot.spentPct : 0} color="#326086" onClick={() => setDetail({ title: "Budget health", kind: "health", metric: "budget" })} />
-                <HealthBar label="Scope" pct={snapshot.scopePct} color="#8eabc8" onClick={() => setDetail({ title: "Scope health", kind: "health", metric: "scope" })} />
+                <HealthBar label="Schedule" pct={snapshot.schedulePct} color="#346894" onClick={() => setDetail({ title: "Schedule health", kind: "health", metric: "schedule" })} />
+                <HealthBar label="Budget" pct={canSeeFinancials ? snapshot.spentPct : 0} color="#4484b4" onClick={() => setDetail({ title: "Budget health", kind: "health", metric: "budget" })} />
+                <HealthBar label="Scope" pct={snapshot.scopePct} color="#6e94b4" onClick={() => setDetail({ title: "Scope health", kind: "health", metric: "scope" })} />
               </div>
             </article>
             <article className="report-card">
@@ -582,7 +605,7 @@ export function ReportsWorkspace({ tab, onTab }: { tab: "Reports" | "Analytics";
           </section>
         </>
       ) : (
-        <AnalyticsTables snapshot={snapshot} showMoney={canSeeFinancials} />
+        <AnalyticsTables snapshot={snapshot} showMoney={canSeeFinancials} today={today} />
       )}
 
       <Modal open={Boolean(detail)} title={detail?.title || "Details"} onClose={() => setDetail(null)} wide>
@@ -638,7 +661,7 @@ function PeriodDelta({ current, prior, invert = false }: { current: number; prio
   return (
     <span className={`report-delta${better ? " is-better" : ""}${worse ? " is-worse" : ""}`}>
       {delta > 0 ? <ArrowUp size={13} /> : delta < 0 ? <ArrowDown size={13} /> : null}
-      {Math.abs(delta)}% vs. prior period
+      {delta > 0 ? `+${delta}` : delta}% vs. prior period
     </span>
   );
 }
@@ -647,8 +670,10 @@ function Kpi({ tone, icon, label, value, delta, onClick }: { tone: string; icon:
   return (
     <button type="button" className={`report-card report-kpi is-${tone}`} onClick={onClick}>
       <span className="report-kpi-icon">{icon}</span>
-      <span className="report-kpi-label">{label}</span>
-      <span className="report-kpi-value">{value}</span>
+      <span className="report-kpi-main">
+        <span className="report-kpi-label">{label}</span>
+        <span className="report-kpi-value">{value}</span>
+      </span>
       {delta}
     </button>
   );
@@ -720,10 +745,10 @@ function Trend({ points }: { points: { label: string; pct: number; hours: number
           </g>
         );
       })}
-      {coords.length > 1 ? <polyline fill="none" stroke="#326086" strokeWidth="2" points={line} /> : null}
+      {coords.length > 1 ? <polyline fill="none" stroke="#3b9be0" strokeWidth="2" points={line} /> : null}
       {coords.map((point) => (
         <g key={`${point.label}-${point.x}`}>
-          <circle cx={point.x} cy={point.y} r="3" fill="#326086">
+          <circle cx={point.x} cy={point.y} r="3" fill="#3b9be0">
             <title>{`${point.label}: ${point.pct}%, ${point.hours}h`}</title>
           </circle>
           <text x={point.x} y={height - 4} textAnchor="middle" fontSize="8" fill="#6d7c8d">{point.label}</text>
@@ -784,50 +809,225 @@ function formatRun(iso: string) {
   return date.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-function AnalyticsTables({ snapshot, showMoney }: { snapshot: ReportsSnapshot; showMoney: boolean }) {
+type PortfolioFilter = "all" | "active" | "risk" | "overdue";
+type SortKey = "name" | "company" | "type" | "status" | "budget" | "earned" | "progress" | "due";
+
+function portfolioGroup(project: Project, today: string): PortfolioFilter | "other" {
+  if (project.status === "At Risk") return "risk";
+  if (portfolioBucket(project, today) === "Overdue") return "overdue";
+  if (project.status === "Active") return "active";
+  return "other";
+}
+
+function AnalyticsTables({ snapshot, showMoney, today }: { snapshot: ReportsSnapshot; showMoney: boolean; today: string }) {
+  const router = useRouter();
+  const [filter, setFilter] = useState<PortfolioFilter>("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "name", dir: "asc" });
+  const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
+
+  const counts = useMemo(() => {
+    const tally = { all: snapshot.projects.length, active: 0, risk: 0, overdue: 0 };
+    for (const project of snapshot.projects) {
+      const group = portfolioGroup(project, today);
+      if (group !== "other") tally[group] += 1;
+    }
+    return tally;
+  }, [snapshot.projects, today]);
+
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const filtered = snapshot.projects.filter((project) => {
+      if (filter !== "all" && portfolioGroup(project, today) !== filter) return false;
+      if (!needle) return true;
+      return `${project.name} ${project.companyName} ${project.projectType}`.toLowerCase().includes(needle);
+    });
+    const valueOf = (project: Project) => {
+      if (sort.key === "name") return project.name.toLowerCase();
+      if (sort.key === "company") return project.companyName.toLowerCase();
+      if (sort.key === "type") return (project.projectType || "").toLowerCase();
+      if (sort.key === "status") return project.status;
+      if (sort.key === "budget") return project.budgetAmount || 0;
+      if (sort.key === "earned") return project.earnedAmount || 0;
+      if (sort.key === "progress") return project.progress || 0;
+      return project.due || "";
+    };
+    return [...filtered].sort((a, b) => {
+      const left = valueOf(a);
+      const right = valueOf(b);
+      const order = left < right ? -1 : left > right ? 1 : 0;
+      return sort.dir === "asc" ? order : -order;
+    });
+  }, [snapshot.projects, filter, query, sort, today]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const start = rows.length ? (safePage - 1) * pageSize : 0;
+  const visible = rows.slice(start, start + pageSize);
+  const chips: { id: PortfolioFilter; label: string }[] = [
+    { id: "all", label: `All Projects (${counts.all})` },
+    { id: "active", label: `Active (${counts.active})` },
+    { id: "risk", label: `At Risk (${counts.risk})` },
+    { id: "overdue", label: `Overdue (${counts.overdue})` },
+  ];
+  const headers: { key: SortKey; label: string }[] = [
+    { key: "name", label: "Project" },
+    { key: "company", label: "Company" },
+    { key: "type", label: "Type" },
+    { key: "status", label: "Status" },
+    { key: "budget", label: "Budget" },
+    { key: "earned", label: "Earned" },
+    { key: "progress", label: "Progress" },
+    { key: "due", label: "Due" },
+  ];
+
+  function chooseFilter(next: PortfolioFilter) {
+    setFilter(next);
+    setPage(1);
+  }
+
+  function chooseSort(key: SortKey) {
+    setSort((current) => current.key === key ? { key, dir: current.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" });
+  }
+
+  const windowStart = Math.max(1, Math.min(safePage - 2, pageCount - 5));
+  const pages = Array.from({ length: Math.min(6, pageCount) }, (_, index) => windowStart + index).filter((item) => item <= pageCount);
+
   return (
-    <div className="grid gap-3">
-      <article className="report-card">
-        <div className="report-card-head"><h2>Projects</h2></div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr><th>Project</th><th>Company</th><th>Type</th><th>Status</th><th>Budget</th><th>Earned</th><th>Progress</th><th>Due</th></tr>
-            </thead>
-            <tbody>
-              {snapshot.projects.map((project) => (
-                <tr key={project.id}>
-                  <td><Link href={`/app/projects/${project.id}`} className="font-semibold text-[var(--color-navy)]">{project.name}</Link></td>
-                  <td>{project.companyName}</td>
-                  <td>{project.projectType}</td>
-                  <td>{project.status}</td>
-                  <td>{hiddenMoney(showMoney, money(project.budgetAmount || 0))}</td>
-                  <td>{hiddenMoney(showMoney, money(project.earnedAmount || 0))}</td>
-                  <td>{project.progress || 0}%</td>
-                  <td>{project.due || ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!snapshot.projects.length ? <p className="report-empty">No projects in this view.</p> : null}
+    <article className="report-card report-portfolio">
+      <div className="report-portfolio-head">
+        <div>
+          <h2>Project Portfolio</h2>
+          <p>Detailed project analytics with performance and financials.</p>
         </div>
-      </article>
-      <article className="report-card">
-        <div className="report-card-head"><h2>Resources and milestones</h2></div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Person</th><th>Hours</th><th>Allocation</th><th>Projects</th></tr></thead>
-            <tbody>
-              {snapshot.resources.map((row) => (
-                <tr key={row.id}><td>{row.name}</td><td>{row.hours.toFixed(1)}</td><td>{row.allocationPct}%</td><td>{row.projects}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          {!snapshot.resources.length ? <p className="report-empty">No people on these projects in this range.</p> : null}
+        <div className="report-portfolio-tools">
+          <div className="report-status-chips">
+            {chips.map((chip) => (
+              <button key={chip.id} type="button" className={`report-status-chip${filter === chip.id ? " is-on" : ""}`} onClick={() => chooseFilter(chip.id)}>
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          <label className="report-search">
+            <Search size={14} />
+            <input
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search projects..."
+              aria-label="Search projects"
+            />
+          </label>
         </div>
-      </article>
-    </div>
+      </div>
+      <div className="table-wrap">
+        <table className="table report-portfolio-table">
+          <thead>
+            <tr>
+              {headers.map((header) => (
+                <th key={header.key} aria-sort={sort.key === header.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+                  <button type="button" onClick={() => chooseSort(header.key)}>
+                    {header.label}
+                    <ChevronDown size={12} className={sort.key === header.key && sort.dir === "asc" ? "is-flipped" : ""} />
+                  </button>
+                </th>
+              ))}
+              <th aria-label="Actions" />
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((project) => (
+              <tr key={project.id}>
+                <td>
+                  <Link href={`/app/projects/${project.id}`} className="report-project-name">
+                    <FolderKanban size={15} />
+                    {project.name}
+                  </Link>
+                </td>
+                <td>{project.companyName}</td>
+                <td><span className={`report-type-pill ${typeTone(project.projectType)}`}>{project.projectType || "Unset"}</span></td>
+                <td><span className={`report-status is-${statusTone(project.status)}`}><Check size={13} />{project.status}</span></td>
+                <td>{hiddenMoney(showMoney, money(project.budgetAmount || 0))}</td>
+                <td>{hiddenMoney(showMoney, money(project.earnedAmount || 0))}</td>
+                <td>
+                  <div className="report-progress">
+                    <span>{project.progress || 0}%</span>
+                    <span className="report-progress-track"><span style={{ width: `${Math.min(100, Math.max(0, project.progress || 0))}%` }} /></span>
+                  </div>
+                </td>
+                <td>{project.due || ""}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="icon-btn row-icon"
+                    aria-label={`Actions for ${project.name}`}
+                    onClick={(event) => setMenu({ id: project.id, anchor: event.currentTarget })}
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
+                  <RowMenu open={menu?.id === project.id} anchor={menu?.anchor ?? null} onClose={() => setMenu(null)}>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(null); router.push(`/app/projects/${project.id}`); }}>
+                      Open project
+                    </button>
+                  </RowMenu>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length ? <p className="report-empty">No projects match this view.</p> : null}
+      </div>
+      <div className="report-pager">
+        <span>Showing {rows.length ? start + 1 : 0}-{Math.min(start + pageSize, rows.length)} of {rows.length} projects</span>
+        <div className="report-pager-controls">
+          <label>
+            Rows per page
+            <select
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+          <button type="button" className="icon-btn" aria-label="Previous page" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+            <ChevronLeft size={16} />
+          </button>
+          {pages.map((item) => (
+            <button key={item} type="button" className={`report-page${item === safePage ? " is-on" : ""}`} onClick={() => setPage(item)}>
+              {item}
+            </button>
+          ))}
+          <button type="button" className="icon-btn" aria-label="Next page" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+    </article>
   );
+}
+
+function typeTone(value: string) {
+  const type = (value || "").toLowerCase();
+  if (type === "internal") return "is-internal";
+  if (type.includes("standard")) return "is-standard";
+  if (type.includes("client")) return "is-client";
+  return "is-other";
+}
+
+function statusTone(status: string) {
+  if (status === "Active") return "active";
+  if (status === "At Risk") return "risk";
+  if (status === "On Hold") return "hold";
+  if (status === "Completed") return "done";
+  return "muted";
 }
 
 function DetailBody({ detail, snapshot, showMoney }: { detail: Detail; snapshot: ReportsSnapshot; showMoney: boolean }) {
