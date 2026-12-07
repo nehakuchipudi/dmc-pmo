@@ -74,6 +74,7 @@ export function RecordShell({
   rail,
   children,
   wide = false,
+  className,
 }: {
   breadcrumb: ReactNode;
   title: string;
@@ -85,9 +86,10 @@ export function RecordShell({
   rail: ReactNode;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="fade-in record-page">
+    <div className={clsx("fade-in record-page", className)}>
       <div className="record-crumb">{breadcrumb}</div>
       <div className="record-head">
         <div>

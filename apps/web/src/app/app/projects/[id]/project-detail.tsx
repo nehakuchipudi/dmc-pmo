@@ -211,6 +211,7 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
   return (
     <>
       <RecordShell
+        className="project-workspace"
         wide={tab === "Schedule"}
         breadcrumb={<RecordCrumb href="/app/projects" label="Projects" current={project.name} />}
         title={project.name}
@@ -299,23 +300,25 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                 <ProjectTeamRail projectId={project.id} onManage={() => goTab("Team")} compact />
               </RecordRailBlock>
               <RecordRailBlock title="Comments">
-                <textarea
-                  className="field-input min-h-20"
-                  value={comment}
-                  placeholder="Edit here"
-                  onChange={(e) => setComment(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary mt-2 w-full"
-                  disabled={!comment.trim()}
-                  onClick={() => {
-                    addProjectNote(project.id, { author: user?.name ?? "Staff", body: comment.trim(), visibility: "internal" });
-                    setComment("");
-                  }}
-                >
-                  Save comment
-                </button>
+                <div className="record-comment">
+                  <textarea
+                    className="field-input min-h-20"
+                    value={comment}
+                    placeholder="Add a comment..."
+                    onChange={(e) => setComment(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!comment.trim()}
+                    onClick={() => {
+                      addProjectNote(project.id, { author: user?.name ?? "Staff", body: comment.trim(), visibility: "internal" });
+                      setComment("");
+                    }}
+                  >
+                    Post
+                  </button>
+                </div>
               </RecordRailBlock>
               <RecordRailBlock title="Earned value">
                 <div className="overview-rail-metric">
@@ -404,23 +407,25 @@ export function ProjectDetail({ id, initialTab }: { id: string; initialTab?: str
                 <ProjectTeamRail projectId={project.id} onManage={() => goTab("Team")} />
               </RecordRailBlock>
               <RecordRailBlock title="Comments">
-                <textarea
-                  className="field-input min-h-20"
-                  value={comment}
-                  placeholder="Comment on this project"
-                  onChange={(e) => setComment(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary mt-2 w-full"
-                  disabled={!comment.trim()}
-                  onClick={() => {
-                    addProjectNote(project.id, { author: user?.name ?? "Staff", body: comment.trim(), visibility: "internal" });
-                    setComment("");
-                  }}
-                >
-                  Save comment
-                </button>
+                <div className="record-comment">
+                  <textarea
+                    className="field-input min-h-20"
+                    value={comment}
+                    placeholder="Add a comment..."
+                    onChange={(e) => setComment(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!comment.trim()}
+                    onClick={() => {
+                      addProjectNote(project.id, { author: user?.name ?? "Staff", body: comment.trim(), visibility: "internal" });
+                      setComment("");
+                    }}
+                  >
+                    Post
+                  </button>
+                </div>
               </RecordRailBlock>
             </>
           )
