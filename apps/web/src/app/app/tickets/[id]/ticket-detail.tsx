@@ -2,20 +2,25 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { PageHeader, StatusPill, TextTextarea, statusTone } from "@/components/ui";
+import { Modal, PageHeader, StatusPill, TextTextarea, statusTone } from "@/components/ui";
+import { TicketForm, TicketStatusMenu, ticketAssignees } from "@/components/tickets/TicketForm";
 import { useAuth } from "@/lib/auth";
 import { formatRecordStamp } from "@/lib/activity";
 import { formatDisplayDate } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 
 export function TicketDetail({ id }: { id: string }) {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const tickets = useAppStore((s) => s.tickets);
   const messages = useAppStore((s) => s.ticketMessages);
+  const companies = useAppStore((s) => s.companies);
+  const team = useAppStore((s) => s.team);
+  const updateTicket = useAppStore((s) => s.updateTicket);
   const updateTicketStatus = useAppStore((s) => s.updateTicketStatus);
   const addTicketMessage = useAppStore((s) => s.addTicketMessage);
   const [body, setBody] = useState("");
   const [visibility, setVisibility] = useState<"client" | "internal">("client");
+  const [editing, setEditing] = useState(false);
 
   const ticket = tickets.find((t) => t.id === id);
   const thread = useMemo(
@@ -41,19 +46,20 @@ export function TicketDetail({ id }: { id: string }) {
       </div>
       <PageHeader
         title={`#${ticket.number} ${ticket.subject}`}
-        subtitle={`${ticket.companyName} · Submitted ${formatDisplayDate(ticket.submitted)} · SLA ${ticket.slaDue}`}
+        subtitle={`${ticket.companyName} · Submitted ${formatDisplayDate(ticket.submitted)} · SLA ${formatDisplayDate(ticket.slaDue)}`}
         actions={
           <>
-            <select
-              className="field-input w-auto"
-              value={ticket.status}
-              onChange={(e) => updateTicketStatus(ticket.id, e.target.value as typeof ticket.status)}
-            >
-              {["Open", "In Progress", "Resolved"].map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
+            {can("update_ticket") ? (
+              <TicketStatusMenu status={ticket.status} onChange={(status) => updateTicketStatus(ticket.id, status)} />
+            ) : (
+              <StatusPill tone={statusTone(ticket.status)}>{ticket.status}</StatusPill>
+            )}
             <StatusPill tone={statusTone(ticket.priority)}>{ticket.priority}</StatusPill>
+            {can("update_ticket") ? (
+              <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>
+                Edit
+              </button>
+            ) : null}
           </>
         }
       />
@@ -97,9 +103,22 @@ export function TicketDetail({ id }: { id: string }) {
           <div><div className="text-[var(--color-muted)]">Assignee</div><div className="font-medium">{ticket.assignee}</div></div>
           <div><div className="text-[var(--color-muted)]">Priority</div><StatusPill tone={statusTone(ticket.priority)}>{ticket.priority}</StatusPill></div>
           <div><div className="text-[var(--color-muted)]">Status</div><StatusPill tone={statusTone(ticket.status)}>{ticket.status}</StatusPill></div>
-          <div><div className="text-[var(--color-muted)]">SLA</div><div>{ticket.slaDue}</div></div>
+          <div><div className="text-[var(--color-muted)]">SLA</div><div>{formatDisplayDate(ticket.slaDue)}</div></div>
         </aside>
       </div>
+      <Modal open={editing} title="Edit ticket" onClose={() => setEditing(false)}>
+        <TicketForm
+          key={ticket.id}
+          companies={companies}
+          assignees={ticketAssignees(team, ticket.assignee)}
+          initial={ticket}
+          submitLabel="Save ticket"
+          onSubmit={(draft) => {
+            updateTicket(ticket.id, draft);
+            setEditing(false);
+          }}
+        />
+      </Modal>
     </div>
   );
 }

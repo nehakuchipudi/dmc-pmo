@@ -7,6 +7,7 @@ import { CompanyCreateForm } from "@/components/CompanyCreateForm";
 import { ProjectCreateForm } from "@/components/ProjectCreateForm";
 import { PortfolioEditForm } from "@/components/ppm/PpmRecordForms";
 import { Field, Modal, TextInput, TextSelect, TextTextarea } from "@/components/primitives";
+import { TicketForm, ticketAssignees } from "@/components/tickets/TicketForm";
 import { resolveIdeaObjective } from "@/lib/ppm";
 import { canCreateKind } from "@/lib/rbac";
 import { useAppStore } from "@/lib/store";
@@ -48,6 +49,7 @@ export function CreateForms({
   const { user } = useAuth();
   const companies = useAppStore((s) => s.companies);
   const projects = useAppStore((s) => s.projects);
+  const team = useAppStore((s) => s.team);
   const tasks = useAppStore((s) => s.tasks);
   const milestones = useAppStore((s) => s.milestones);
   const router = useRouter();
@@ -154,11 +156,16 @@ export function CreateForms({
       {kind === "ticket" && (
         <TicketForm
           companies={companies}
-          projects={projects}
-          defaultCompanyId={defaults?.companyId}
-          onSubmit={(v) => {
-            createTicket(v);
-            onClose();
+          assignees={ticketAssignees(team)}
+          initial={{ companyId: defaults?.companyId }}
+          submitLabel="Create ticket"
+          requireDate
+          onSubmit={(draft) => {
+            const id = createTicket({
+              ...draft,
+              projectId: projects.find((project) => project.companyId === draft.companyId)?.id,
+            });
+            if (id) onClose();
           }}
         />
       )}
@@ -448,59 +455,6 @@ function ContactForm({
       </label>
       <button type="submit" className="btn btn-primary">
         Create contact
-      </button>
-    </form>
-  );
-}
-
-function TicketForm({
-  companies,
-  projects,
-  defaultCompanyId,
-  onSubmit,
-}: {
-  companies: { id: string; name: string }[];
-  projects: { id: string; name: string; companyId: string }[];
-  defaultCompanyId?: string;
-  onSubmit: (v: {
-    subject: string;
-    companyId: string;
-    priority: "Urgent" | "High" | "Medium" | "Low";
-    assignee: string;
-    projectId?: string;
-  }) => void;
-}) {
-  const [subject, setSubject] = useState("");
-  const [companyId, setCompanyId] = useState(defaultCompanyId ?? companies[0]?.id ?? "");
-  const companyProjects = projects.filter((p) => p.companyId === companyId);
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!subject.trim()) return;
-        onSubmit({
-          subject: subject.trim(),
-          companyId,
-          priority: "Medium",
-          assignee: "Unassigned",
-          projectId: companyProjects[0]?.id,
-        });
-      }}
-    >
-      <Field label="Subject">
-        <TextInput value={subject} onChange={(e) => setSubject(e.target.value)} required />
-      </Field>
-      <Field label="Company">
-        <TextSelect value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-          {companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </TextSelect>
-      </Field>
-      <button type="submit" className="btn btn-primary">
-        Create ticket
       </button>
     </form>
   );
