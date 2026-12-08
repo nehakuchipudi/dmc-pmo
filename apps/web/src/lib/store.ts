@@ -28,6 +28,7 @@ import {
   uid,
   users,
 } from "./seed";
+import { adjustOpenTickets } from "./ticket-counts";
 import { isSuperAdminEmail, roleForNewSession, sameRosterEmail } from "./access";
 import { activeInstanceId, isDmcInstance, readActiveInstance } from "./instances";
 import { DMC_INSTANCE_NAME } from "./service-ops";
@@ -261,6 +262,8 @@ type CreateTicketInput = {
   priority: Ticket["priority"];
   assignee: string;
   projectId?: string;
+  slaDue?: string;
+  status?: Ticket["status"];
 };
 
 type CreateTaskInput = {
@@ -430,6 +433,7 @@ type AppState = {
   deleteRetainerFile: (retainerId: string, fileId: string) => void;
   moveRetainerFile: (retainerId: string, fileId: string, folder: string) => void;
   createTicket: (input: CreateTicketInput) => string;
+  deleteTicket: (ticketId: string) => void;
   createTask: (input: CreateTaskInput) => string;
   updateTask: (id: string, patch: Partial<Task>) => void;
   deleteTask: (id: string) => void;
@@ -525,7 +529,7 @@ type AppState = {
   approveExpense: (id: string) => void;
   updateTaskStatus: (taskId: string, status: TaskStatus) => void;
   updateTicketStatus: (ticketId: string, status: Ticket["status"]) => void;
-  updateTicket: (ticketId: string, patch: Partial<Pick<Ticket, "assignee" | "priority" | "subject">>) => void;
+  updateTicket: (ticketId: string, patch: Partial<Pick<Ticket, "assignee" | "priority" | "subject" | "slaDue" | "status" | "companyId">>) => void;
   addTicketMessage: (ticketId: string, author: string, body: string, visibility: "client" | "internal") => void;
   submitTimeEntry: (id: string) => void;
   approveTimeEntry: (id: string) => void;
@@ -1837,6 +1841,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!company) return "";
     const number = Math.max(...get().tickets.map((t) => t.number), 1000) + 1;
     const id = uid("t");
+    const status = input.status ?? "Open";
     const ticket: Ticket = {
       id,
       number,
@@ -1846,15 +1851,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       projectId: input.projectId,
       priority: input.priority,
       assignee: input.assignee,
-      slaDue: "1d",
-      status: "Open",
+      slaDue: input.slaDue?.trim() || "1d",
+      status,
       submitted: todayIso(),
     };
     set((s) => ({
       tickets: [ticket, ...s.tickets],
-      companies: s.companies.map((c) =>
-        c.id === company.id ? { ...c, openTickets: c.openTickets + 1 } : c,
-      ),
+      companies: status === "Resolved"
+        ? s.companies
+        : s.companies.map((c) =>
+            c.id === company.id ? { ...c, openTickets: c.openTickets + 1 } : c,
+          ),
       notifications: [
         {
           id: uid("n"),
@@ -2962,42 +2969,61 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   updateTicketStatus: (ticketId, status) => {
-    if (!requireCap(get, "update_ticket")) return;
-    const prev = get().tickets.find((t) => t.id === ticketId);
-    const actor = currentUser();
-    if (actor?.role === "staff" && prev && !isAssignedName(actor, prev.assignee)) {
-      get().pushToast("Staff can only update tickets assigned to them.", "danger");
-      return;
-    }
-    set((s) => {
-      const tickets = s.tickets.map((t) => (t.id === ticketId ? { ...t, status } : t));
-      let companies = s.companies;
-      if (prev && prev.status !== "Resolved" && status === "Resolved") {
-        companies = s.companies.map((c) =>
-          c.id === prev.companyId ? { ...c, openTickets: Math.max(0, c.openTickets - 1) } : c,
-        );
-      } else if (prev && prev.status === "Resolved" && status !== "Resolved") {
-        companies = s.companies.map((c) =>
-          c.id === prev.companyId ? { ...c, openTickets: c.openTickets + 1 } : c,
-        );
-      }
-      return { tickets, companies };
-    });
-    get().pushToast(`Ticket marked ${status}`);
+    get().updateTicket(ticketId, { status });
   },
 
   updateTicket: (ticketId, patch) => {
     if (!requireCap(get, "update_ticket")) return;
     const prev = get().tickets.find((t) => t.id === ticketId);
+    if (!prev) return;
     const actor = currentUser();
-    if (actor?.role === "staff" && prev && !isAssignedName(actor, prev.assignee)) {
+    if (actor?.role === "staff" && !isAssignedName(actor, prev.assignee)) {
+      get().pushToast("Staff can only update tickets assigned to them.", "danger");
+      return;
+    }
+    const nextCompany = patch.companyId ? get().companies.find((company) => company.id === patch.companyId) : undefined;
+    if (patch.companyId && !nextCompany) return;
+    set((s) => {
+      const companyId = nextCompany?.id ?? prev.companyId;
+      const tickets = s.tickets.map((ticket) => {
+        if (ticket.id !== ticketId) return ticket;
+        return {
+          ...ticket,
+          ...patch,
+          companyId,
+          companyName: nextCompany?.name ?? ticket.companyName,
+        };
+      });
+      const nextStatus = patch.status ?? prev.status;
+      const companies = adjustOpenTickets(s.companies, prev, { companyId, status: nextStatus });
+      return { tickets, companies };
+    });
+    if (patch.status && Object.keys(patch).every((key) => key === "status")) {
+      get().pushToast(`Ticket marked ${patch.status}`);
+      return;
+    }
+    get().pushToast(patch.assignee && Object.keys(patch).length === 1 ? `Ticket assigned to ${patch.assignee}` : "Ticket updated");
+  },
+
+  deleteTicket: (ticketId) => {
+    if (!requireCap(get, "update_ticket")) return;
+    const prev = get().tickets.find((ticket) => ticket.id === ticketId);
+    if (!prev) return;
+    const actor = currentUser();
+    if (actor?.role === "staff" && !isAssignedName(actor, prev.assignee)) {
       get().pushToast("Staff can only update tickets assigned to them.", "danger");
       return;
     }
     set((s) => ({
-      tickets: s.tickets.map((t) => (t.id === ticketId ? { ...t, ...patch } : t)),
+      tickets: s.tickets.filter((ticket) => ticket.id !== ticketId),
+      ticketMessages: s.ticketMessages.filter((message) => message.ticketId !== ticketId),
+      companies: prev.status === "Resolved"
+        ? s.companies
+        : s.companies.map((company) =>
+            company.id === prev.companyId ? { ...company, openTickets: Math.max(0, company.openTickets - 1) } : company,
+          ),
     }));
-    get().pushToast(patch.assignee ? `Ticket assigned to ${patch.assignee}` : "Ticket updated");
+    get().pushToast(`Ticket #${prev.number} deleted`);
   },
 
   addTicketMessage: (ticketId, author, body, visibility) => {
