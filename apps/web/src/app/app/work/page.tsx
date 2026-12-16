@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { IfCan } from "@/components/auth/IfCan";
@@ -50,14 +49,11 @@ export default function WorkPage() {
         title="Work"
         subtitle="Tasks and activities across every engagement."
         actions={
-          <>
-            <Link href="/app/timesheets" className="btn btn-ghost">Daily Timesheet</Link>
-            <IfCan cap="create_task">
-              <button type="button" className="btn btn-primary" onClick={() => setCreateKind("task")}>
-                <Plus size={16} /> New Task
-              </button>
-            </IfCan>
-          </>
+          <IfCan cap="create_task">
+            <button type="button" className="btn btn-primary" onClick={() => setCreateKind("task")}>
+              <Plus size={16} /> New Task
+            </button>
+          </IfCan>
         }
       />
       <FilterChips items={BOARDS} active={board} onChange={setBoard} />

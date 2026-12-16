@@ -199,7 +199,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Drag a card to change status on the Status board.",
       "New Task opens the create form if your role can create tasks.",
     ],
-    tips: ["Daily Timesheet from this page jumps to Timesheets."],
+    tips: ["New Task collects the name, project, dates, category, progress, priority, assignee, notes, and an attachment."],
   },
   {
     id: "tickets",

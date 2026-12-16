@@ -8,7 +8,10 @@ import { ProjectCreateForm } from "@/components/ProjectCreateForm";
 import { PortfolioEditForm } from "@/components/ppm/PpmRecordForms";
 import { Field, Modal, TextInput, TextSelect, TextTextarea } from "@/components/primitives";
 import { TicketForm, ticketAssignees } from "@/components/tickets/TicketForm";
+import { activeInstanceId, isDmcInstance } from "@/lib/instances";
 import { resolveIdeaObjective } from "@/lib/ppm";
+import { taskCategories, taskCategoryValue } from "@/lib/task-categories";
+import type { TaskPriority } from "@/lib/types";
 import { canCreateKind } from "@/lib/rbac";
 import { useAppStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
@@ -172,10 +175,13 @@ export function CreateForms({
       {kind === "task" && (
         <TaskForm
           projects={projects}
+          assignees={team.filter((member) => member.active).map((member) => member.name)}
+          dmcInstance={isDmcInstance(activeInstanceId())}
+          defaultAssignee={user?.name}
           defaultProjectId={defaults?.projectId}
           defaultMilestoneId={defaults?.milestoneId}
-          onSubmit={(v) => {
-            const id = createTask(v);
+          onSubmit={(draft) => {
+            const id = createTask(draft);
             if (id) onClose();
           }}
         />
@@ -460,38 +466,79 @@ function ContactForm({
   );
 }
 
+const TASK_PRIORITIES: TaskPriority[] = ["Critical", "High", "Med", "Low"];
+
 function TaskForm({
   projects,
+  assignees,
+  dmcInstance,
+  defaultAssignee,
   defaultProjectId,
   defaultMilestoneId,
   onSubmit,
 }: {
   projects: { id: string; name: string; start: string; due: string }[];
+  assignees: string[];
+  dmcInstance: boolean;
+  defaultAssignee?: string;
   defaultProjectId?: string;
   defaultMilestoneId?: string;
-  onSubmit: (v: { name: string; projectId: string; assignee: string; due: string; start: string; milestoneId?: string }) => void;
+  onSubmit: (v: {
+    name: string;
+    projectId: string;
+    assignee: string;
+    due: string;
+    start: string;
+    milestoneId?: string;
+    priority: TaskPriority;
+    progress: number;
+    category: string;
+    notes: string;
+    attachmentName?: string;
+    estimateHours: number;
+  }) => void;
 }) {
+  const people = useMemo(() => {
+    const names = assignees.map((name) => name.trim()).filter(Boolean);
+    if (defaultAssignee && !names.includes(defaultAssignee)) names.push(defaultAssignee);
+    return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
+  }, [assignees, defaultAssignee]);
+  const categories = taskCategories(dmcInstance);
   const [name, setName] = useState("");
   const [projectId, setProjectId] = useState(defaultProjectId ?? projects[0]?.id ?? "");
   const project = projects.find((row) => row.id === projectId) ?? projects[0];
   const [start, setStart] = useState(project?.start ?? "");
   const [due, setDue] = useState(project?.due ?? "");
+  const [category, setCategory] = useState(categories[0] ?? "Project");
+  const [otherCategory, setOtherCategory] = useState("");
+  const [progress, setProgress] = useState("0");
+  const [priority, setPriority] = useState<TaskPriority>("Med");
+  const [assignee, setAssignee] = useState(people.includes(defaultAssignee ?? "") ? defaultAssignee ?? people[0] ?? "" : people[0] ?? "");
+  const [notes, setNotes] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (!name.trim() || !projectId) return;
+        const parsed = Math.min(100, Math.max(0, Number(progress) || 0));
         onSubmit({
           name: name.trim(),
           projectId,
-          assignee: "J. Kim",
+          assignee: assignee || "Unassigned",
           start,
           due,
           milestoneId: defaultMilestoneId,
+          priority,
+          progress: parsed,
+          category: taskCategoryValue(category, otherCategory),
+          notes: notes.trim(),
+          attachmentName: attachmentName || undefined,
+          estimateHours: 0,
         });
       }}
     >
-      <Field label="Task name">
+      <Field label="Task Name">
         <TextInput value={name} onChange={(e) => setName(e.target.value)} required />
       </Field>
       <Field label="Project">
@@ -506,6 +553,7 @@ function TaskForm({
               setDue(next.due);
             }
           }}
+          required
         >
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
@@ -515,13 +563,61 @@ function TaskForm({
         </TextSelect>
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Start date">
-          <TextInput type="date" min={project?.start} max={due || project?.due} value={start} onChange={(e) => setStart(e.target.value)} />
+        <Field label="Start Date">
+          <TextInput type="date" min={project?.start} max={due || project?.due} value={start} onChange={(e) => setStart(e.target.value)} required />
         </Field>
-        <Field label="Due date">
-          <TextInput type="date" min={start || project?.start} max={project?.due} value={due} onChange={(e) => setDue(e.target.value)} />
+        <Field label="Due Date">
+          <TextInput type="date" min={start || project?.start} max={project?.due} value={due} onChange={(e) => setDue(e.target.value)} required />
         </Field>
       </div>
+      <Field label="Category">
+        <TextSelect value={category} onChange={(e) => setCategory(e.target.value as (typeof categories)[number])}>
+          {categories.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </TextSelect>
+      </Field>
+      {category === "Others" ? (
+        <Field label="Other category">
+          <TextInput value={otherCategory} onChange={(e) => setOtherCategory(e.target.value)} placeholder="Write a category" required />
+        </Field>
+      ) : null}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Progress">
+          <TextInput type="number" min={0} max={100} value={progress} onChange={(e) => setProgress(e.target.value)} />
+        </Field>
+        <Field label="Priority">
+          <TextSelect value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)}>
+            {TASK_PRIORITIES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </TextSelect>
+        </Field>
+      </div>
+      <Field label="Assigned To">
+        <TextSelect value={assignee} onChange={(e) => setAssignee(e.target.value)} required>
+          {people.map((person) => (
+            <option key={person} value={person}>
+              {person}
+            </option>
+          ))}
+        </TextSelect>
+      </Field>
+      <Field label="Notes">
+        <TextTextarea value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </Field>
+      <Field label="Attachment">
+        <input
+          type="file"
+          className="field-input"
+          onChange={(e) => setAttachmentName(e.target.files?.[0]?.name ?? "")}
+        />
+      </Field>
+      {attachmentName ? <p className="mb-3 text-xs text-[var(--color-muted)]">{attachmentName}</p> : null}
       <button type="submit" className="btn btn-primary">
         Create task
       </button>
