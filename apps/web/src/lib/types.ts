@@ -317,6 +317,8 @@ export interface Task {
   dependsOn?: string;
   parentTaskId?: string;
   sortOrder?: number;
+  category?: string;
+  notes?: string;
   links: TaskLink[];
 }
 

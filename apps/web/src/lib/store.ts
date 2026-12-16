@@ -278,6 +278,10 @@ type CreateTaskInput = {
   estimateHours?: number;
   budgetAmount?: number;
   priority?: TaskPriority;
+  progress?: number;
+  category?: string;
+  notes?: string;
+  attachmentName?: string;
 };
 
 type CreateTimeInput = {
@@ -1893,7 +1897,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       assigneeInitials: initialsFromName(input.assignee),
       status: input.status ?? "Not Started",
       priority: input.priority ?? "Med",
-      progress: input.status === "Done" ? 100 : 0,
+      progress: input.progress ?? (input.status === "Done" ? 100 : 0),
+      category: input.category?.trim() || undefined,
+      notes: input.notes?.trim() || undefined,
       due: input.due || defaultDatesInWindow(
         windowForTask(
           { milestoneId: input.milestoneId, parentTaskId: input.parentTaskId },
@@ -1921,7 +1927,9 @@ export const useAppStore = create<AppState>((set, get) => ({
           ? t.parentTaskId === input.parentTaskId
           : t.projectId === project.id && t.milestoneId === input.milestoneId && !t.parentTaskId,
       ).length,
-      links: [],
+      links: input.attachmentName?.trim()
+        ? [{ id: uid("lnk"), type: "file" as const, label: input.attachmentName.trim(), href: "" }]
+        : [],
     };
     const timelineError = validateTaskDates(task, project, get().milestones, get().tasks);
     if (timelineError) {
