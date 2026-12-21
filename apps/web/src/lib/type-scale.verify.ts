@@ -13,6 +13,8 @@ assert.match(css, /--text-title:\s*1\.12rem/);
 assert.match(css, /--text-display:\s*1\.12rem/);
 assert.match(css, /body \{[\s\S]*?font-size:\s*var\(--text\)/);
 assert.match(css, /\.nav-link \{[\s\S]*?font-size:\s*var\(--text\)/);
+assert.match(css, /\.nav-category \{[^}]*font-size:\s*var\(--text\)/);
+assert.doesNotMatch(css, /\.nav-category \{[^}]*font-size:\s*0\.82rem/);
 assert.match(css, /\.app-shell \{[\s\S]*?font-size:\s*var\(--text\)/);
 assert.match(css, /\.tab \{[\s\S]*?font-size:\s*var\(--text\)/);
 assert.match(css, /\.table td \{[\s\S]*?font-size:\s*var\(--text\)/);
