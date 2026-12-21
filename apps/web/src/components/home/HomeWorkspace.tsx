@@ -202,44 +202,6 @@ function Sparkline({ points }: { points: number[] }) {
   );
 }
 
-function HeroArt() {
-  return (
-    <svg className="home-hero-art" viewBox="0 0 320 150" aria-hidden="true">
-      <g fill="#d7e5f2" stroke="#c5d6e8" strokeWidth="1">
-        <rect x="168" y="38" width="36" height="78" rx="3" />
-        <rect x="210" y="18" width="48" height="98" rx="3" />
-        <rect x="264" y="48" width="32" height="68" rx="3" />
-      </g>
-      <g fill="#f7fbfe">
-        <rect x="176" y="48" width="8" height="6" />
-        <rect x="188" y="48" width="8" height="6" />
-        <rect x="176" y="60" width="8" height="6" />
-        <rect x="188" y="60" width="8" height="6" />
-        <rect x="176" y="72" width="8" height="6" />
-        <rect x="188" y="72" width="8" height="6" />
-        <rect x="220" y="30" width="8" height="6" />
-        <rect x="232" y="30" width="8" height="6" />
-        <rect x="244" y="30" width="8" height="6" />
-        <rect x="220" y="42" width="8" height="6" />
-        <rect x="232" y="42" width="8" height="6" />
-        <rect x="244" y="42" width="8" height="6" />
-        <rect x="220" y="54" width="8" height="6" />
-        <rect x="232" y="54" width="8" height="6" />
-        <rect x="244" y="54" width="8" height="6" />
-        <rect x="220" y="66" width="8" height="6" />
-        <rect x="232" y="66" width="8" height="6" />
-        <rect x="244" y="66" width="8" height="6" />
-        <rect x="272" y="58" width="7" height="5" />
-        <rect x="282" y="58" width="7" height="5" />
-        <rect x="272" y="68" width="7" height="5" />
-        <rect x="282" y="68" width="7" height="5" />
-        <rect x="272" y="78" width="7" height="5" />
-        <rect x="282" y="78" width="7" height="5" />
-      </g>
-    </svg>
-  );
-}
-
 export function HomeWorkspace() {
   return <WorkspaceHome />;
 }
@@ -361,7 +323,6 @@ function WorkspaceHome() {
   return (
     <div className="home-dashboard fade-in">
       <section className="home-hero">
-        <HeroArt />
         <div className="home-hero-top">
           <div>
             <p className="home-kicker">Dashboard</p>

@@ -117,32 +117,21 @@ export function Avatar({
   );
 }
 
-function PageWave() {
-  return (
-    <div className="page-hero-art" aria-hidden="true">
-      <svg viewBox="0 0 420 140">
-        <path d="M0 78 C70 58, 120 98, 190 82 S300 52, 420 86 V140 H0 Z" fill="#e7f2fb" />
-        <path d="M0 104 C80 88, 150 118, 230 102 S340 84, 420 112 V140 H0 Z" fill="#d7e8f6" />
-      </svg>
-    </div>
-  );
-}
-
 export function PageHeader({
   title,
   subtitle,
   actions,
   kicker,
-  wave = false,
+  hero = false,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
   kicker?: string;
-  wave?: boolean;
+  hero?: boolean;
 }) {
-  const header = (
-    <div className="page-header fade-in">
+  return (
+    <div className={hero ? "page-header page-header-hero fade-in" : "page-header fade-in"}>
       <div>
         {kicker ? <p className="page-kicker">{kicker}</p> : null}
         <h1 className="page-title">{title}</h1>
@@ -150,13 +139,6 @@ export function PageHeader({
       </div>
       {actions ? <div className="page-header-actions">{actions}</div> : null}
     </div>
-  );
-  if (!wave) return header;
-  return (
-    <section className="page-hero">
-      <PageWave />
-      {header}
-    </section>
   );
 }
 
