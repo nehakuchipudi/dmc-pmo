@@ -2,22 +2,42 @@ import type { PackId } from "./modules";
 import { DEFAULT_PACKS, hasPack, packsOf } from "./modules";
 import type { Role } from "./types";
 
-export type WorkOrderStatus = "Scheduled" | "In progress" | "Pending approval" | "Completed" | "Sent back";
+export type WorkOrderStatus = "Scheduled" | "In progress" | "Pending approval" | "Completed" | "Sent back" | "Cancelled";
 export type WorkOrderPriority = "Low" | "Medium" | "High" | "Critical";
+export type WorkOrderActivity = "Low" | "Medium" | "High";
 export type RecurringFrequency = "Daily" | "Weekly" | "Bi-Weekly" | "Monthly" | "Quarterly" | "Annually";
 export type InstanceStatus = "Active" | "Trial" | "Past Due" | "Cancelled";
 export type DocumentKind = "PDF" | "Image" | "Other";
 
+export interface WorkOrderLine {
+  id: string;
+  kind: "Labor" | "Material" | "Equipment";
+  description: string;
+  amount: number;
+}
+
 export interface WorkOrder {
   id: string;
+  number?: string;
   title: string;
   companyId: string;
   companyName: string;
   assignee: string;
+  assigneeNames?: string[];
   priority: WorkOrderPriority;
   status: WorkOrderStatus;
   scheduled: string;
+  scheduledTime?: string;
   notes: string;
+  projectId?: string;
+  location?: string;
+  estimatedHours?: number;
+  activity?: WorkOrderActivity;
+  approver?: string;
+  completionNotes?: string;
+  invoiceId?: string;
+  recurringServiceId?: string;
+  lines?: WorkOrderLine[];
 }
 
 export interface RecurringService {
@@ -145,8 +165,46 @@ export const WORK_ORDER_STATUSES: WorkOrderStatus[] = [
   "Pending approval",
   "Completed",
   "Sent back",
+  "Cancelled",
 ];
 export const WORK_ORDER_PRIORITIES: WorkOrderPriority[] = ["Low", "Medium", "High", "Critical"];
+export const WORK_ORDER_ACTIVITIES: WorkOrderActivity[] = ["Low", "Medium", "High"];
+
+export function workOrderStatusLabel(status: WorkOrderStatus) {
+  if (status === "Pending approval") return "Pending Approval";
+  if (status === "In progress") return "In Progress";
+  return status;
+}
+
+export function workOrderCrew(order: Pick<WorkOrder, "assignee" | "assigneeNames">) {
+  const names = (order.assigneeNames ?? []).map((name) => name.trim()).filter(Boolean);
+  if (names.length) return names;
+  return order.assignee?.trim() ? [order.assignee.trim()] : [];
+}
+
+export function workOrderNumber(order: Pick<WorkOrder, "id" | "number">, index = 0) {
+  if (order.number?.trim()) return order.number.trim();
+  const digits = order.id.replace(/\D/g, "").slice(-4);
+  return `WO-${digits || String(5100 + index)}`;
+}
+
+export function nextWorkOrderNumber(orders: Pick<WorkOrder, "number">[]) {
+  const highest = orders.reduce((max, order) => {
+    const value = Number(String(order.number ?? "").replace(/\D/g, ""));
+    return Number.isFinite(value) ? Math.max(max, value) : max;
+  }, 5100);
+  return `WO-${highest + 1}`;
+}
+
+export function formatVisitWhen(date: string, time?: string) {
+  if (!date) return "Unscheduled";
+  const stamp = new Date(`${date}T${time && /^\d{2}:\d{2}/.test(time) ? time : "12:00"}:00`);
+  if (Number.isNaN(stamp.getTime())) return date;
+  const day = stamp.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  if (!time) return day;
+  const clock = stamp.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${day} ${clock}`;
+}
 export const RECURRING_FREQUENCIES: RecurringFrequency[] = [
   "Daily",
   "Weekly",
@@ -217,4 +275,8 @@ export function workOrderActions(status: WorkOrderStatus): { label: string; next
     ];
   }
   return [];
+}
+
+export function isOpenWorkOrder(status: WorkOrderStatus) {
+  return status !== "Completed" && status !== "Cancelled";
 }

@@ -204,6 +204,7 @@ import {
   withDmcInstanceIdentity,
   clockHours,
   nextFromFrequency,
+  nextWorkOrderNumber,
   type FieldClock,
   type PromotionalTrial,
   type RecurringFrequency,
@@ -667,9 +668,16 @@ type AppState = {
     title: string;
     companyId: string;
     assignee: string;
+    assigneeNames?: string[];
     priority?: WorkOrderPriority;
     scheduled?: string;
+    scheduledTime?: string;
     notes?: string;
+    projectId?: string;
+    location?: string;
+    estimatedHours?: number;
+    activity?: WorkOrder["activity"];
+    approver?: string;
   }) => string;
   updateWorkOrder: (id: string, patch: Partial<WorkOrder>) => void;
   createRecurringService: (input: {
@@ -4564,20 +4572,30 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!requireCap(get, "view_service_ops")) return "";
     const company = get().companies.find((c) => c.id === input.companyId);
     const id = uid("wo");
+    const crew = (input.assigneeNames ?? []).map((name) => name.trim()).filter(Boolean);
     const order: WorkOrder = {
       id,
+      number: nextWorkOrderNumber(get().workOrders),
       title: input.title.trim() || "Site visit",
       companyId: input.companyId,
       companyName: company?.name ?? "Company",
-      assignee: input.assignee,
+      assignee: crew[0] || input.assignee,
+      assigneeNames: crew.length ? crew : input.assignee ? [input.assignee] : [],
       priority: input.priority ?? "Medium",
       status: "Scheduled",
       scheduled: input.scheduled ?? todayIso(),
+      scheduledTime: input.scheduledTime,
       notes: input.notes ?? "",
+      projectId: input.projectId,
+      location: input.location,
+      estimatedHours: input.estimatedHours,
+      activity: input.activity,
+      approver: input.approver,
+      lines: [],
     };
     set((s) => ({ workOrders: [order, ...s.workOrders] }));
     persistServiceRecords(get);
-    get().pushToast("Work order created");
+    get().pushToast("Work order scheduled");
     return id;
   },
 

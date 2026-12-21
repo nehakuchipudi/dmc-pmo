@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { AzureRuntime } from "@/components/azure/AzureRuntime";
+import { BuildRefresh } from "@/components/BuildRefresh";
 import { AuthProvider } from "@/lib/auth";
 import { ToastHost } from "@/components/ui";
 import "./globals.css";
@@ -38,6 +39,7 @@ export default function RootLayout({
       <body className={`${body.variable} ${display.variable} antialiased`}>
         <AzureRuntime>
           <AuthProvider>
+            <BuildRefresh />
             {children}
             <ToastHost />
           </AuthProvider>
