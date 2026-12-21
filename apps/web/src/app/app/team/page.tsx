@@ -76,7 +76,7 @@ export default function TeamManagementPage() {
       </div>
       <IfCan cap="manage_users">
         <p className="mt-3 text-sm text-[var(--color-muted)]">
-          Add or deactivate people in Settings, Users & roles. Role packs live in Role Management.
+          Add or deactivate people in Settings, Users & roles.
         </p>
       </IfCan>
     </div>

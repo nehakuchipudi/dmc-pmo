@@ -19,6 +19,7 @@
 
 # production
 /build
+/public/build-id.txt
 
 # misc
 .DS_Store

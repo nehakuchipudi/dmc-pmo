@@ -9,6 +9,7 @@ import { azureApiUrl, azureDatabaseEnabled, azureRuntimeConfig } from "./azure-c
 import { withDemoWorkspace } from "./demo-workspace";
 import { seedTeam } from "./seed";
 import { acquireWorkspaceTokens, entraClientId } from "./entra";
+import { ensureWorkOrderNumbers } from "./service-ops";
 import { useAppStore } from "./store";
 import {
   extractWorkspace,
@@ -208,6 +209,7 @@ export function applyWorkspaceSnapshot(snapshot: WorkspaceSnapshot) {
     patch.taxCodes = pricing.taxCodes;
   }
   if (!Object.keys(patch).length) return;
+  if (Array.isArray(patch.workOrders)) patch.workOrders = ensureWorkOrderNumbers(patch.workOrders);
   applyingRemote = true;
   useAppStore.setState(patch);
   applyingRemote = false;
