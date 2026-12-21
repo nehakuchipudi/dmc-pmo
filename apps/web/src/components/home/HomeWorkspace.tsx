@@ -54,12 +54,19 @@ type StatusCount = { status: ProjectStatus; count: number };
 const STATUS_COLOR: Record<ProjectStatus, string> = {
   Draft: "#c5d4e4",
   Planning: "#8eabc8",
-  Active: "#326086",
-  "On Hold": "#152942",
+  Active: "#2f628c",
+  "On Hold": "#1a3348",
   "At Risk": "#5c7490",
   Completed: "#1a4b86",
   Cancelled: "#b7c5d4",
 };
+
+function milestoneBadgeClass(status: string) {
+  if (status === "In Progress") return "home-quiet-badge is-progress";
+  if (status === "Not Started") return "home-quiet-badge is-late";
+  if (status === "Awaiting Signoff") return "home-quiet-badge is-wait";
+  return "home-quiet-badge";
+}
 
 function statusLabel(status: ProjectStatus, sentence: boolean) {
   if (sentence && status === "Planning") return "in planning";
@@ -142,7 +149,7 @@ function Donut({ parts }: { parts: { value: number; color: string }[] }) {
   let cursor = 0;
   return (
     <svg viewBox="0 0 100 100" className="home-ring" role="img" aria-label={`${total} open projects`}>
-      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e8f1fb" strokeWidth="12" />
+      <circle cx="50" cy="50" r={radius} fill="none" stroke="#e7eef6" strokeWidth="13" />
       {parts.map((part) => {
         if (!total || !part.value) return null;
         const length = (part.value / total) * circumference;
@@ -154,7 +161,7 @@ function Donut({ parts }: { parts: { value: number; color: string }[] }) {
             r={radius}
             fill="none"
             stroke={part.color}
-            strokeWidth="12"
+            strokeWidth="13"
             strokeDasharray={`${length} ${circumference - length}`}
             strokeDashoffset={-cursor}
             transform="rotate(-90 50 50)"
@@ -186,9 +193,11 @@ function Sparkline({ points }: { points: number[] }) {
     return [x, y] as const;
   });
   const line = coords.map((point, index) => `${index ? "L" : "M"}${point[0].toFixed(1)},${point[1].toFixed(1)}`).join(" ");
+  const area = `${line} L${coords[coords.length - 1][0].toFixed(1)},${height - 4} L${coords[0][0].toFixed(1)},${height - 4} Z`;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="home-spark" role="img" aria-label="Invoice trend">
-      <path d={line} fill="none" stroke="#326086" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={area} fill="#e4eef8" />
+      <path d={line} fill="none" stroke="#2f628c" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
@@ -500,7 +509,7 @@ function WorkspaceHome() {
                             {overdue ? "" : ` · ${dueIn(row.due, today)}`}
                           </span>
                         </span>
-                        <span className={overdue ? "home-quiet-badge is-late" : "home-quiet-badge"}>{row.status}</span>
+                        <span className={milestoneBadgeClass(row.status)}>{row.status}</span>
                       </Link>
                     </li>
                   );
