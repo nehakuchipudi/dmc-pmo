@@ -2,7 +2,7 @@ import { calendarDaysBetween } from "./invoice";
 import { allocationByMember, openHighRisks, projectIsOverdue } from "./ppm";
 import { isOpenProjectStatus, PROJECT_LIFECYCLE_STATUSES } from "./project-lifecycle";
 import type { WorkOrder } from "./service-ops";
-import { isSampleRecord } from "./workspace-sample";
+import { hideSampleRecords, isSampleRecord, keepLiveRecords } from "./workspace-sample";
 import type {
   Expense,
   Invoice,
@@ -79,18 +79,27 @@ function projectProgress(project: Project, milestones: Milestone[]) {
   return Math.round((done / rows.length) * 100);
 }
 
-function keepReal<T extends { id?: string; projectId?: string }>(rows: T[]) {
-  return rows.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId));
+function snapshotIds(input: HomeSnapshotInput) {
+  return [
+    ...input.projects.map((row) => row.id),
+    ...input.milestones.flatMap((row) => [row.id, row.projectId]),
+    ...input.invoices.flatMap((row) => [row.id, row.projectId]),
+    ...input.expenses.flatMap((row) => [row.id, row.projectId]),
+    ...input.timeEntries.flatMap((row) => [row.id, row.projectId]),
+    ...input.tickets.map((row) => row.id),
+    ...input.ideas.map((row) => row.id),
+  ];
 }
 
 export function buildHomeSnapshot(input: HomeSnapshotInput) {
-  const projects = keepReal(input.projects);
-  const milestones = keepReal(input.milestones);
-  const invoices = keepReal(input.invoices);
-  const expenses = keepReal(input.expenses);
-  const timeEntries = keepReal(input.timeEntries);
-  const tickets = keepReal(input.tickets);
-  const ideas = input.ideas.filter((row) => !isSampleRecord(row.id));
+  const hideSamples = hideSampleRecords(snapshotIds(input));
+  const projects = keepLiveRecords(input.projects, hideSamples);
+  const milestones = keepLiveRecords(input.milestones, hideSamples);
+  const invoices = keepLiveRecords(input.invoices, hideSamples);
+  const expenses = keepLiveRecords(input.expenses, hideSamples);
+  const timeEntries = keepLiveRecords(input.timeEntries, hideSamples);
+  const tickets = keepLiveRecords(input.tickets, hideSamples);
+  const ideas = hideSamples ? input.ideas.filter((row) => !isSampleRecord(row.id)) : input.ideas;
   const { today, period } = input;
   const activeProjects = projects.filter((project) => isOpenProjectStatus(project.status));
   const statuses = PROJECT_LIFECYCLE_STATUSES.filter((status) => isOpenProjectStatus(status))

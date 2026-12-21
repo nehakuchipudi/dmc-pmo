@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import localFont from "next/font/local";
 import { AzureRuntime } from "@/components/azure/AzureRuntime";
 import { BuildRefresh } from "@/components/BuildRefresh";
 import { AuthProvider } from "@/lib/auth";
 import { ToastHost } from "@/components/ui";
 import "./globals.css";
+
+function readBuildId() {
+  try {
+    return readFileSync(join(process.cwd(), "public", "build-id.txt"), "utf8").trim() || "dev";
+  } catch {
+    return "dev";
+  }
+}
 
 const body = localFont({
   src: "../fonts/manrope-latin.woff2",
@@ -23,11 +33,16 @@ const display = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Uhuru | Turn Projects Into Business Outcomes",
-  description:
-    "Uhuru gives organizations one intelligent platform to plan, prioritize, govern, and deliver their entire project portfolio.",
-};
+export function generateMetadata(): Metadata {
+  return {
+    title: "Uhuru | Turn Projects Into Business Outcomes",
+    description:
+      "Uhuru gives organizations one intelligent platform to plan, prioritize, govern, and deliver their entire project portfolio.",
+    other: {
+      "uhuru-build-id": readBuildId(),
+    },
+  };
+}
 
 export default function RootLayout({
   children,
