@@ -204,6 +204,7 @@ import {
   withDmcInstanceIdentity,
   clockHours,
   nextFromFrequency,
+  ensureWorkOrderNumbers,
   nextWorkOrderNumber,
   type FieldClock,
   type PromotionalTrial,
@@ -783,7 +784,7 @@ function loadServiceRecords() {
       window.localStorage.setItem(SERVICE_KEY, JSON.stringify({ ...parsed, workspaceInstances }));
     }
     return {
-      workOrders: parsed.workOrders ?? [],
+      workOrders: ensureWorkOrderNumbers(parsed.workOrders ?? []),
       recurringServices: parsed.recurringServices ?? [],
       serviceDocuments: parsed.serviceDocuments ?? [],
       fieldClocks: parsed.fieldClocks ?? [],

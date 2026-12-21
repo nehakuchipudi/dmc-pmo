@@ -188,9 +188,25 @@ export function workOrderNumber(order: Pick<WorkOrder, "id" | "number">, index =
   return `WO-${digits || String(5100 + index)}`;
 }
 
-export function nextWorkOrderNumber(orders: Pick<WorkOrder, "number">[]) {
-  const highest = orders.reduce((max, order) => {
-    const value = Number(String(order.number ?? "").replace(/\D/g, ""));
+export function ensureWorkOrderNumbers(orders: WorkOrder[]) {
+  const used = new Set(orders.map((order) => order.number?.trim()).filter(Boolean) as string[]);
+  let next = 5101;
+  let changed = false;
+  const numbered = orders.map((order) => {
+    if (order.number?.trim()) return order;
+    while (used.has(`WO-${next}`)) next += 1;
+    const number = `WO-${next}`;
+    used.add(number);
+    next += 1;
+    changed = true;
+    return { ...order, number };
+  });
+  return changed ? numbered : orders;
+}
+
+export function nextWorkOrderNumber(orders: Pick<WorkOrder, "id" | "number">[]) {
+  const highest = orders.reduce((max, order, index) => {
+    const value = Number(workOrderNumber(order, index).replace(/\D/g, ""));
     return Number.isFinite(value) ? Math.max(max, value) : max;
   }, 5100);
   return `WO-${highest + 1}`;
