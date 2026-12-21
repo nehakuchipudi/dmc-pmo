@@ -346,7 +346,7 @@ export function TimesheetWorkspace() {
     <div className="fade-in">
       <PageHeader
         kicker="Timesheet"
-        wave
+        hero
         title={view === "Overview" ? "Timesheet overview" : view === "Daily" ? "Daily timesheet" : "Weekly timesheet"}
         subtitle="Search work, click a day to log or edit, and keep extra tools in the menu."
         actions={
