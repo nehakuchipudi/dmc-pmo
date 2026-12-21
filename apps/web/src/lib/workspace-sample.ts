@@ -45,3 +45,12 @@ export function isSampleRecord(id?: string) {
   if (SAMPLE_IDS.has(id)) return true;
   return SAMPLE_PREFIXES.some((prefix) => id.startsWith(prefix));
 }
+
+export function hideSampleRecords(ids: Array<string | undefined>) {
+  return ids.some((id) => Boolean(id) && !id?.startsWith("derived-") && !isSampleRecord(id));
+}
+
+export function keepLiveRecords<T extends { id?: string; projectId?: string }>(rows: T[], hideSamples: boolean) {
+  if (!hideSamples) return rows;
+  return rows.filter((row) => !isSampleRecord(row.id) && !isSampleRecord(row.projectId));
+}

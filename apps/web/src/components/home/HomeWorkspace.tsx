@@ -26,8 +26,8 @@ import { homeSectionOn } from "@/lib/modules";
 import { formatDisplayDate, money } from "@/lib/seed";
 import { useAppStore } from "@/lib/store";
 import { todayIso } from "@/lib/timesheet";
-import type { ActivityItem, ActivityType, Invoice, ProjectStatus } from "@/lib/types";
-import { isSampleRecord } from "@/lib/workspace-sample";
+import type { ActivityItem, ActivityType, Invoice, Project, ProjectStatus } from "@/lib/types";
+import { hideSampleRecords, isSampleRecord } from "@/lib/workspace-sample";
 
 function firstName(name?: string) {
   return name?.trim().split(/\s+/)[0] || "there";
@@ -127,10 +127,14 @@ function invoiceAmount(item: ActivityItem, invoices: Invoice[]) {
   return invoices.find((row) => row.id === item.entityId)?.amount ?? 0;
 }
 
-function invoiceTrend(invoices: Invoice[], period: HomePeriod, today: string) {
+function invoiceTrend(invoices: Invoice[], projects: Project[], period: HomePeriod, today: string) {
+  const hideSamples = hideSampleRecords([
+    ...invoices.flatMap((row) => [row.id, row.projectId]),
+    ...projects.map((row) => row.id),
+  ]);
   const buckets = new Map<string, number>();
   for (const invoice of invoices) {
-    if (isSampleRecord(invoice.id) || isSampleRecord(invoice.projectId)) continue;
+    if (hideSamples && (isSampleRecord(invoice.id) || isSampleRecord(invoice.projectId))) continue;
     if (invoice.status === "Draft") continue;
     const date = invoice.raised || invoice.due;
     if (!date) continue;
@@ -270,7 +274,7 @@ function WorkspaceHome() {
     ideas,
     team,
   ]);
-  const trend = useMemo(() => invoiceTrend(invoices, period, today), [invoices, period, today]);
+  const trend = useMemo(() => invoiceTrend(invoices, projects, period, today), [invoices, projects, period, today]);
 
   const stats = [
     show("projects")

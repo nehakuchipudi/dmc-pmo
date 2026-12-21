@@ -252,6 +252,28 @@ assert.equal(imported.ideas, 1);
 assert.equal(imported.upcoming.some((row) => row.id === "ms-sa-strategy"), false);
 assert.equal(imported.loggedHours, 0);
 
+const dmcBook = buildHomeSnapshot(
+  base({
+    period: "all",
+    projects: [
+      project({ id: "p-dmc-internal", status: "Active", budgetAmount: 7400, due: "2026-12-20" }),
+      project({ id: "p-san-angelo-plan", status: "Active", budgetAmount: 96000, due: "2026-10-16" }),
+    ],
+    tickets: [
+      { id: "t-dmc-login", number: 1101, subject: "Invite email not arriving", companyId: "c-dmc", companyName: "Dillon Morgan Consulting", priority: "High", assignee: "Akeal Hawkins", slaDue: "4h", status: "In Progress", submitted: "2026-12-02" },
+      { id: "t-dmc-report", number: 1102, subject: "Weekly brief chart labels", companyId: "c-dmc", companyName: "Dillon Morgan Consulting", priority: "Low", assignee: "Akeal Hawkins", slaDue: "2d", status: "Open", submitted: "2026-12-02" },
+    ],
+    invoices: [invoice({ id: "inv-dmc-1003", status: "Overdue", amount: 24000, due: "2026-11-02", raised: "2026-10-01" })],
+    milestones: [milestone({ id: "ms-sa-strategy", projectId: "p-san-angelo-plan", due: "2026-10-16", status: "Not Started" })],
+  }),
+);
+assert.equal(dmcBook.activeProjects, 2);
+assert.equal(dmcBook.tickets, 2);
+assert.equal(dmcBook.budgeted, 103400);
+assert.equal(dmcBook.overdueCount, 1);
+assert.equal(dmcBook.overdueAmount, 24000);
+assert.equal(dmcBook.upcoming.some((row) => row.id === "ms-sa-strategy"), true);
+
 const currentBook = buildHomeSnapshot(
   base({
     period: "quarter",
@@ -280,6 +302,11 @@ const feed = homeActivityItems([
   { id: "accelo-act-2", type: "comment", actor: "Avery", action: "Met with James", text: "Met with James", entityLabel: "Kickoff notes", at: "2026-11-20T12:00:00", when: "Nov 20, 2026", projectId: "accelo-job-1" },
 ] as ActivityItem[]);
 assert.deepEqual(feed.map((item) => item.id), ["accelo-act-2"]);
+
+const dmcFeed = homeActivityItems([
+  { id: "a-dmc-1", type: "comment", actor: "Akeal", action: "commented", text: "Internal note", at: "2026-11-20T12:00:00", when: "Nov 20, 2026", projectId: "p-dmc-internal" },
+] as ActivityItem[]);
+assert.deepEqual(dmcFeed.map((item) => item.id), ["a-dmc-1"]);
 
 const split = buildHomeSnapshot(
   base({

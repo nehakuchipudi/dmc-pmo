@@ -14,7 +14,7 @@ import type {
 } from "./types";
 import { contactProjects } from "./contacts";
 import { todayIso } from "./timesheet";
-import { isSampleRecord } from "./workspace-sample";
+import { hideSampleRecords, isSampleRecord } from "./workspace-sample";
 
 export const ACTIVITY_TYPES: { id: ActivityType; label: string }[] = [
   { id: "comment", label: "Comments" },
@@ -111,10 +111,11 @@ export function isAutomaticTimeActivity(item: ActivityItem) {
 }
 
 export function homeActivityItems(activities: ActivityItem[]) {
+  const hideSamples = hideSampleRecords(activities.flatMap((item) => [item.id, item.projectId]));
   return activities
     .filter((item) => {
       if (!item.id || item.id.startsWith("derived-")) return false;
-      if (isSampleRecord(item.id) || isSampleRecord(item.projectId)) return false;
+      if (hideSamples && (isSampleRecord(item.id) || isSampleRecord(item.projectId))) return false;
       if (isAutomaticTimeActivity(item)) return false;
       return true;
     })
