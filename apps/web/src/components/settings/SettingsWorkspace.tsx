@@ -62,7 +62,7 @@ function PackCapabilityCard({
   onModule: (href: string, enabled: boolean) => void;
 }) {
   const box = useRef<HTMLInputElement>(null);
-  const modules = NAV_MODULES.filter((item) => item.pack === packId && customerModuleVisible(item.href, isDmcInstance(activeInstanceId())));
+  const modules = NAV_MODULES.filter((item) => item.pack === packId && item.href !== "/app/roles" && customerModuleVisible(item.href, isDmcInstance(activeInstanceId())));
   const packOn = enabledPacks.includes(packId);
   const enabledCount = modules.filter((item) => isModuleEnabled(item.href, enabledPacks, disabledModules)).length;
   const allOn = packOn && enabledCount === modules.length;

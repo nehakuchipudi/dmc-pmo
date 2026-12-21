@@ -60,7 +60,7 @@ export const NAV_MODULES: NavModule[] = [
   { href: "/app/resources", label: "Resources", pack: "project_delivery", group: "resource_management", hidden: true },
   { href: "/app/employee", label: "Employee Portal", pack: "service_operations", group: "employee_portal" },
   { href: "/app/team", label: "Team Management", pack: "service_operations", group: "service_operations" },
-  { href: "/app/roles", label: "Role Management", pack: "service_operations", group: "service_operations" },
+  { href: "/app/roles", label: "Role Management", pack: "service_operations", group: "service_operations", hidden: true },
   { href: "/app/work-journey", label: "Work Journey", pack: "service_operations", group: "service_operations" },
   { href: "/app/work-orders", label: "Work Orders", pack: "service_operations", group: "service_operations" },
   { href: "/app/recurring-services", label: "Recurring Services", pack: "service_operations", group: "service_operations" },
